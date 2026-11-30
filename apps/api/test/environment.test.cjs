@@ -25,7 +25,10 @@ describe('loadRuntimeEnvironment', () => {
 
   it('rejects non-integer and out-of-range ports', () => {
     for (const API_PORT of ['0', '65536', '4.5', 'not-a-port']) {
-      assert.throws(() => loadRuntimeEnvironment({ API_PORT }), /API_PORT must be an integer between 1 and 65535/);
+      assert.throws(
+        () => loadRuntimeEnvironment({ API_PORT }),
+        /API_PORT must be an integer between 1 and 65535/,
+      );
     }
   });
 
