@@ -124,11 +124,11 @@ describe('Stage 2 identity and tenant persistence', { skip: !databaseUrl }, () =
       const demote = (membershipId) =>
         prisma.$transaction(async (tx) => {
           await tx.$queryRaw`
-          SELECT "id"
-          FROM "organizations"
-          WHERE "id" = ${organization.id}::uuid
-          FOR UPDATE
-        `;
+            SELECT "id"
+            FROM "organizations"
+            WHERE "id" = ${organization.id}::uuid
+            FOR UPDATE
+          `;
           await tx.organizationMembership.update({
             where: { id: membershipId },
             data: { role: 'ADMIN' },
