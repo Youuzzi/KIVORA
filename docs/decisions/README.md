@@ -1,0 +1,39 @@
+# Architecture Decision Records
+
+Architecture Decision Records (ADRs) capture consequential decisions that affect module boundaries, data ownership, security, API compatibility, deployment, or long-term maintenance.
+
+## When to write an ADR
+Create an ADR when a decision:
+- Changes a tenant/security boundary or authorization model.
+- Adds or changes a core technology or infrastructure dependency.
+- Changes public API or SDK compatibility.
+- Establishes persistence ownership or cross-module communication.
+- Introduces a new integration, billing, or operational contract.
+- Has meaningful trade-offs future contributors should understand.
+
+Small implementation details that do not affect shared contracts do not need an ADR.
+
+## Status
+Use one of: **Proposed**, **Accepted**, **Deprecated**, or **Superseded**. An accepted ADR records a decision; it does not prove implementation is complete.
+
+## Naming
+Use sequential identifiers and descriptive names, for example: ADR-0001-modular-monolith.md.
+
+Do not reuse an identifier. Link superseding ADRs and retain historical records.
+
+## Template
+Every ADR should contain:
+- Title and unique identifier.
+- Status, date, and decision owners.
+- Context and constraints.
+- Decision and alternatives considered.
+- Consequences, trade-offs, and residual risks.
+- Security and tenant-isolation impact.
+- Operational, migration, and rollback impact.
+- Verification evidence required.
+
+## Review rules
+- Prefer a small, explicit decision over a broad document that hides unresolved choices.
+- Link relevant product, architecture, security, and API documentation.
+- Update affected docs and implementation in the same change set where practical.
+- Never use an ADR to bypass security review or required approval.
