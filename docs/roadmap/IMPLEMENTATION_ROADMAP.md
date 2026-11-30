@@ -35,7 +35,8 @@
 5. Translate the persistence model into a relational blueprint: entity cardinalities, composite tenant keys/FKs, database constraints, transaction protocols, migration sequence, and verification matrix (PR #7 merged; accepted relational blueprint after ADR-0003 ratification).
 6. Ratify the eight schema/security defaults against official PostgreSQL, Prisma ORM v6, W3C WebAuthn, and OWASP guidance (ADR-0003 in PR #9; approved 2026-12-01).
 7. Implement the accepted relational schema in small dependency-ordered migrations, including custom PostgreSQL constraints/triggers and real-PostgreSQL tests. First increment: User, Organization, OrganizationMembership, canonical identity/slug checks, and deferred active-OWNER guard (PR #10 merged; PostgreSQL 16 CI green).
-   Second increment: OrganizationInvitation, same-tenant inviter FK, non-OWNER role constraint, token digest and pending-recipient uniqueness, verified-recipient acceptance guard, and concurrency tests (PR #11 in progress).
+   Second increment: OrganizationInvitation, same-tenant active inviter FK, non-OWNER role constraint, token digest and pending-recipient uniqueness, verified-recipient acceptance guard, terminal-state protection, and concurrency tests (PR #11 merged; PostgreSQL 16 CI green).
+   Third increment: PlatformStaffIdentity eligibility plus shared BrowserSession with immutable CUSTOMER/PLATFORM context, tenant/staff binding FKs, WebAuthn assurance for platform sessions, monotonic idle/absolute expiry, terminal revocation, and atomic single-successor rotation (PR #12 in progress).
 8. Implement authentication and membership lifecycle with negative tests.
 9. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
 10. Verify operational controls, recovery, revocation, and audit evidence.

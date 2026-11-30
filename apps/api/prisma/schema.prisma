@@ -40,6 +40,39 @@ enum MembershipStatus {
   @@map("membership_status")
 }
 
+enum PlatformStaffStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  DISABLED
+
+  @@map("platform_staff_status")
+}
+
+enum SessionPrincipalDomain {
+  CUSTOMER
+  PLATFORM
+
+  @@map("session_principal_domain")
+}
+
+enum SessionAssuranceLevel {
+  PASSWORD
+  MFA_WEBAUTHN
+
+  @@map("session_assurance_level")
+}
+
+enum SessionRevocationReason {
+  LOGOUT
+  ROTATED
+  SECURITY
+  ADMINISTRATIVE
+  CREDENTIAL_RESET
+
+  @@map("session_revocation_reason")
+}
+
 model User {
   id              String                   @id @default(uuid()) @db.Uuid
   normalizedEmail String                   @unique(map: "users_normalized_email_key") @map("normalized_email") @db.VarChar(320)
@@ -48,7 +81,9 @@ model User {
   status          UserStatus               @default(ACTIVE)
   createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  memberships     OrganizationMembership[]
+  memberships         OrganizationMembership[]
+  platformStaffIdentity PlatformStaffIdentity?
+  sessions            BrowserSession[]
 
   @@map("users")
 }
@@ -103,4 +138,43 @@ model OrganizationInvitation {
   @@unique([organizationId, id], map: "organization_invitations_organization_id_key")
   @@index([organizationId, expiresAt], map: "organization_invitations_org_expiry_idx")
   @@map("organization_invitations")
+}
+
+model PlatformStaffIdentity {
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @unique(map: "platform_staff_identities_user_id_key") @map("user_id") @db.Uuid
+  status      PlatformStaffStatus @default(INVITED)
+  activatedAt DateTime?          @map("activated_at") @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([id, userId], map: "platform_staff_identities_id_user_key")
+  @@map("platform_staff_identities")
+}
+
+model BrowserSession {
+  id                     String                   @id @default(uuid()) @db.Uuid
+  userId                 String                   @map("user_id") @db.Uuid
+  principalDomain        SessionPrincipalDomain   @map("principal_domain")
+  organizationId         String?                  @map("organization_id") @db.Uuid
+  platformStaffIdentityId String?                 @map("platform_staff_identity_id") @db.Uuid
+  tokenDigest            String                   @unique(map: "browser_sessions_token_digest_key") @map("token_digest") @db.Char(64)
+  idleExpiresAt          DateTime                 @map("idle_expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt      DateTime                 @map("absolute_expires_at") @db.Timestamptz(3)
+  lastSeenAt             DateTime                 @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt              DateTime?                @map("revoked_at") @db.Timestamptz(3)
+  revocationReason       SessionRevocationReason? @map("revocation_reason")
+  rotatedFromSessionId   String?                  @unique(map: "browser_sessions_rotated_from_key") @map("rotated_from_session_id") @db.Uuid
+  assuranceLevel         SessionAssuranceLevel    @map("assurance_level")
+  assuranceAt            DateTime?                @map("assurance_at") @db.Timestamptz(3)
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  user                   User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  rotatedFrom            BrowserSession?          @relation("BrowserSessionRotation", fields: [rotatedFromSessionId], references: [id], onDelete: Restrict)
+  rotatedTo              BrowserSession?          @relation("BrowserSessionRotation")
+
+  @@index([userId, principalDomain, revokedAt], map: "browser_sessions_user_domain_revoked_idx")
+  @@index([organizationId, idleExpiresAt], map: "browser_sessions_org_idle_expiry_idx")
+  @@index([principalDomain, absoluteExpiresAt], map: "browser_sessions_domain_absolute_expiry_idx")
+  @@map("browser_sessions")
 }

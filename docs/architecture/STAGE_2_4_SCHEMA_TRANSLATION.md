@@ -84,14 +84,15 @@ Ownership is represented by the membership role, not a global User flag. Transfe
 
 ### 4.4 BrowserSession
 
-Required fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verifier_digest, created_at, last_seen_at, idle_expires_at, absolute_expires_at, revoked_at, revocation_reason, rotated_from_session_id, assurance_level / assurance_at where appropriate, and organization_id only for CUSTOMER context.
+Implemented persistence fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), organization_id for CUSTOMER only, platform_staff_identity_id for PLATFORM only, token_digest, created_at, last_seen_at, idle_expires_at, absolute_expires_at, revoked_at, revocation_reason, rotated_from_session_id, assurance_level, and assurance_at.
 
-- CUSTOMER context requires an active OrganizationMembership for that organization. The database should enforce legal column combinations where possible; active membership and authorization remain request-time checks.
-- PLATFORM context requires an active PlatformStaffIdentity and platform MFA assurance. It must not carry a customer organization context.
-- A user may have several sessions, but each session has exactly one domain context at a time.
-- Do not persist raw session tokens. Rotation invalidates the prior verifier atomically.
-- Session domain is immutable and not a client-editable field. Context switching requires fresh validation, re-authentication, and issuance of a new session; the existing session is never mutated across domains.
-- The shared-table decision is fixed for the initial release; enforce its domain/context combinations with the database CHECK constraint and server-side authorization. Reconsider physical separation only through a superseding ADR.
+- CUSTOMER context requires an active OrganizationMembership in an active organization. A composite (organization_id,user_id) FK and insert-time trigger enforce the tenant/user binding and active membership.
+- PLATFORM context requires an active PlatformStaffIdentity, null organization context, and MFA_WEBAUTHN assurance. A composite (platform_staff_identity_id,user_id) FK binds the staff identity to the session user. Role authorization remains a request-time check and is added with platform role assignments.
+- A user may have several sessions, but each session has exactly one immutable domain context. Switching domains requires fresh validation, re-authentication, and a new session.
+- Persist only a SHA-256 digest of the high-entropy session token. Token digest, identity/domain/tenant, assurance, absolute expiry, and rotation predecessor are immutable.
+- Idle expiry and last-seen timestamps are monotonic; idle expiry cannot exceed absolute expiry. Revocation is terminal and its reason is paired with revoked_at.
+- Rotation is atomic: the predecessor is revoked with reason ROTATED and exactly one matching successor is created. Deferred PostgreSQL triggers reject a rotated predecessor without a successor; a unique predecessor index prevents double consumption.
+- The shared-table decision is fixed for the initial release. Separate cookie names/scopes remain deployment configuration, not a database column.
 
 ### 4.5 PlatformStaffIdentity and PlatformRoleAssignment
 
@@ -223,7 +224,7 @@ The following is a dependency proposal, not a migration script:
 
 1. **Identity and tenant core:** User, Organization, OrganizationMembership, closed enums, normalized unique keys, composite candidate keys.
 2. **Organization lifecycle and invitations:** invitations, token digest, single-use transaction, initial-owner bootstrap protocol, owner invariant guard.
-3. **Sessions and recovery:** domain-bound session representation, reset/verification tokens, expiry and revocation indexes.
+3. **Sessions and recovery:** domain-bound BrowserSession, PlatformStaffIdentity eligibility, immutable principal context, idle/absolute expiry, revocation and rotation integrity. Password reset and email-verification token records follow separately.
 4. **MFA:** factors, challenges, recovery codes, step-up evidence, encrypted-secret key-version metadata.
 5. **Platform governance:** staff identity, append-oriented role assignments, compatibility policy representation and constraints.
 6. **Support workflow:** request, approval, grant, normalized exact scope, access events.
@@ -237,7 +238,7 @@ Each migration must be small, deterministic, forward-only by default, and safe t
 - **Membership:** Unique membership and invalid role/state combinations rejected
 - **Active OWNER:** Concurrent demotion/removal/transfer tests preserve at least one active OWNER
 - **Invitation:** Expiry, digest mismatch, replay, and concurrent double-acceptance denied
-- **Sessions:** CUSTOMER/PLATFORM context mismatch, rotation race, revoked/expired token denied
+- **Sessions:** CUSTOMER/PLATFORM context mismatch, inactive membership/staff, missing platform WebAuthn assurance, rotation race, revoked/expired token, and monotonic expiry behavior denied
 - **Platform roles:** Duplicate active role denied; unapproved combinations denied; role revocation takes effect
 - **MFA:** Challenge replay/expiry/purpose mismatch, recovery single-use, factor lifecycle, key rotation tested
 - **Support:** Self-approval, wrong tenant/resource, wildcard, unsupported capability, expired/revoked grant, write attempt and unredacted field denied
