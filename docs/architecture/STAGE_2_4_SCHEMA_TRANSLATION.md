@@ -185,7 +185,7 @@ PostgreSQL Row-Level Security is deferred until transaction-local tenant context
 
 Check constraints should encode row-local invariants. Cross-row invariants (especially at least one active OWNER) require the transaction protocol and database final-state guard analysis in Section 7. Do not pretend a simple CHECK constraint can count other rows.
 
-Repository baseline: Prisma ORM v6.5.x. Partial indexes and triggers are not represented in Prisma Schema Language in this version and must be added through reviewed custom migration SQL. Deferred constraint triggers and other PostgreSQL-specific constructs must be covered by migration tests. Prisma schema validation alone is not evidence that these SQL constraints exist or work. Do not assume Prisma ORM v7 behavior or upgrade the major version as part of this design.
+Repository baseline: Prisma ORM v6.19.3 (lockfile-pinned; package range ^6.5.0). Partial indexes and triggers are not represented in Prisma Schema Language in this version and must be added through reviewed custom migration SQL. Deferred constraint triggers and other PostgreSQL-specific constructs must be covered by migration tests. Prisma schema validation alone is not evidence that these SQL constraints exist or work. Do not assume Prisma ORM v7 behavior or upgrade the major version as part of this design.
 
 ## 7. Transaction protocols
 
