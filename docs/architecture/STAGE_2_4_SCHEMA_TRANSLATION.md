@@ -82,14 +82,14 @@ Ownership is represented by the membership role, not a global User flag. Transfe
 
 ### 4.4 BrowserSession
 
-Candidate fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verifier_digest, created_at, last_seen_at, idle_expires_at, absolute_expires_at, revoked_at, revocation_reason, rotated_from_session_id, assurance_level / assurance_at where appropriate, and organization_id only for CUSTOMER context.
+Required fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verifier_digest, created_at, last_seen_at, idle_expires_at, absolute_expires_at, revoked_at, revocation_reason, rotated_from_session_id, assurance_level / assurance_at where appropriate, and organization_id only for CUSTOMER context.
 
 - CUSTOMER context requires an active OrganizationMembership for that organization. The database should enforce legal column combinations where possible; active membership and authorization remain request-time checks.
 - PLATFORM context requires an active PlatformStaffIdentity and platform MFA assurance. It must not carry a customer organization context.
 - A user may have several sessions, but each session has exactly one domain context at a time.
 - Do not persist raw session tokens. Rotation invalidates the prior verifier atomically.
-- Session domain is not a client-editable field. Context switching is an explicit server-side transition with fresh validation and session issuance.
-- If nullable discriminator-dependent columns become difficult to constrain, evaluate separate CustomerSession and PlatformSession tables before finalizing the schema; do not duplicate user credentials.
+- Session domain is immutable and not a client-editable field. Context switching requires fresh validation, re-authentication, and issuance of a new session; the existing session is never mutated across domains.
+- The shared-table decision is fixed for the initial release; enforce its domain/context combinations with the database CHECK constraint and server-side authorization. Reconsider physical separation only through a superseding ADR.
 
 ### 4.5 PlatformStaffIdentity and PlatformRoleAssignment
 
