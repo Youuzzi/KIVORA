@@ -149,7 +149,11 @@ describe('Stage 2 platform role assignments', { skip: !databaseUrl, timeout: 120
 
     assert.equal(
       await prisma.platformRoleAssignment.count({
-        where: { role: 'PLATFORM_OWNER', revokedAt: null },
+        where: {
+          role: 'PLATFORM_OWNER',
+          revokedAt: null,
+          staffIdentityId: { in: [first.governor.staff.id, second.governor.staff.id] },
+        },
       }),
       2,
     );
