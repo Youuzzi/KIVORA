@@ -43,7 +43,7 @@ CREATE INDEX "organization_invitations_org_expiry_idx"
 CREATE FUNCTION "protect_organization_invitation_lifecycle"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   IF TG_OP = 'INSERT' AND NOT EXISTS (
     SELECT 1
@@ -95,7 +95,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER "organization_invitations_lifecycle_guard"
 BEFORE INSERT OR UPDATE ON "organization_invitations"
