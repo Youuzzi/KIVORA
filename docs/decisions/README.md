@@ -38,6 +38,10 @@ Every ADR should contain:
 - Operational, migration, and rollback impact.
 - Verification evidence required.
 
+## Records
+
+- [ADR-0001: Identity, Tenant Membership, and Management Sessions](ADR-0001-identity-tenant-membership-sessions.md) — accepted global identity, tenant membership, session, and platform/customer trust boundaries.
+
 ## Review rules
 
 - Prefer a small, explicit decision over a broad document that hides unresolved choices.
