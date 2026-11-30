@@ -19,8 +19,7 @@ Preserve global identity while isolating tenant membership. Platform staff autho
   (organization_id,user_id); role OWNER/ADMIN/EDITOR/AUTHOR; state
   ACTIVE/SUSPENDED/REMOVED. Pending invitations are separate records and do not create memberships. Tenant roles never exist as global User
   roles.
-- **OrganizationInvitation:** tenant and inviter; recipient email; non-owner
-  role for ordinary invites; token digest only; expiry/acceptance/revocation.
+- **OrganizationInvitation:** tenant and same-tenant inviter membership; normalized recipient email; non-owner role for ordinary invites; token digest only; expiry/acceptance/revocation. Pending invitations may predate global User creation; acceptance requires a verified matching User and atomically creates the membership.
 
 ### Platform staff
 
@@ -99,8 +98,7 @@ Unique normalized email, organization slug, membership (organization_id,user_id)
 
 1. One-time controlled bootstrap creates organization and first OWNER; no
    universal production admin seed.
-2. Invitation acceptance atomically validates digest, expiry, single use, and
-   membership state.
+2. Invitation acceptance locks the invitation, validates digest, expiry, revocation, verified recipient, and organization state, then creates the matching membership and consumes the invitation atomically.
 3. Suspend/remove denies immediately and triggers session/policy revalidation.
 4. Ownership transfer atomically updates both sides and protects active-owner
    invariant.
@@ -138,4 +136,4 @@ Test uniqueness and role-domain separation; cross-tenant composite FK rejection;
 
 ## Implementation status and boundaries
 
-The first persistence increment introduces only User, Organization, and OrganizationMembership with a PostgreSQL deferred active-OWNER guard and real-PostgreSQL integration tests. Invitations, sessions, MFA, platform governance, support grants, audit, and authorization services remain future increments. No runtime authentication, endpoints, UI, bootstrap credentials, billing runtime, or delivery credential implementation is included in this increment. This document is not evidence that later capabilities exist.
+The first persistence increment (PR #10) implements User, Organization, and OrganizationMembership with a PostgreSQL deferred active-OWNER guard and real-PostgreSQL integration tests. The second increment (PR #11 in progress) adds invitation persistence, same-tenant inviter integrity, single-use acceptance constraints, and verified-recipient membership enforcement. Sessions, MFA, platform governance, support grants, audit, and authorization services remain future increments. No runtime authentication, endpoints, UI, bootstrap credentials, billing runtime, or delivery credential implementation is included in this increment. This document is not evidence that later capabilities exist.

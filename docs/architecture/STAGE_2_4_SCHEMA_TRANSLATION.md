@@ -75,10 +75,12 @@ Ownership is represented by the membership role, not a global User flag. Transfe
 ### 4.3 OrganizationInvitation
 
 - Primary key: opaque UUID; organization_id is mandatory.
-- Candidate attributes: normalized_recipient_email, invited_role (ADMIN/EDITOR/AUTHOR only for ordinary invitations), token_digest, expires_at, accepted_at, revoked_at, inviter_user_id, created_at.
-- Never invite OWNER through the ordinary invitation path. Ownership transfer is a separate workflow.
-- Enforce single-use token consumption transactionally. Store only a digest of a high-entropy token.
-- Index candidates: (organization_id, state/expiry) and token_digest unique. Avoid a redundant state column if it can be derived unambiguously from timestamps.
+- Candidate attributes: normalized_recipient_email, invited_role (ADMIN/EDITOR/AUTHOR only for ordinary invitations), token_digest, expires_at, accepted_at, revoked_at, inviter_user_id, created_at. The inviter must be an active membership in the same active organization at invitation creation.
+- A pending invitation may exist before the recipient has a global User. Acceptance requires a matching ACTIVE User with a verified email and an ACTIVE membership carrying the invited role; the membership and accepted_at transition commit atomically.
+- Never invite OWNER through the ordinary invitation path. Ownership transfer is a separate re-authenticated workflow.
+- Store only a digest of a high-entropy token (64 lowercase hexadecimal characters for SHA-256); never persist the raw token. Acceptance locks the invitation, checks digest, expiry, revocation, verified recipient and organization state, creates/activates the membership, and marks accepted in one transaction.
+- Enforce one pending invitation per (organization_id, normalized_recipient_email) with a partial unique index while accepted_at and revoked_at are null. Expired pending invitations must be revoked before replacement; derive PENDING/ACCEPTED/REVOKED/EXPIRED from timestamps rather than storing a mutable status column. Invitation claims and expiry are immutable; accepted/revoked timestamps are terminal and cannot be rewritten.
+- A deferred PostgreSQL constraint trigger rejects accepted invitations without the matching verified active membership. Prisma ORM v6 custom migration SQL and real-PostgreSQL tests are required.
 
 ### 4.4 BrowserSession
 
