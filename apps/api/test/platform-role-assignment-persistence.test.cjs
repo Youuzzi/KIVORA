@@ -1,0 +1,227 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { after, before, describe, it } = require('node:test');
+const { PrismaClient } = require('@prisma/client');
+
+const databaseUrl = process.env.DATABASE_URL;
+const test = (name, fn) => it(name, { timeout: 15000 }, fn);
+
+describe('Stage 2 platform role assignments', { skip: !databaseUrl, timeout: 120000 }, () => {
+  const prisma = new PrismaClient();
+
+  before(async () => {
+    await prisma.$connect();
+  });
+
+  after(async () => {
+    await prisma.$disconnect();
+  });
+
+  async function createStaff(label) {
+    const user = await prisma.user.create({
+      data: { normalizedEmail: `${label}-${randomUUID()}@example.test` },
+    });
+    const staff = await prisma.platformStaffIdentity.create({
+      data: { userId: user.id, status: 'ACTIVE', activatedAt: new Date() },
+    });
+    return { user, staff };
+  }
+
+  async function createGovernedStaff(label) {
+    const target = await createStaff(`${label}-target`);
+    const governor = await createStaff(`${label}-governor`);
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: governor.staff.id,
+        role: 'PLATFORM_OWNER',
+        assignedByStaffIdentityId: target.staff.id,
+        assignmentReason: 'Test trust-root fixture',
+      },
+    });
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: target.staff.id,
+        role: 'PLATFORM_SECURITY_ADMIN',
+        assignedByStaffIdentityId: governor.staff.id,
+        assignmentReason: 'Test platform session fixture',
+      },
+    });
+    return { target, governor };
+  }
+
+  async function cleanupStaff(...staffRecords) {
+    const staffIds = staffRecords.map(({ staff }) => staff.id);
+    const userIds = staffRecords.map(({ user }) => user.id);
+    await prisma.platformRoleAssignment.deleteMany({
+      where: {
+        OR: [
+          { staffIdentityId: { in: staffIds } },
+          { assignedByStaffIdentityId: { in: staffIds } },
+          { revokedByStaffIdentityId: { in: staffIds } },
+        ],
+      },
+    });
+    await prisma.browserSession.deleteMany({
+      where: { platformStaffIdentityId: { in: staffIds } },
+    });
+    await prisma.platformStaffIdentity.deleteMany({ where: { id: { in: staffIds } } });
+    await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+  }
+
+  test('enforces at most one active role per staff identity', async () => {
+    const { target, governor } = await createGovernedStaff('single-role');
+    await assert.rejects(
+      prisma.platformRoleAssignment.create({
+        data: {
+          staffIdentityId: target.staff.id,
+          role: 'PLATFORM_SUPPORT',
+          assignedByStaffIdentityId: governor.staff.id,
+          assignmentReason: 'Attempt second concurrent role',
+        },
+      }),
+    );
+
+    await cleanupStaff(target, governor);
+  });
+
+  test('changes a role by revoking history and creating a new row atomically', async () => {
+    const { target, governor } = await createGovernedStaff('role-change');
+    const current = await prisma.platformRoleAssignment.findFirstOrThrow({
+      where: { staffIdentityId: target.staff.id, revokedAt: null },
+    });
+
+    const next = await prisma.$transaction(async (tx) => {
+      await tx.platformRoleAssignment.update({
+        where: { id: current.id },
+        data: {
+          revokedAt: new Date(),
+          revokedByStaffIdentityId: governor.staff.id,
+          revocationReason: 'Approved role transition',
+        },
+      });
+      return tx.platformRoleAssignment.create({
+        data: {
+          staffIdentityId: target.staff.id,
+          role: 'PLATFORM_ADMIN',
+          assignedByStaffIdentityId: governor.staff.id,
+          assignmentReason: 'Approved role transition',
+        },
+      });
+    });
+
+    assert.equal(next.role, 'PLATFORM_ADMIN');
+    assert.equal(
+      await prisma.platformRoleAssignment.count({
+        where: { staffIdentityId: target.staff.id, revokedAt: null },
+      }),
+      1,
+    );
+    await cleanupStaff(target, governor);
+  });
+
+  test('allows multiple PLATFORM_OWNER identities until trust-root governance is separately decided', async () => {
+    const first = await createGovernedStaff('owner-one');
+    const second = await createGovernedStaff('owner-two');
+
+    assert.equal(
+      await prisma.platformRoleAssignment.count({
+        where: { role: 'PLATFORM_OWNER', revokedAt: null },
+      }),
+      2,
+    );
+
+    await cleanupStaff(first.target, first.governor, second.target, second.governor);
+  });
+
+  test('rejects self-assignment and inactive assignment actors', async () => {
+    const target = await createStaff('self-target');
+    await assert.rejects(
+      prisma.platformRoleAssignment.create({
+        data: {
+          staffIdentityId: target.staff.id,
+          role: 'PLATFORM_ADMIN',
+          assignedByStaffIdentityId: target.staff.id,
+          assignmentReason: 'Self assignment must fail',
+        },
+      }),
+    );
+
+    const governor = await createStaff('inactive-governor');
+    await prisma.platformStaffIdentity.update({
+      where: { id: governor.staff.id },
+      data: { status: 'SUSPENDED' },
+    });
+    await assert.rejects(
+      prisma.platformRoleAssignment.create({
+        data: {
+          staffIdentityId: target.staff.id,
+          role: 'PLATFORM_ADMIN',
+          assignedByStaffIdentityId: governor.staff.id,
+          assignmentReason: 'Inactive actor must fail',
+        },
+      }),
+      /Platform role assignment requires active target and assigning staff identities/i,
+    );
+
+    await cleanupStaff(target, governor);
+  });
+
+  test('keeps assignment claims immutable and revocation terminal', async () => {
+    const { target, governor } = await createGovernedStaff('immutable-role');
+    const assignment = await prisma.platformRoleAssignment.findFirstOrThrow({
+      where: { staffIdentityId: target.staff.id, revokedAt: null },
+    });
+
+    await assert.rejects(
+      prisma.platformRoleAssignment.update({
+        where: { id: assignment.id },
+        data: { role: 'PLATFORM_ADMIN' },
+      }),
+      /Platform role assignment history is immutable/i,
+    );
+
+    const revokedAt = new Date();
+    await prisma.platformRoleAssignment.update({
+      where: { id: assignment.id },
+      data: {
+        revokedAt,
+        revokedByStaffIdentityId: governor.staff.id,
+        revocationReason: 'Security review',
+      },
+    });
+    await assert.rejects(
+      prisma.platformRoleAssignment.update({
+        where: { id: assignment.id },
+        data: { revocationReason: 'Rewrite history' },
+      }),
+      /Platform role revocation is terminal/i,
+    );
+
+    await cleanupStaff(target, governor);
+  });
+
+  test('serializes competing active role grants for one staff identity', async () => {
+    const target = await createStaff('concurrent-target');
+    const governorOne = await createStaff('concurrent-governor-one');
+    const governorTwo = await createStaff('concurrent-governor-two');
+
+    const grant = (role, actor) =>
+      prisma.platformRoleAssignment.create({
+        data: {
+          staffIdentityId: target.staff.id,
+          role,
+          assignedByStaffIdentityId: actor.staff.id,
+          assignmentReason: 'Concurrent grant test',
+        },
+      });
+
+    const outcomes = await Promise.allSettled([
+      grant('PLATFORM_SUPPORT', governorOne),
+      grant('PLATFORM_AUDITOR', governorTwo),
+    ]);
+    assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
+    assert.equal(outcomes.filter(({ status }) => status === 'rejected').length, 1);
+
+    await cleanupStaff(target, governorOne, governorTwo);
+  });
+});
