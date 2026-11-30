@@ -78,10 +78,29 @@ model OrganizationMembership {
   updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sentInvitations OrganizationInvitation[]
 
   @@unique([organizationId, userId], map: "organization_memberships_organization_user_key")
   @@unique([organizationId, id], map: "organization_memberships_organization_id_key")
   @@index([userId, status], map: "organization_memberships_user_status_idx")
   @@index([organizationId, status, role], map: "organization_memberships_org_status_role_idx")
   @@map("organization_memberships")
+}
+
+model OrganizationInvitation {
+  id                      String           @id @default(uuid()) @db.Uuid
+  organizationId          String           @map("organization_id") @db.Uuid
+  inviterUserId           String           @map("inviter_user_id") @db.Uuid
+  normalizedRecipientEmail String          @map("normalized_recipient_email") @db.VarChar(320)
+  invitedRole             MembershipRole   @map("invited_role")
+  tokenDigest             String           @unique(map: "organization_invitations_token_digest_key") @map("token_digest") @db.Char(64)
+  expiresAt               DateTime         @map("expires_at") @db.Timestamptz(3)
+  acceptedAt              DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  revokedAt               DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  inviterMembership       OrganizationMembership @relation(fields: [organizationId, inviterUserId], references: [organizationId, userId], onDelete: Cascade)
+
+  @@unique([organizationId, id], map: "organization_invitations_organization_id_key")
+  @@index([organizationId, expiresAt], map: "organization_invitations_org_expiry_idx")
+  @@map("organization_invitations")
 }
