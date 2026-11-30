@@ -5,7 +5,7 @@ const { PrismaClient } = require('@prisma/client');
 
 const databaseUrl = process.env.DATABASE_URL;
 
-describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl }, () => {
+describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
 
   before(async () => {
@@ -253,7 +253,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl }, () => 
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('serializes concurrent rotations so only one successor can consume the predecessor', async () => {
+  it('serializes concurrent rotations so only one successor can consume the predecessor', { timeout: 15000 }, async () => {
     const { user, organization } = await createCustomerPrincipal();
     const original = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
