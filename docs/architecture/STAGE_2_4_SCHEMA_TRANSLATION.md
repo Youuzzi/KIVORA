@@ -50,11 +50,13 @@ The catalogue is intentionally conceptual. It does not settle every optionality 
 ### 4.1 User and Organization
 
 **User**
+
 - Primary key: opaque UUID.
 - Candidate attributes: normalized_email (unique), email_verified_at, password_hash (nullable only for explicitly supported authentication modes), lifecycle_state, created_at, updated_at.
 - Password hashes use the accepted Argon2id policy. Do not include plaintext credentials or reusable verification tokens.
 
 **Organization**
+
 - Primary key: opaque UUID.
 - Candidate attributes: stable slug (unique), display_name, lifecycle_state, created_at, updated_at, archived_at.
 - Organization lifecycle must distinguish active, suspended, and archived semantics. An archived organization is not an active tenant and must not be used to bypass the active-OWNER invariant.
@@ -92,11 +94,13 @@ Candidate fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verif
 ### 4.5 PlatformStaffIdentity and PlatformRoleAssignment
 
 **PlatformStaffIdentity**
+
 - One-to-one with User through a unique user_id FK.
 - Candidate lifecycle: INVITED, ACTIVE, SUSPENDED, DISABLED (final states to be ratified).
 - Eligibility record only; no independent password or duplicate login identity.
 
 **PlatformRoleAssignment**
+
 - Append-oriented history with staff_identity_id, role, assigned_by_staff_identity_id (or governed actor reference), assigned_at, effective_at, revoked_by_staff_identity_id, revoked_at, reason/reference.
 - Role enum is closed to the six accepted identifiers.
 - Unique partial index on (staff_identity_id, role) WHERE revoked_at IS NULL.
@@ -106,17 +110,21 @@ Candidate fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verif
 ### 4.6 MFA, recovery, and step-up
 
 **MfaFactor**
+
 - User-owned factor metadata: factor_type, lifecycle_state, created_at, verified_at, last_used_at, disabled_at, key_version, encrypted_secret (only for factors that require confidential shared material).
 - WebAuthn credential public key and credential identifier are public protocol material, not a private key. Unique credential identifier constraints are required.
 - Secret ciphertext and key identifier/version may be stored; the KMS/KEK itself must remain outside PostgreSQL.
 
 **MfaRecoveryCode**
+
 - User-owned salted one-way digest, created_at, consumed_at, revoked_at. Each code can be consumed once, atomically. Plaintext is shown once only.
 
 **MfaChallenge**
+
 - User/session binding, purpose, challenge verifier, issued_at, expires_at, consumed_at, failed_attempt_count, and terminal status. Challenge values are single-use and purpose-bound.
 
 **StepUpEvent**
+
 - Evidence references user, session, purpose/action, method, verified_at, expires_at, consumed_at, and correlation ID. It is not a reusable global recent-MFA flag.
 - Sensitive operations must verify the exact purpose, actor, session, and validity window.
 
@@ -143,6 +151,7 @@ Both are append-oriented and exclude secrets, raw tokens, OTPs, recovery codes, 
 ## 5. Tenant-safe key and foreign-key strategy
 
 For every tenant-owned table:
+
 1. Include non-null organization_id.
 2. Define primary key id and a composite UNIQUE (organization_id, id) candidate key.
 3. For a child referencing a tenant-owned parent, store both organization_id and parent_id and define FOREIGN KEY (organization_id, parent_id) REFERENCES parent (organization_id, id).
@@ -183,6 +192,7 @@ Partial indexes, deferred triggers, and other PostgreSQL-specific constructs mus
 ### 7.1 Active OWNER invariant
 
 Every owner-affecting operation must:
+
 1. Begin a database transaction.
 2. Lock the parent Organization row using SELECT FOR UPDATE.
 3. Re-read organization lifecycle and active memberships after acquiring the lock.
