@@ -304,6 +304,28 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
     await prisma.user.deleteMany({ where: { id: { in: [owner.id, recipient.id] } } });
   });
 
+  it('rejects invitations created by a suspended member', async () => {
+    const { organization, owner } = await createTenant();
+    const backupOwner = await createUser('backup-owner', true);
+    await prisma.organizationMembership.create({
+      data: { organizationId: organization.id, userId: backupOwner.id, role: 'OWNER' },
+    });
+    await prisma.organizationMembership.update({
+      where: { organizationId_userId: { organizationId: organization.id, userId: owner.id } },
+      data: { status: 'SUSPENDED' },
+    });
+
+    await assert.rejects(
+      prisma.organizationInvitation.create({
+        data: invitationData(organization.id, owner.id),
+      }),
+      /organization_invitations_active_inviter_required/i,
+    );
+
+    await prisma.organization.delete({ where: { id: organization.id } });
+    await prisma.user.deleteMany({ where: { id: { in: [owner.id, backupOwner.id] } } });
+  });
+
   it('requires the inviter to be a member of the same organization', async () => {
     const first = await createTenant();
     const second = await createTenant();
