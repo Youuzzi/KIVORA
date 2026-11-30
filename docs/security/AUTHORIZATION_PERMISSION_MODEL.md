@@ -33,21 +33,21 @@ Not every operation needs an entitlement check; when it does not, that condition
 
 Permission identifiers are stable, namespaced strings. They describe actions, not UI visibility. Hiding a button is not authorization.
 
-| Domain | Permission identifiers | Meaning |
-| --- | --- | --- |
-| Organization | `organization.read`, `organization.update` | Read tenant profile/settings; update non-security tenant metadata. |
-| Members | `member.read`, `member.invite`, `member.update`, `member.suspend`, `member.remove` | Manage membership lifecycle. |
-| Roles | `role.read`, `role.assign` | Inspect and assign only the predefined tenant roles; no custom role editor in initial scope. |
-| Projects | `project.read`, `project.create`, `project.update`, `project.archive` | Manage website projects and their metadata. |
-| Domains | `domain.read`, `domain.manage`, `domain.verify` | Register, remove, and verify project domains. Verification must use the challenge protocol. |
-| Content model | `content_model.read`, `content_model.create`, `content_model.update`, `content_model.archive` | Manage collection/schema definitions and fields. |
-| Content entries | `content.read`, `content.create`, `content.update`, `content.delete` | Read and edit entries, subject to lifecycle and field-level policy. |
-| Publishing | `content.publish`, `content.unpublish`, `content.schedule` | Change publication state or schedule publication. Separate from ordinary edit permission. |
-| Revisions | `revision.read`, `revision.restore` | Inspect and restore prior revisions. Restore is a mutation and must be audited. |
-| Media | `media.read`, `media.upload`, `media.update`, `media.delete` | Manage tenant-owned media and metadata. |
-| Delivery credentials | `credential.read`, `credential.create`, `credential.rotate`, `credential.revoke` | Manage project-scoped, read-only delivery credentials. Secret material is shown once where possible. |
-| Audit | `audit.read` | Read tenant-visible audit events; never edit or delete them. |
-| Usage | `usage.read` | Read usage and entitlement status; does not grant plan changes. |
+| Domain               | Permission identifiers                                                                        | Meaning                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Organization         | `organization.read`, `organization.update`                                                    | Read tenant profile/settings; update non-security tenant metadata.                                   |
+| Members              | `member.read`, `member.invite`, `member.update`, `member.suspend`, `member.remove`            | Manage membership lifecycle.                                                                         |
+| Roles                | `role.read`, `role.assign`                                                                    | Inspect and assign only the predefined tenant roles; no custom role editor in initial scope.         |
+| Projects             | `project.read`, `project.create`, `project.update`, `project.archive`                         | Manage website projects and their metadata.                                                          |
+| Domains              | `domain.read`, `domain.manage`, `domain.verify`                                               | Register, remove, and verify project domains. Verification must use the challenge protocol.          |
+| Content model        | `content_model.read`, `content_model.create`, `content_model.update`, `content_model.archive` | Manage collection/schema definitions and fields.                                                     |
+| Content entries      | `content.read`, `content.create`, `content.update`, `content.delete`                          | Read and edit entries, subject to lifecycle and field-level policy.                                  |
+| Publishing           | `content.publish`, `content.unpublish`, `content.schedule`                                    | Change publication state or schedule publication. Separate from ordinary edit permission.            |
+| Revisions            | `revision.read`, `revision.restore`                                                           | Inspect and restore prior revisions. Restore is a mutation and must be audited.                      |
+| Media                | `media.read`, `media.upload`, `media.update`, `media.delete`                                  | Manage tenant-owned media and metadata.                                                              |
+| Delivery credentials | `credential.read`, `credential.create`, `credential.rotate`, `credential.revoke`              | Manage project-scoped, read-only delivery credentials. Secret material is shown once where possible. |
+| Audit                | `audit.read`                                                                                  | Read tenant-visible audit events; never edit or delete them.                                         |
+| Usage                | `usage.read`                                                                                  | Read usage and entitlement status; does not grant plan changes.                                      |
 
 No wildcard permission is granted to customer roles. New permissions require an explicit matrix update, tests, and review. Bulk, export, impersonation, API-key write access, billing mutation, and custom permission management are not implicitly covered by these identifiers.
 
@@ -55,21 +55,21 @@ No wildcard permission is granted to customer roles. New permissions require an 
 
 Legend: **G** = proposed grant; **—** = no grant. All grants remain constrained by tenant ownership, resource lifecycle, entitlements, and any additional workflow policy.
 
-| Permission group | OWNER | ADMIN | EDITOR | AUTHOR |
-| --- |:---:|:---:|:---:|:---:|
-| Organization read/update | G | G | — | — |
-| Member read/invite/update/suspend/remove (non-owner members) | G | G | — | — |
-| Tenant role read/assign (ADMIN may assign EDITOR/AUTHOR only) | G | G | — | — |
-| Project read/create/update/archive | G | G | — | — |
-| Domain read/manage/verify | G | G | — | — |
-| Content model read/create/update/archive | G | G | G | — |
-| Content entries read/create/update/delete (AUTHOR: own entries only; EDITOR: tenant content) | G | G | G | G |
-| Publish/unpublish/schedule | G | G | G | — |
-| Revision read/restore | G | G | G | — |
-| Media read/upload/update/delete | G | G | G | G |
-| Delivery credential read/create/rotate/revoke | G | G | — | — |
-| Audit read | G | G | — | — |
-| Usage read | G | G | — | — |
+| Permission group                                                                             | OWNER | ADMIN | EDITOR | AUTHOR |
+| -------------------------------------------------------------------------------------------- | :---: | :---: | :----: | :----: |
+| Organization read/update                                                                     |   G   |   G   |   —    |   —    |
+| Member read/invite/update/suspend/remove (non-owner members)                                 |   G   |   G   |   —    |   —    |
+| Tenant role read/assign (ADMIN may assign EDITOR/AUTHOR only)                                |   G   |   G   |   —    |   —    |
+| Project read/create/update/archive                                                           |   G   |   G   |   —    |   —    |
+| Domain read/manage/verify                                                                    |   G   |   G   |   —    |   —    |
+| Content model read/create/update/archive                                                     |   G   |   G   |   G    |   —    |
+| Content entries read/create/update/delete (AUTHOR: own entries only; EDITOR: tenant content) |   G   |   G   |   G    |   G    |
+| Publish/unpublish/schedule                                                                   |   G   |   G   |   G    |   —    |
+| Revision read/restore                                                                        |   G   |   G   |   G    |   —    |
+| Media read/upload/update/delete                                                              |   G   |   G   |   G    |   G    |
+| Delivery credential read/create/rotate/revoke                                                |   G   |   G   |   —    |   —    |
+| Audit read                                                                                   |   G   |   G   |   —    |   —    |
+| Usage read                                                                                   |   G   |   G   |   —    |   —    |
 
 ### Role intent
 
@@ -92,14 +92,14 @@ Legend: **G** = proposed grant; **—** = no grant. All grants remain constraine
 
 Platform roles are a distinct authorization domain. They are not organization memberships and do not grant customer content permissions.
 
-| Platform role | Proposed capability boundary | Explicit exclusions |
-| --- | --- | --- |
-| `PLATFORM_OWNER` | Trust-root governance; appoint/revoke platform administrators and security authorities; approve exceptional platform-wide governance actions. | No routine direct customer-content access by virtue of role alone. |
-| `PLATFORM_ADMIN` | Platform configuration and tenant lifecycle coordination; view tenant operational metadata. | Cannot grant self support access or bypass security/billing controls. |
-| `PLATFORM_SUPPORT` | Customer support case handling and request of scoped support grants. | Cannot read tenant content without a valid support grant; cannot approve own grant. |
-| `PLATFORM_BILLING_ADMIN` | Plan catalog, subscription, invoice, and billing operations when implemented. | No tenant content access; no security policy administration. |
-| `PLATFORM_SECURITY_ADMIN` | Security policy, incident response, credential/session containment, and security investigations. | No unrestricted content access; any exceptional data access needs separately approved scope and audit. |
-| `PLATFORM_AUDITOR` | Read-only platform audit and compliance evidence. | No mutation, grant approval, credential issuance, or customer content access by default. |
+| Platform role             | Proposed capability boundary                                                                                                                  | Explicit exclusions                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `PLATFORM_OWNER`          | Trust-root governance; appoint/revoke platform administrators and security authorities; approve exceptional platform-wide governance actions. | No routine direct customer-content access by virtue of role alone.                                     |
+| `PLATFORM_ADMIN`          | Platform configuration and tenant lifecycle coordination; view tenant operational metadata.                                                   | Cannot grant self support access or bypass security/billing controls.                                  |
+| `PLATFORM_SUPPORT`        | Customer support case handling and request of scoped support grants.                                                                          | Cannot read tenant content without a valid support grant; cannot approve own grant.                    |
+| `PLATFORM_BILLING_ADMIN`  | Plan catalog, subscription, invoice, and billing operations when implemented.                                                                 | No tenant content access; no security policy administration.                                           |
+| `PLATFORM_SECURITY_ADMIN` | Security policy, incident response, credential/session containment, and security investigations.                                              | No unrestricted content access; any exceptional data access needs separately approved scope and audit. |
+| `PLATFORM_AUDITOR`        | Read-only platform audit and compliance evidence.                                                                                             | No mutation, grant approval, credential issuance, or customer content access by default.               |
 
 Platform role assignment itself is a privileged operation and must be protected by separation of duties, audit events, and a controlled bootstrap procedure. A platform role must never be converted into a tenant role implicitly.
 
@@ -116,6 +116,7 @@ A grant must include at minimum: requesting staff principal, approving principal
 RBAC answers **who may attempt an action**. Entitlements answer **whether the tenant's plan includes the capability or quota**. Neither grants the other.
 
 Examples:
+
 - An AUTHOR cannot publish even if the plan supports publishing.
 - An EDITOR with `content.publish` is still denied if the tenant lacks the publishing entitlement.
 - An entitlement never grants a user permission to administer members or credentials.

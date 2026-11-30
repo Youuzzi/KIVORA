@@ -27,6 +27,7 @@
 **Scope:** User identity and authentication; organization/tenant lifecycle and membership; customer roles and permission policy; platform staff role boundary and support-grant design; audit events for sensitive identity/access operations.
 
 **Current sequence:**
+
 1. Accept identity, tenant membership, session, and trust-boundary architecture (ADR-0001).
 2. Accept the authorization policy baseline: four customer roles and six separate platform roles, scoped support grants, MFA, and privileged-action boundaries.
 3. Design the identity, organization, membership, role, session, recovery-token, support-grant, and audit persistence model.
