@@ -23,27 +23,25 @@ It is still a proposal. It does not authorize Prisma schema changes, SQL migrati
 
 Cardinality notation: 1 — exactly one; 0..1 — optional one; 0..N — zero or many; 1..N — one or many.
 
-| Entity                | Relationship                     | Cardinality / rule                                                                            |
-| --------------------- | -------------------------------- | --------------------------------------------------------------------------------------------- |
-| User                  | OrganizationMembership           | User 1 : 0..N memberships                                                                     |
-| Organization          | OrganizationMembership           | Organization 1 : 0..N memberships; active organization requires 1..N active OWNER memberships |
-| Organization          | OrganizationInvitation           | Organization 1 : 0..N invitations                                                             |
-| User                  | OrganizationInvitation (inviter) | User 1 : 0..N invitations                                                                     |
-| User                  | BrowserSession                   | User 1 : 0..N sessions                                                                        |
-| User                  | MfaFactor                        | User 1 : 0..N factors                                                                         |
-| User                  | MfaRecoveryCode                  | User 1 : 0..N recovery-code digests                                                           |
-| User                  | MfaChallenge                     | User 1 : 0..N challenges                                                                      |
-| User                  | PlatformStaffIdentity            | User 1 : 0..1 staff identity                                                                  |
-| PlatformStaffIdentity | PlatformRoleAssignment           | Staff identity 1 : 0..N historical assignments                                                |
-| PlatformStaffIdentity | SupportGrantRequest              | Staff identity 1 : 0..N requests                                                              |
-| PlatformStaffIdentity | SupportGrantApproval             | Staff identity 1 : 0..N approvals                                                             |
-| SupportGrantRequest   | SupportGrantApproval             | Request 1 : 0..1 terminal approval decision in the initial workflow                           |
-| SupportGrantRequest   | SupportGrant                     | Request 1 : 0..1 materialized grant                                                           |
-| SupportGrant          | SupportGrantResource             | Grant 1 : 1..N exact resource/capability rows                                                 |
-| SupportGrant          | SupportGrantAccessEvent          | Grant 1 : 0..N access events                                                                  |
-| Organization          | tenant-owned resource            | Organization 1 : 0..N resources, each resource belongs to exactly one organization            |
-| Organization          | AuditEvent                       | Organization 1 : 0..N tenant audit events; platform events may have no organization           |
-| User                  | AuthEvent                        | User 0..1 : 0..N events; pre-auth events may have no resolved User                            |
+- **User** — OrganizationMembership: User 1 : 0..N memberships
+- **Organization** — OrganizationMembership: Organization 1 : 0..N memberships; active organization requires 1..N active OWNER memberships
+- **Organization** — OrganizationInvitation: Organization 1 : 0..N invitations
+- **User** — OrganizationInvitation (inviter): User 1 : 0..N invitations
+- **User** — BrowserSession: User 1 : 0..N sessions
+- **User** — MfaFactor: User 1 : 0..N factors
+- **User** — MfaRecoveryCode: User 1 : 0..N recovery-code digests
+- **User** — MfaChallenge: User 1 : 0..N challenges
+- **User** — PlatformStaffIdentity: User 1 : 0..1 staff identity
+- **PlatformStaffIdentity** — PlatformRoleAssignment: Staff identity 1 : 0..N historical assignments
+- **PlatformStaffIdentity** — SupportGrantRequest: Staff identity 1 : 0..N requests
+- **PlatformStaffIdentity** — SupportGrantApproval: Staff identity 1 : 0..N approvals
+- **SupportGrantRequest** — SupportGrantApproval: Request 1 : 0..1 terminal approval decision in the initial workflow
+- **SupportGrantRequest** — SupportGrant: Request 1 : 0..1 materialized grant
+- **SupportGrant** — SupportGrantResource: Grant 1 : 1..N exact resource/capability rows
+- **SupportGrant** — SupportGrantAccessEvent: Grant 1 : 0..N access events
+- **Organization** — tenant-owned resource: Organization 1 : 0..N resources, each resource belongs to exactly one organization
+- **Organization** — AuditEvent: Organization 1 : 0..N tenant audit events; platform events may have no organization
+- **User** — AuthEvent: User 0..1 : 0..N events; pre-auth events may have no resolved User
 
 The catalogue is intentionally conceptual. It does not settle every optionality or retention choice.
 
@@ -161,22 +159,20 @@ PostgreSQL Row-Level Security may be evaluated as defense in depth after connect
 
 ## 6. Constraint and index review checklist
 
-| Area             | Candidate database invariant                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| User             | Unique normalized email; valid lifecycle values                                                               |
-| Organization     | Unique stable slug; valid lifecycle values                                                                    |
-| Membership       | Unique (organization_id, user_id); role/state checks; composite UNIQUE (organization_id, id)                  |
-| Invitation       | Unique token digest; expiry after creation; non-owner invited role                                            |
-| Session          | Unique verifier digest; expiry ordering; domain/organization nullability check; rotation self-reference rules |
-| Platform staff   | Unique user_id; closed lifecycle                                                                              |
-| Role assignment  | Partial unique active (staff_identity_id, role); closed role enum; revocation fields consistent               |
-| MFA recovery     | Unique digest; consumed at most once                                                                          |
-| MFA challenge    | Expiry after issue; bounded attempt count; single-use consumption                                             |
-| Support approval | One terminal approval decision per request in initial model; requester != approver                            |
-| Support grant    | Expiry after effective time; maximum duration <= 60 minutes; revocation terminal                              |
-| Support scope    | Exact resource/capability tuple unique; no wildcard capability                                                |
-| Tenant relations | Composite tenant FKs on every tenant-owned parent/child link                                                  |
-| Audit            | Append-only permissions and separate retention/access controls                                                |
+- **User:** Unique normalized email; valid lifecycle values
+- **Organization:** Unique stable slug; valid lifecycle values
+- **Membership:** Unique (organization_id, user_id); role/state checks; composite UNIQUE (organization_id, id)
+- **Invitation:** Unique token digest; expiry after creation; non-owner invited role
+- **Session:** Unique verifier digest; expiry ordering; domain/organization nullability check; rotation self-reference rules
+- **Platform staff:** Unique user_id; closed lifecycle
+- **Role assignment:** Partial unique active (staff_identity_id, role); closed role enum; revocation fields consistent
+- **MFA recovery:** Unique digest; consumed at most once
+- **MFA challenge:** Expiry after issue; bounded attempt count; single-use consumption
+- **Support approval:** One terminal approval decision per request in initial model; requester != approver
+- **Support grant:** Expiry after effective time; maximum duration <= 60 minutes; revocation terminal
+- **Support scope:** Exact resource/capability tuple unique; no wildcard capability
+- **Tenant relations:** Composite tenant FKs on every tenant-owned parent/child link
+- **Audit:** Append-only permissions and separate retention/access controls
 
 Check constraints should encode row-local invariants. Cross-row invariants (especially at least one active OWNER) require the transaction protocol and database final-state guard analysis in Section 7. Do not pretend a simple CHECK constraint can count other rows.
 
@@ -225,18 +221,16 @@ Each migration must be small, deterministic, forward-only by default, and safe t
 
 ## 9. Required verification matrix
 
-| Concern             | Required evidence                                                                                                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Tenant FK integrity | PostgreSQL test rejects cross-tenant parent/child association                                                                            |
-| Membership          | Unique membership and invalid role/state combinations rejected                                                                           |
-| Active OWNER        | Concurrent demotion/removal/transfer tests preserve at least one active OWNER                                                            |
-| Invitation          | Expiry, digest mismatch, replay, and concurrent double-acceptance denied                                                                 |
-| Sessions            | CUSTOMER/PLATFORM context mismatch, rotation race, revoked/expired token denied                                                          |
-| Platform roles      | Duplicate active role denied; unapproved combinations denied; role revocation takes effect                                               |
-| MFA                 | Challenge replay/expiry/purpose mismatch, recovery single-use, factor lifecycle, key rotation tested                                     |
-| Support             | Self-approval, wrong tenant/resource, wildcard, unsupported capability, expired/revoked grant, write attempt and unredacted field denied |
-| Audit               | Sensitive transitions attributable; append-only behavior; secrets excluded                                                               |
-| Migration           | Fresh database migrate/validate; constraints exist in PostgreSQL; supported forward-fix documented                                       |
+- **Tenant FK integrity:** PostgreSQL test rejects cross-tenant parent/child association
+- **Membership:** Unique membership and invalid role/state combinations rejected
+- **Active OWNER:** Concurrent demotion/removal/transfer tests preserve at least one active OWNER
+- **Invitation:** Expiry, digest mismatch, replay, and concurrent double-acceptance denied
+- **Sessions:** CUSTOMER/PLATFORM context mismatch, rotation race, revoked/expired token denied
+- **Platform roles:** Duplicate active role denied; unapproved combinations denied; role revocation takes effect
+- **MFA:** Challenge replay/expiry/purpose mismatch, recovery single-use, factor lifecycle, key rotation tested
+- **Support:** Self-approval, wrong tenant/resource, wildcard, unsupported capability, expired/revoked grant, write attempt and unredacted field denied
+- **Audit:** Sensitive transitions attributable; append-only behavior; secrets excluded
+- **Migration:** Fresh database migrate/validate; constraints exist in PostgreSQL; supported forward-fix documented
 
 Tests must include service-level negative authorization cases and persistence-level constraint failures. Prisma schema validation alone is not evidence that SQL-only constraints work.
 
