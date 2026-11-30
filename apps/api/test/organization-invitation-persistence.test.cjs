@@ -96,7 +96,7 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
           data: { acceptedAt: new Date() },
         });
       }),
-      /organization_invitations_acceptance_membership_required/i,
+      /Accepted invitation .* must match an active membership/i,
     );
 
     await prisma.organization.delete({ where: { id: organization.id } });
@@ -138,7 +138,7 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
         where: { id: invitation.id },
         data: { acceptedAt: new Date(invitation.expiresAt.getTime() - 1000) },
       }),
-      /organization_invitations_accepted_terminal/i,
+      /Accepted invitation state is terminal/i,
     );
     await prisma.organization.delete({ where: { id: organization.id } });
     await prisma.user.deleteMany({ where: { id: { in: [owner.id, recipient.id] } } });
@@ -158,7 +158,7 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
         where: { id: invitation.id },
         data: { acceptedAt: new Date() },
       }),
-      /organization_invitations_acceptance_membership_required/i,
+      /Accepted invitation .* must match an active membership/i,
     );
 
     await prisma.organization.delete({ where: { id: organization.id } });
@@ -236,14 +236,14 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
         where: { id: invitation.id },
         data: { revokedAt: new Date(revokedAt.getTime() + 1000) },
       }),
-      /organization_invitations_revoked_terminal/i,
+      /Revoked invitation state is terminal/i,
     );
     await assert.rejects(
       prisma.organizationInvitation.update({
         where: { id: invitation.id },
         data: { expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000) },
       }),
-      /organization_invitations_immutable_claims/i,
+      /Invitation identity, recipient, role, token digest, and expiry are immutable/i,
     );
 
     await prisma.organization.delete({ where: { id: organization.id } });
@@ -331,7 +331,7 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
       prisma.organizationInvitation.create({
         data: invitationData(organization.id, owner.id),
       }),
-      /organization_invitations_active_inviter_required/i,
+      /Invitation creator must be an active member of an active organization/i,
     );
 
     await prisma.organization.delete({ where: { id: organization.id } });
