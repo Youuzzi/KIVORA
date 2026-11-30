@@ -1,19 +1,17 @@
 # Stage 2 — Schema Decision Review and Recommended Defaults
 
-**Status:** Proposed recommendations — product/security-owner approval required  
-**Scope:** Resolve the open decisions in the Stage 2.4 relational blueprint before Prisma schema and migrations are implemented. This document does not authorize implementation.
+**Status:** Accepted recommendations — ratified as the Stage 2 schema decision baseline on 2026-12-01  
+**Scope:** Record the ratified security-critical decisions that govern implementation of the Stage 2.4 relational blueprint.
 
 ## 1. Purpose and decision status
 
 The Stage 2.4 blueprint translates ADR-0001 and ADR-0002 into candidate relational structures. A further review identified several choices that should be made explicit before implementation, including a few integrity details that are not yet precise enough to encode safely.
 
-This document recommends conservative initial-release defaults based on KIVORA's accepted trust boundaries and the official PostgreSQL, Prisma ORM v6, W3C WebAuthn, and OWASP guidance linked in Section 10.
-
-**Nothing in this document is accepted merely because it is recommended.** Product/security-owner approval is required for the decisions listed in Section 9. Until then, the schema remains proposed and no Prisma model or migration should be created from an unresolved choice.
+The product owner approved all eight recommendations on 2026-12-01. They are ratified as the Stage 2 schema decision baseline and are recorded in [ADR-0003](../decisions/ADR-0003-stage-2-schema-security-decisions.md). This acceptance authorizes detailed implementation planning; it does not mean any schema, migration, or runtime control is implemented or verified.
 
 ## 2. Invitation and membership lifecycle
 
-### Recommended decision
+### Accepted decision
 
 Keep invitation and membership as separate records with distinct responsibilities:
 
@@ -24,9 +22,9 @@ Keep invitation and membership as separate records with distinct responsibilitie
 - If an already-member user receives an invitation, reject or explicitly reconcile it; do not create a second membership for the same (organization_id, user_id).
 - Ordinary invitations cannot assign OWNER. Ownership transfer remains a separate re-authenticated workflow.
 
-### Required contract clarification
+### Contract clarification
 
-ADR-0001 currently lists INVITED as a membership lifecycle state. Recommended clarification: pending invitations are represented by `OrganizationInvitation`; a membership row is created or activated only after acceptance. Membership lifecycle then covers ACTIVE, SUSPENDED, and REMOVED. If product requirements later need pre-acceptance membership rows, they must reference a real User and a specific invitation, with one authoritative lifecycle source.
+ADR-0001 previously listed INVITED as a membership lifecycle state. Accepted clarification: pending invitations are represented by `OrganizationInvitation`; a membership row is created or activated only after acceptance. Membership lifecycle then covers ACTIVE, SUSPENDED, and REMOVED. If product requirements later need pre-acceptance membership rows, they must reference a real User and a specific invitation, with one authoritative lifecycle source.
 
 This avoids two competing records claiming different invitation states and preserves the unique membership constraint.
 
@@ -136,9 +134,9 @@ The repository currently uses Prisma ORM v6.19.3 (lockfile-pinned; package range
 - Do not assume Prisma schema validation proves the custom SQL constraints exist or work.
 - Do not upgrade Prisma major versions as part of this design task.
 
-## 9. Decisions requiring explicit approval
+## 9. Ratified decisions
 
-The following are recommendations, not accepted decisions:
+The following eight decisions are accepted and binding for Stage 2 implementation unless superseded by a later ADR:
 
 1. Invitation acceptance creates/activates membership; pending invitation remains a separate record and is not a membership row.
 2. Shared BrowserSession with an immutable CUSTOMER/PLATFORM discriminator and domain-specific session issuance.
@@ -160,6 +158,6 @@ The following are recommendations, not accepted decisions:
 - [Prisma ORM v6 — Unsupported database features](https://www.prisma.io/docs/orm/v6/prisma-migrate/workflows/unsupported-database-features) — customized migration SQL for partial indexes and triggers not expressible in Prisma Schema Language.
 - [Prisma ORM v6 — Indexes](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/indexes) — v6 index feature support boundaries.
 
-## 11. Out of scope
+## 11. Implementation boundary
 
-This review does not create Prisma models, SQL migrations, runtime services, API endpoints, UI, credentials, platform bootstrap accounts, or production key material. It does not mark Stage 2 complete. Implementation begins only after the schema contract and its security-critical decisions are approved.
+This review ratifies the design decisions but does not itself create Prisma models, SQL migrations, runtime services, API endpoints, UI, credentials, platform bootstrap accounts, or production key material. Implementation must follow the dependency sequence and verification matrix in the accepted schema blueprint. Stage 2 remains incomplete until implementation and verification evidence exist.
