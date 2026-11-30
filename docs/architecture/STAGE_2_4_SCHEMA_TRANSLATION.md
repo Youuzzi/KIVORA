@@ -1,13 +1,13 @@
 # Stage 2.4 — Relational Schema Translation Blueprint
 
-**Status:** Proposed schema translation — design review required; not implementation authorization  
+**Status:** Accepted schema contract — implementation may proceed in sequenced, reviewable increments  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [ADR-0002](../decisions/ADR-0002-customer-authorization-platform-governance.md), [Persistence model](STAGE_2_PERSISTENCE_MODEL.md), [Persistence security review](STAGE_2_PERSISTENCE_REVIEW.md)
 
 ## 1. Purpose and non-goals
 
 Translate the accepted identity, tenant, and authorization decisions into a reviewable PostgreSQL relational blueprint before Prisma models or migrations are authored. This document defines candidate entities, cardinalities, key strategy, invariants, and migration/test sequencing.
 
-It is still a proposal. It does not authorize Prisma schema changes, SQL migrations, runtime services, endpoints, UI, credentials, production bootstrap, or a declaration that Stage 2 is complete. Exact enum names, retention periods, operational limits, and provider-specific behavior remain subject to review.
+The security-critical decisions listed in ADR-0003 are ratified. This blueprint is the accepted design contract for detailed schema implementation. Acceptance does not mean any Prisma model, SQL migration, runtime service, endpoint, UI, credential, or production bootstrap exists or is verified. Non-security implementation details may be refined in implementation PRs without weakening these invariants.
 
 ## 2. Relational design principles
 
@@ -65,7 +65,7 @@ The catalogue is intentionally conceptual. It does not settle every optionality 
 
 - Primary key: opaque UUID.
 - Required organization_id and user_id.
-- Candidate attributes: role (OWNER, ADMIN, EDITOR, AUTHOR), state (ACTIVE, SUSPENDED, REMOVED), created_at, updated_at, activated_at, removed_at. Pending invitations are represented by OrganizationInvitation; a membership is created or activated only after invitation acceptance. This is a proposed clarification to ADR-0001 and requires approval.
+- Candidate attributes: role (OWNER, ADMIN, EDITOR, AUTHOR), state (ACTIVE, SUSPENDED, REMOVED), created_at, updated_at, activated_at, removed_at. Pending invitations are represented by OrganizationInvitation; a membership is created or activated only after invitation acceptance. This follows the accepted clarification in ADR-0003 and supersedes the earlier invited-membership wording in ADR-0001.
 - Unique constraint: (organization_id, user_id). A person has at most one current membership row per organization; role/state changes update that membership while audit history records transitions.
 - Composite candidate key: (organization_id, id), required as the referenced key for tenant-owned relationships.
 - A membership can only be ACTIVE if its user is eligible and organization lifecycle permits access.
@@ -103,7 +103,7 @@ Candidate fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verif
 
 - Append-oriented history with staff_identity_id, role, assigned_by_staff_identity_id (or governed actor reference), assigned_at, effective_at, revoked_by_staff_identity_id, revoked_at, reason/reference.
 - Role enum is closed to the six accepted identifiers.
-- Recommended initial-release unique partial index on (staff_identity_id) WHERE revoked_at IS NULL, enforcing at most one active platform role per staff identity. A per-(staff_identity_id, role) index alone would still permit multiple different active roles. This recommendation requires approval and Prisma ORM v6 custom migration SQL.
+- Required initial-release unique partial index on (staff_identity_id) WHERE revoked_at IS NULL, enforcing at most one active platform role per staff identity. A per-(staff_identity_id, role) index alone would still permit multiple different active roles. This accepted decision requires Prisma ORM v6 custom migration SQL.
 - Role combination compatibility is evaluated by an explicit policy matrix. Initial default: one active role per staff identity until combinations are approved. This default must not undermine PLATFORM_OWNER trust-root governance or requester/approver separation.
 - Assignment/revocation must be atomic with audit evidence. Do not overwrite a revoked row to represent a new grant.
 
@@ -174,7 +174,7 @@ PostgreSQL Row-Level Security is deferred until transaction-local tenant context
 - **Invitation:** Unique token digest; expiry after creation; non-owner invited role
 - **Session:** Unique verifier digest; expiry ordering; domain/organization nullability check; rotation self-reference rules
 - **Platform staff:** Unique user_id; closed lifecycle
-- **Role assignment:** Partial unique active (staff_identity_id, role); closed role enum; revocation fields consistent
+- **Role assignment:** Partial unique active (staff_identity_id) WHERE revoked_at IS NULL; closed role enum; revocation fields consistent
 - **MFA recovery:** Unique digest; consumed at most once
 - **MFA challenge:** Expiry after issue; bounded attempt count; single-use consumption
 - **Support approval:** One terminal approval decision per request in initial model; requester != approver
@@ -203,7 +203,7 @@ Every owner-affecting operation must:
 
 All code paths use the same lock ordering. Bootstrap creates the organization and first active OWNER in one transaction. Transfer activates the new OWNER before the old OWNER is demoted. Bounded retries apply only to recognized serialization/deadlock failures.
 
-The migration design must decide whether to add a deferred constraint trigger (or equivalent) that validates final committed state. It must define behavior for organization archival/deletion and multi-row transfers. If omitted, provide a written proof that every write path is transactionally constrained and inaccessible to bypass writes. Add real concurrent PostgreSQL tests; mocked repository tests are insufficient evidence.
+The accepted baseline requires a deferred PostgreSQL constraint trigger that validates final committed state, in addition to parent-row locking. The migration must define behavior for organization archival/deletion and multi-row transfers. Add real concurrent PostgreSQL tests; mocked repository tests are insufficient evidence.
 
 ### 7.2 Single-use and revocation transitions
 
@@ -244,18 +244,11 @@ Each migration must be small, deterministic, forward-only by default, and safe t
 
 Tests must include service-level negative authorization cases and persistence-level constraint failures. Prisma schema validation alone is not evidence that SQL-only constraints work.
 
-## 10. Decisions still required before implementation
+## 10. Ratified schema decisions
 
-1. Final lifecycle enums and whether terminal membership/invitation states are retained or represented through timestamps.
-2. Shared BrowserSession with discriminator versus separate customer/platform session tables.
-3. Exact platform role compatibility matrix and whether any initial staff role combination is necessary.
-4. Exact support resource/capability allowlist and field-level redaction policy.
-5. MFA factor rollout: WebAuthn/passkeys baseline and whether TOTP fallback is included at launch.
-6. Deferred database guard strategy for the active-OWNER invariant.
-7. Audit/auth telemetry retention, partitioning, and tamper-evidence requirements.
-8. Whether RLS is in the first persistence migration set or a separately reviewed hardening milestone.
+The eight security-critical decisions are accepted in ADR-0003: separate invitation and membership lifecycles; shared domain-bound BrowserSession; at most one active platform role per staff identity; organization-row locking plus a deferred OWNER constraint trigger; typed tenant-safe support scopes; WebAuthn-first platform MFA with TOTP fallback subject to security review and no SMS; separately approved audit retention with no premature partitioning; and deferred RLS pending proven tenant context and pooled-connection behavior.
 
-No implementation should silently choose these unresolved security/product decisions. Record material choices in an ADR or an explicitly accepted schema contract.
+The exact support resource/capability allowlist, field-level redaction matrix, operational retention schedule, and deployment-specific cookie topology remain implementation-level specifications. They must be documented and reviewed before the affected capability ships; they must not weaken the ratified invariants.
 
 ## 11. Explicitly out of scope
 
