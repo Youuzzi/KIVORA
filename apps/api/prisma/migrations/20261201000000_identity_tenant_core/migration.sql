@@ -48,8 +48,8 @@ CREATE TABLE "organization_memberships" (
     CONSTRAINT "organization_memberships_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "organization_memberships_removed_state_check"
       CHECK (("status" = 'REMOVED') = ("removed_at" IS NOT NULL)),
-    CONSTRAINT "organization_memberships_activation_check"
-      CHECK ("activated_at" IS NOT NULL),
+    CONSTRAINT "organization_memberships_removed_after_activation_check"
+      CHECK ("removed_at" IS NULL OR "removed_at" >= "activated_at"),
     CONSTRAINT "organization_memberships_organization_id_fkey"
       FOREIGN KEY ("organization_id") REFERENCES "organizations"("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "organization_memberships_user_id_fkey"
