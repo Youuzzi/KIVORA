@@ -47,7 +47,7 @@ Platform roles are assigned to platform staff identities, never to customer memb
 
 - MFA is mandatory for every internal platform staff account before privileged platform access is granted.
 - Step-up authentication is required for high-risk tenant actions, including ownership transfer, owner-role changes, privileged member removal, delivery credential creation/rotation/revocation, and security-sensitive tenant configuration.
-- Platform role changes, support-grant approval, security policy changes, and incident break-glass operations require MFA step-up and attributable audit events.
+- Platform role changes, support-grant approval, and security policy changes require MFA step-up and attributable audit events. The initial release has no break-glass access path.
 - Recovery and factor replacement are separate controlled workflows; recovery must not silently downgrade MFA requirements.
 
 ### Enforcement principles
