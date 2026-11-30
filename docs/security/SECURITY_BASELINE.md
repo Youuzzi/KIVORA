@@ -3,11 +3,13 @@
 **Status:** Accepted security principles; individual controls become verified only when implemented and backed by evidence.
 
 ## 1. Security objectives
+
 Protect tenant confidentiality and integrity, prevent unauthorized publication or mutation, keep public delivery read-only, secure credentials and media, and produce useful audit evidence.
 
 Assume hostile clients, leaked project credentials, compromised dependencies, malicious uploads, cross-tenant identifier probing, and mistakes in asynchronous jobs or cache keys.
 
 ## 2. Identity and access
+
 - Use established password hashing and secure session/token practices; never store plaintext passwords or reusable secrets.
 - Apply least privilege and deny-by-default authorization.
 - Validate membership and tenant context on every tenant-scoped operation.
@@ -18,11 +20,13 @@ Assume hostile clients, leaked project credentials, compromised dependencies, ma
 - Define MFA policy and recovery protections before production launch.
 
 ## 3. Tenant isolation
+
 Tests must prove both allowed same-tenant behavior and denied cross-tenant behavior for reads, writes, lists, exports, media, search, background work, and delivery endpoints.
 
 Never trust a tenant identifier supplied by the browser without binding it to the authenticated principal or project credential. Cache keys and object-storage paths must include a safe tenant/project boundary. Fail closed if tenant context cannot be established.
 
 ## 4. Public delivery
+
 - Expose only published, intentionally public fields.
 - Keep drafts, revisions not marked public, private metadata, management data, and secrets inaccessible.
 - Public project credentials are read-only and narrowly scoped.
@@ -31,11 +35,13 @@ Never trust a tenant identifier supplied by the browser without binding it to th
 - Revocation must take effect within a documented and tested bound.
 
 ## 5. Content and media
+
 Validate schemas and input lengths; encode output according to the consuming context. Treat rich text and HTML as untrusted input and define a sanitization/rendering contract.
 
 For uploads, validate size, declared and detected content type, file signatures where appropriate, safe names/keys, and authorization. Prevent path traversal and unsafe public execution. Define malware scanning and quarantine behavior before accepting high-risk file types.
 
 ## 6. Application and infrastructure
+
 - Validate all external input at API boundaries.
 - Use parameterized database access; review raw SQL.
 - Apply secure CORS policy, security headers, TLS at deployment boundaries, and safe cookie settings.
@@ -47,28 +53,31 @@ For uploads, validate size, declared and detected content type, file signatures 
 - Define backup encryption, retention, restore testing, and incident response.
 
 ## 7. DevSecOps and quality toolchain
+
 The intended free/open tooling baseline is staged rather than all enabled on day one:
-| Area | Tool / practice |
-| --- | --- |
-| Secret detection | Gitleaks |
-| SAST | Semgrep CE |
-| Dependency vulnerabilities | OSV-Scanner, Dependabot |
-| Container/filesystem scanning | Trivy |
-| DAST | OWASP ZAP |
-| GitHub Actions security | zizmor, actionlint |
-| Supply-chain posture | OpenSSF Scorecard |
-| Unit/integration tests | Jest / Vitest |
-| Browser E2E | Playwright |
-| API schema/property testing | Schemathesis |
-| Accessibility | axe-core |
-| SBOM | Syft, staged |
-| Artifact signing | Cosign, staged |
-| Static quality | ESLint, Prettier, strict TypeScript |
-| CI | GitHub Actions |
+
+| Area                          | Tool / practice                     |
+| ----------------------------- | ----------------------------------- |
+| Secret detection              | Gitleaks                            |
+| SAST                          | Semgrep CE                          |
+| Dependency vulnerabilities    | OSV-Scanner, Dependabot             |
+| Container/filesystem scanning | Trivy                               |
+| DAST                          | OWASP ZAP                           |
+| GitHub Actions security       | zizmor, actionlint                  |
+| Supply-chain posture          | OpenSSF Scorecard                   |
+| Unit/integration tests        | Jest / Vitest                       |
+| Browser E2E                   | Playwright                          |
+| API schema/property testing   | Schemathesis                        |
+| Accessibility                 | axe-core                            |
+| SBOM                          | Syft, staged                        |
+| Artifact signing              | Cosign, staged                      |
+| Static quality                | ESLint, Prettier, strict TypeScript |
+| CI                            | GitHub Actions                      |
 
 Verify maintenance, licensing, runner compatibility, and actual coverage before making a tool a required gate. Free tools do not eliminate GitHub Actions minute or infrastructure limits.
 
 ## 8. Required security test scenarios
+
 - Tenant A cannot read, mutate, enumerate, export, or retrieve Tenant B resources.
 - A user without a required permission is denied even if the tenant plan includes the feature.
 - A tenant without an entitlement is denied even if the user has the relevant role permission.
@@ -82,7 +91,9 @@ Verify maintenance, licensing, runner compatibility, and actual coverage before 
 - Authentication, session, recovery, and brute-force controls behave as specified.
 
 ## 9. Coverage targets
+
 Candidate targets for discussion—not yet a ratified release gate:
+
 - Line coverage: at least 80%.
 - Branch coverage: at least 75%.
 - Function coverage: at least 80%.
@@ -91,7 +102,9 @@ Candidate targets for discussion—not yet a ratified release gate:
 Coverage percentages do not replace meaningful assertions or security review.
 
 ## 10. Vulnerability handling
+
 Triage findings by exploitability, exposure, affected tenant boundaries, and data impact. Document accepted risk with owner, rationale, and expiry. Critical/high findings affecting authentication, tenant isolation, public delivery, secrets, or remote code execution block production release until fixed or formally risk-accepted by an authorized owner.
 
 ## 11. Production launch gate
+
 Do not declare production-ready until security controls, tenant-isolation tests, backup/restore, monitoring, secret management, incident response, migration rollback strategy, and operational ownership are implemented and verified. This document is a baseline, not a certification.

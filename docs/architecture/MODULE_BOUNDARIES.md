@@ -3,6 +3,7 @@
 **Status:** Initial implementation guidance; refine through ADRs as modules are built.
 
 ## Ownership rules
+
 - Identity & Access owns users, authentication factors, sessions, memberships, roles, and permission evaluation.
 - Organizations owns tenant lifecycle and organization configuration.
 - Projects & Domains owns website projects, canonical domains, and verification challenges.
@@ -15,6 +16,7 @@
 - Platform Operations owns staff workflows and support-grant lifecycle.
 
 ## Dependency rules
+
 1. Depend on another module's exported application contract, never its private persistence implementation.
 2. Avoid circular dependencies; use explicit orchestration or domain events where appropriate.
 3. Cross-module writes need an explicit transaction/consistency strategy.
@@ -24,4 +26,5 @@
 7. Background jobs carry explicit tenant and actor/system context and revalidate authorization where relevant.
 
 ## NestJS organization
+
 Use NestJS modules as composition boundaries. Keep domain logic in application/domain services rather than controllers. Controllers validate transport input and map to application contracts. Do not create a module for every entity or CRUD table.

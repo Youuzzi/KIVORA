@@ -3,6 +3,7 @@
 This documentation is the shared product and engineering contract for KIVORA. Read it before changing architecture, security boundaries, public APIs, or integration behavior.
 
 ## Reading order
+
 1. [Product vision](product/PRODUCT_VISION.md) — scope, users, use cases, and non-goals.
 2. [Architecture blueprint](architecture/ARCHITECTURE_BLUEPRINT.md) — system boundaries, modules, data ownership, and integration model.
 3. [Security baseline](security/SECURITY_BASELINE.md) — threat assumptions, controls, and verification expectations.
@@ -11,18 +12,20 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 6. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
 
 ## Document status vocabulary
-| Status | Meaning |
-| --- | --- |
-| Proposed | Under discussion; not an implementation contract yet. |
-| Accepted | Direction agreed; implementation may still be pending. |
-| Planned | Sequenced work; not implemented. |
-| Implemented | Code exists; verification may still be pending. |
-| Verified | Evidence-backed tests or operational checks passed. |
-| Deprecated | Superseded; retained for history. |
+
+| Status      | Meaning                                                |
+| ----------- | ------------------------------------------------------ |
+| Proposed    | Under discussion; not an implementation contract yet.  |
+| Accepted    | Direction agreed; implementation may still be pending. |
+| Planned     | Sequenced work; not implemented.                       |
+| Implemented | Code exists; verification may still be pending.        |
+| Verified    | Evidence-backed tests or operational checks passed.    |
+| Deprecated  | Superseded; retained for history.                      |
 
 A target-state document is not proof that the described capability exists.
 
 ## Governance
+
 - Update relevant documentation in the same PR as behavior, API, schema, security, or operational changes.
 - Keep product intent, architecture, and implementation status distinct.
 - Record material cross-module or externally visible decisions as ADRs.
@@ -31,4 +34,5 @@ A target-state document is not proof that the described capability exists.
 - Never place secrets, real customer data, or production credentials in documentation.
 
 ## Current baseline
+
 The initial repository bootstrap and engineering documentation are foundation work. No production-ready capability is implied until implementation and verification evidence are available.
