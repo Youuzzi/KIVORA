@@ -16,7 +16,8 @@
     "dev:api": "pnpm --filter @kivora/api start:dev",
     "dev:web": "pnpm --filter @kivora/web dev",
     "db:generate": "pnpm --filter @kivora/api prisma:generate",
-    "db:validate": "pnpm --filter @kivora/api prisma:validate"
+    "db:validate": "pnpm --filter @kivora/api prisma:validate",
+    "test": "pnpm --recursive --if-present test"
   },
   "devDependencies": {
     "prettier": "^3.5.3",
