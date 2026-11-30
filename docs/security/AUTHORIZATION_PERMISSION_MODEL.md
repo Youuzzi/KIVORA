@@ -51,9 +51,9 @@ Permission identifiers are stable, namespaced strings. They describe actions, no
 
 No wildcard permission is granted to customer roles. New permissions require an explicit matrix update, tests, and review. Bulk, export, impersonation, API-key write access, billing mutation, and custom permission management are not implicitly covered by these identifiers.
 
-## 4. Proposed customer role matrix
+## 4. Accepted customer role matrix
 
-Legend: **G** = proposed grant; **—** = no grant. All grants remain constrained by tenant ownership, resource lifecycle, entitlements, and any additional workflow policy.
+Legend: **G** = granted by the accepted initial-release policy; **—** = not granted. All grants remain constrained by tenant ownership, resource lifecycle, entitlements, and any additional workflow policy.
 
 | Permission group                                                                             | OWNER | ADMIN | EDITOR | AUTHOR |
 | -------------------------------------------------------------------------------------------- | :---: | :---: | :----: | :----: |
