@@ -30,7 +30,7 @@
 
 1. Accept identity, tenant membership, session, and trust-boundary architecture (ADR-0001).
 2. Accept the authorization policy baseline: four customer roles and six separate platform roles, scoped support grants, MFA, and privileged-action boundaries.
-3. Design the identity, organization, membership, role, session, recovery-token, support-grant, and audit persistence model.
+3. Propose and review the identity, tenant, membership, session, MFA, support-grant, and audit persistence model (design only; pending approval).
 4. Implement authentication and membership lifecycle with negative tests.
 5. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
 6. Verify operational controls, recovery, revocation, and audit evidence.
