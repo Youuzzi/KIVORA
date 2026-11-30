@@ -45,6 +45,8 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
+      - name: Print Prettier-formatted persistence test
+        run: pnpm exec prettier apps/api/test/identity-tenant-persistence.test.cjs
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
