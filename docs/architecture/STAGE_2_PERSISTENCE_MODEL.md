@@ -1,0 +1,89 @@
+# Stage 2 Persistence Model — Identity, Tenant, Authorization, and Sessions
+
+**Status:** Design proposal — review required before schema implementation  
+**Scope:** Stage 2.3 relational persistence contract. This does not authorize runtime implementation.
+
+## Goals and boundaries
+Preserve global identity while isolating tenant membership. Platform staff authorization is independent of customer membership. Make lifecycle, revocation, expiry, and separation-of-duties explicit. Use composite tenant keys/FKs where practical, tenant-bound predicates, and PostgreSQL RLS as defense in depth. Never persist raw passwords, session secrets, reset/verification tokens, MFA recovery codes, or support-grant secrets.
+
+## Proposed records
+
+### Identity and tenant
+- **User:** global identity; normalized email unique; account lifecycle; password hash (nullable only for explicitly supported auth modes); timestamps.
+- **Organization:** tenant boundary; stable unique slug; lifecycle and timestamps.
+- **OrganizationMembership:** FK User and Organization; unique (organization_id,user_id); role OWNER/ADMIN/EDITOR/AUTHOR; state INVITED/ACTIVE/SUSPENDED/REMOVED. Tenant roles never exist as global User roles.
+- **OrganizationInvitation:** tenant and inviter; recipient email; non-owner role for ordinary invites; token digest only; expiry/acceptance/revocation.
+
+### Platform staff
+- **PlatformStaffIdentity:** one-to-one eligibility record linked to global User; lifecycle and enrollment/disable metadata.
+- **PlatformRoleAssignment:** staff FK, one of six platform roles, lifecycle/revocation, assigning actor. No organization_id.
+Platform staff share global identity/auth infrastructure but do not gain OrganizationMembership or tenant content access implicitly.
+
+### Sessions and account recovery
+- **BrowserSession:** User FK; unique verifier/hash; created/last-seen/idle expiry/absolute expiry/revocation/reason; indexes for user and expiry. Opaque high-entropy tokens, verifier-only storage, rotation after authentication/privilege change, per-session and global revocation.
+- **PasswordResetToken / EmailVerificationToken:** User FK, unique token digest, issued/expiry/consumed/revoked timestamps. Single use; digest only.
+- **AuthEvent:** attributable event, outcome, timestamp, correlation ID and safe metadata. No credential payloads.
+Suspension/removal and platform-role changes trigger session invalidation or policy re-evaluation.
+
+### MFA and step-up
+- **MfaFactor:** User FK, factor type/state, encrypted secret material if applicable, verified/last-used/disabled times.
+- **MfaRecoveryCode:** one-time code digest and consumed timestamp.
+- **MfaChallenge:** User/session binding, purpose, challenge verifier, expiry, consumed/failed state and attempt counter.
+- **StepUpEvent:** action/purpose-bound assurance evidence, session, method, time and correlation ID.
+Enrollment, replacement, removal, recovery and step-up are distinct transitions. Step-up is short-lived and purpose-bound—not a reusable global recent-MFA flag. Platform staff must satisfy MFA before platform session authorization.
+
+### Support access
+- **SupportGrantRequest:** requester staff, tenant, case/reason, exact resource/capability scope, requested expiry, status.
+- **SupportGrantApproval:** request, separate approver staff, decision and time; requester != approver.
+- **SupportGrant:** tenant, requester, approver, scope, effective/expiry, revocation, audit correlation.
+- **SupportGrantAccessEvent:** grant, actual actor, resource, operation, timestamp, request correlation.
+Support access is never bundled into PLATFORM_SUPPORT. Initial policy is read-only, independently approved, resource-scoped, max 60 minutes, immediately revocable, and revalidated per request.
+
+### Audit
+- **AuditEvent:** actor domain/customer or platform, actor id, nullable tenant, action, target type/id, outcome, timestamp, correlation ID and safe metadata. Append-oriented; no secrets. Tenant audit reads are tenant-scoped; platform audit reads use platform policy.
+
+## Role and ownership invariants
+- Tenant roles are on OrganizationMembership; platform roles are on PlatformRoleAssignment.
+- ADMIN may assign EDITOR/AUTHOR only and cannot manipulate OWNER lifecycle.
+- Ownership transfer is a dedicated re-authenticated audited workflow; ordinary role assignment cannot transfer ownership.
+- Every organization must retain an active OWNER. Concurrent transfer/demotion/removal must preserve this transactionally.
+- Removed/suspended memberships deny access despite stale sessions.
+- Platform role assignment is governed, separated, and audited.
+
+## Tenant-safe relationship design
+Tenant-owned tables carry organization_id. Use composite unique/FKs (e.g. (organization_id,id)) so project/domain and collection/entry relationships cannot cross tenants. Global User relations may use ordinary FK, but tenant queries/mutations always bind server-resolved organization context. Client IDs never establish ownership.
+
+## Index and retention guidance
+Unique normalized email, organization slug, membership (organization_id,user_id), session/token verifier. Membership indexes by (user_id,state) and (organization_id,state,role). Session indexes by user/revocation and expiry. Support grants by tenant/status/expiry and requester/approver; access events by grant/time. Audit by tenant/time and actor/time. Expired sessions, tokens, challenges, and grants can be cleaned under retention policy; audit has separate retention and integrity requirements.
+
+## Transaction and lifecycle rules
+1. One-time controlled bootstrap creates organization and first OWNER; no universal production admin seed.
+2. Invitation acceptance atomically validates digest, expiry, single use, and membership state.
+3. Suspend/remove denies immediately and triggers session/policy revalidation.
+4. Ownership transfer atomically updates both sides and protects active-owner invariant.
+5. Role changes, staff role changes, MFA factor transitions, token consumption, support approval/revocation are transactional.
+6. Support grant is effective only after independent approval; each access checks state, expiry, tenant and scope.
+7. Cross-tenant parent/child association is rejected by persistence constraints.
+
+## Module ownership
+- Identity & Access: User, BrowserSession, reset/verification tokens, MFA, challenge and step-up records.
+- Organizations: Organization, OrganizationMembership, OrganizationInvitation.
+- Platform Operations: staff identity/roles and support grant records.
+- Audit: AuditEvent, querying and retention.
+Modules own writes and repository abstractions; other modules consume public service contracts rather than directly writing another module's tables.
+
+## Migration sequence proposal
+1. User, Organization, Membership, state enums and tenant-safe keys.
+2. Invitations, bootstrap and ownership invariants.
+3. BrowserSession and reset/verification lifecycle.
+4. MFA, recovery, challenges and step-up.
+5. Platform staff identity and role assignments.
+6. Support request/approval/grant/access events.
+7. Audit, indexes, retention hooks, RLS/policy hardening.
+Keep migrations small and pair them with constraint/concurrency tests.
+
+## Verification required for design approval
+Test uniqueness and role-domain separation; cross-tenant composite FK rejection; active OWNER under concurrency; invitation/token single-use and expiry; session rotation/revocation/expiry; MFA lifecycle, recovery, challenge limits and purpose-bound step-up; platform MFA and role revalidation; support requester/approver separation, scope, expiry and immediate revocation; audit completeness and secret exclusion; fail-closed behavior for missing or unavailable security context.
+
+## Explicitly out of scope
+No Prisma schema/migrations, runtime services, endpoints, UI, bootstrap credentials, billing runtime, delivery credential implementation, or permission evaluator in this design PR. These follow review and approval.
