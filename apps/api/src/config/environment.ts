@@ -3,7 +3,9 @@ export interface RuntimeEnvironment {
   corsOrigins: string[];
 }
 
-export function loadRuntimeEnvironment(environment: NodeJS.ProcessEnv): RuntimeEnvironment {
+export function loadRuntimeEnvironment(
+  environment: NodeJS.ProcessEnv,
+): RuntimeEnvironment {
   const rawPort = environment.API_PORT ?? '4000';
   const apiPort = Number(rawPort);
 
@@ -30,12 +32,13 @@ export function loadRuntimeEnvironment(environment: NodeJS.ProcessEnv): RuntimeE
       throw new Error(`CORS_ORIGINS contains an invalid URL: ${origin}`);
     }
 
-    if (
-      !['http:', 'https:'].includes(parsed.protocol) ||
-      parsed.origin !== origin ||
-      parsed.username ||
-      parsed.password
-    ) {
+    const isAllowedOrigin =
+      ['http:', 'https:'].includes(parsed.protocol) &&
+      parsed.origin === origin &&
+      !parsed.username &&
+      !parsed.password;
+
+    if (!isAllowedOrigin) {
       throw new Error(
         `CORS_ORIGINS entries must be bare HTTP or HTTPS origins: ${origin}`,
       );
