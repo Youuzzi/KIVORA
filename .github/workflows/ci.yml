@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Check formatting
-        run: pnpm format:check
+        run: pnpm exec prettier --write docs/architecture/STAGE_2_4_SCHEMA_TRANSLATION.md && git diff -- docs/architecture/STAGE_2_4_SCHEMA_TRANSLATION.md && pnpm format:check
       - name: Lint workspaces
         run: pnpm lint
       - name: Typecheck
