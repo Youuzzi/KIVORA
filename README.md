@@ -2,45 +2,34 @@
 
 **KIVORA** is a standalone, API-first Headless CMS platform by ZiroCraft.
 
-KIVORA manages structured content and makes published content available to websites and applications through controlled delivery APIs. It does not attempt to replace the frontend, page layout, routing, or application logic owned by each website.
+It manages structured content and delivers published content to websites and applications through controlled APIs. The consuming website remains responsible for its layout, design, routing, rendering, and application behavior.
 
-## Product direction
+## Technology
 
-- Standalone SaaS product with its own repository, services, database, identity boundary, tenants, and lifecycle.
-- Headless content management for websites and applications built with different technologies.
-- Developer-friendly integration through REST APIs and a JavaScript/TypeScript SDK.
-- Modular monolith as the initial backend architecture.
-- Customer content portability and export are first-class requirements.
+- Management web: Next.js, React, TypeScript.
+- API: NestJS, TypeScript, modular monolith.
+- Data: PostgreSQL and Prisma.
+- Integration: REST, OpenAPI, JavaScript/TypeScript SDK.
+- Workspace: pnpm monorepo.
 
-## Technology direction
+## Repository layout
 
-- **Web:** Next.js, React, TypeScript, Tailwind CSS, shadcn/ui
-- **API:** NestJS, TypeScript
-- **Data:** PostgreSQL, Prisma
-- **Integration:** REST, OpenAPI, JavaScript/TypeScript SDK
-- **Tooling:** pnpm, Docker Compose, GitHub Actions
+- `apps/api` — NestJS management and delivery API foundation.
+- `apps/web` — Next.js management application foundation.
+- `packages/` — shared packages added when there is a real consumer.
+- `docs/` — product, architecture, security, roadmap, and decision records.
 
-These are the agreed technology directions; implementation and operational readiness are tracked separately in the engineering documentation.
+## Local development
 
-## Documentation
+1. Install Node.js 22.14+ and pnpm 10.12+ (Corepack is recommended).
+2. Copy `.env.example` to `.env` and adjust local values if needed.
+3. Start PostgreSQL with `docker compose up -d postgres`.
+4. Install dependencies with `pnpm install`.
+5. Start the API with `pnpm dev:api`.
+6. Start the management web app with `pnpm dev:web`.
 
-The engineering documentation is being established first and will serve as the implementation contract:
+The local database password in the Compose file is for development only. Never reuse it outside a local environment. Database models and migrations will be introduced with the relevant domain and tenant-isolation design.
 
-- [Documentation index](docs/README.md)
-- [Product vision](docs/product/PRODUCT_VISION.md)
-- [Architecture blueprint](docs/architecture/ARCHITECTURE_BLUEPRINT.md)
-- [Security baseline](docs/security/SECURITY_BASELINE.md)
-- [Implementation roadmap](docs/roadmap/IMPLEMENTATION_ROADMAP.md)
-- [Architecture decision records](docs/decisions/README.md)
+## Current status
 
-## Project status
-
-KIVORA is in its documentation and foundation-planning stage. The architecture and security documents describe intended direction, not a claim that those capabilities have already been implemented or verified.
-
-## Brand
-
-The initial brand treatment uses a typography-led **KIVORA** wordmark. A standalone symbol may be introduced later without changing the product name or core identity.
-
----
-
-© ZiroCraft. KIVORA is an independent product.
+KIVORA is in foundation development. The initial health endpoint and landing screen are scaffolding, not production-ready business capabilities. See [the roadmap](docs/roadmap/IMPLEMENTATION_ROADMAP.md) and [documentation index](docs/README.md).

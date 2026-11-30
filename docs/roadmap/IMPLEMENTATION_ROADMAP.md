@@ -3,6 +3,7 @@
 **Status:** Planned sequence. Scope and exit criteria may be refined as implementation evidence and risk reviews emerge.
 
 ## Delivery principles
+
 - Establish secure boundaries before exposing public delivery.
 - Build vertical slices that can be tested end to end.
 - Keep documentation synchronized with code and API contracts.
@@ -10,49 +11,59 @@
 - Parallelize independent work only where interfaces and dependencies are clear.
 
 ## Stage 0 — Product and engineering foundation
+
 **Scope:** Product vision, architecture blueprint, security baseline, roadmap, ADR process, repository governance, and initial brand direction.
 
 **Exit criteria:** Core product boundaries and technology direction documented; open decisions clearly marked; documentation review completed.
 
 ## Stage 1 — Repository and developer experience
+
 **Scope:** Initialize pnpm workspace and TypeScript conventions; create NestJS API and Next.js management app; add local Docker Compose services; establish formatting, linting, unit tests, CI, environment examples, and contribution guidance.
 
-**Exit criteria:** Clean install/build/test from documented steps; no secrets committed; CI uses least privilege; health/readiness and configuration validation work.
+**Exit criteria:** Clean frozen-lockfile install, formatting, lint, typecheck, production build, automated tests, and Prisma schema validation pass in CI; no secrets are committed; CI uses least privilege; runtime configuration fails fast on invalid values; process health is exposed and its limitations are documented. Database readiness remains pending until a database-backed health contract is implemented.
 
 ## Stage 2 — Identity, organizations, and authorization
+
 **Scope:** User identity and authentication; organization/tenant lifecycle and membership; customer roles and permission policy; platform staff role boundary and support-grant design; audit events for sensitive identity/access operations.
 
 **Exit criteria:** Positive and negative auth/RBAC tests; cross-tenant access tests; session/recovery/rate-limit policy verified; no platform staff implicit unrestricted content access.
 
 ## Stage 3 — Website projects and domain verification
+
 **Scope:** Project lifecycle and canonical domains; domain verification challenges and expiry; project-scoped delivery credential issuance, rotation, and revocation; integration diagnostics.
 
 **Exit criteria:** Verification cannot be forged or reused outside policy; credentials are scoped, revocable, and not stored in plaintext; project ownership and tenant association are enforced.
 
 ## Stage 4 — Content authoring and publishing
+
 **Scope:** Content schemas/collections and entries; drafts, revisions, validation, publishing and unpublishing; management UI authoring workflows; audit events and permission checks.
 
 **Exit criteria:** Only authorized users can edit/publish; state transitions are explicit and tested; tenant isolation holds across content operations.
 
 ## Stage 5 — Media and Content Delivery API
+
 **Scope:** Secure media upload and metadata; published-only delivery endpoints; API documentation, caching policy, limits, and observability.
 
 **Exit criteria:** Drafts and private fields cannot leak; upload validation and storage ownership are tested; public credentials cannot mutate management resources; cache invalidation and credential revocation are verified.
 
 ## Stage 6 — SDK and Integration Hub
+
 **Scope:** JavaScript/TypeScript SDK; project onboarding and connection tests; schema/field mapping guidance; platform adapters only where supported and maintainable.
 
 **Exit criteria:** Integration examples work against a deployed test environment; onboarding failures are actionable and observable; no claim of universal zero-code integration.
 
 ## Stage 7 — Plans and entitlements
+
 **Scope:** Plan and quota model; entitlement evaluation independent from RBAC; usage measurement and customer-facing plan visibility; billing-provider decision via ADR before payment integration.
 
 **Exit criteria:** Permission and entitlement checks are independently tested; quota boundaries and concurrency behavior are defined; payment integration does not compromise core content workflows.
 
 ## Stage 8 — Operational hardening and launch readiness
+
 **Scope:** Full staged DevSecOps pipeline; DAST, dependency/container scans, SBOM and signing where feasible; backup/restore, monitoring, alerting, incident response; performance, accessibility, privacy, and operational runbooks.
 
 **Exit criteria:** Security launch gate passed with evidence; restore exercise and incident workflow verified; production configuration and ownership reviewed; no unresolved critical/high findings without formal authorized risk acceptance.
 
 ## Roadmap change control
+
 Changes to stage ordering, release gates, or security-critical scope should be documented in the relevant ADR or roadmap PR. A stage may be split into smaller milestones; avoid marking a stage complete based only on merged code.
