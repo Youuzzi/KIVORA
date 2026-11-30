@@ -42,7 +42,47 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     const staff = await prisma.platformStaffIdentity.create({
       data: { userId: user.id, status: 'ACTIVE', activatedAt: new Date() },
     });
-    return { user, staff };
+    const actorUser = await createUser('platform-governor');
+    const actorStaff = await prisma.platformStaffIdentity.create({
+      data: { userId: actorUser.id, status: 'ACTIVE', activatedAt: new Date() },
+    });
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: actorStaff.id,
+        role: 'PLATFORM_OWNER',
+        assignedByStaffIdentityId: staff.id,
+        assignmentReason: 'Test trust-root fixture',
+      },
+    });
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: staff.id,
+        role: 'PLATFORM_SECURITY_ADMIN',
+        assignedByStaffIdentityId: actorStaff.id,
+        assignmentReason: 'Test platform session fixture',
+      },
+    });
+    return { user, staff, actorUser, actorStaff };
+  }
+
+  async function cleanupPlatformPrincipal(principal) {
+    const staffIds = [principal.staff.id, principal.actorStaff.id];
+    await prisma.browserSession.deleteMany({
+      where: { platformStaffIdentityId: { in: staffIds } },
+    });
+    await prisma.platformRoleAssignment.deleteMany({
+      where: {
+        OR: [
+          { staffIdentityId: { in: staffIds } },
+          { assignedByStaffIdentityId: { in: staffIds } },
+          { revokedByStaffIdentityId: { in: staffIds } },
+        ],
+      },
+    });
+    await prisma.platformStaffIdentity.deleteMany({ where: { id: { in: staffIds } } });
+    await prisma.user.deleteMany({
+      where: { id: { in: [principal.user.id, principal.actorUser.id] } },
+    });
   }
 
   async function cleanupCustomerPrincipal(user, organization) {
@@ -102,7 +142,8 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
   });
 
   test('creates a PLATFORM session only for active staff with WebAuthn assurance', async () => {
-    const { user, staff } = await createPlatformPrincipal();
+    const principal = await createPlatformPrincipal();
+    const { user, staff } = principal;
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, {
         principalDomain: 'PLATFORM',
@@ -114,9 +155,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
 
     assert.equal(session.principalDomain, 'PLATFORM');
     assert.equal(session.organizationId, null);
-    await prisma.browserSession.delete({ where: { id: session.id } });
-    await prisma.platformStaffIdentity.delete({ where: { id: staff.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupPlatformPrincipal(principal);
   });
 
   test('rejects platform sessions without staff identity or WebAuthn assurance', async () => {
@@ -130,7 +169,8 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
         }),
       }),
     );
-    const { user: staffUser, staff } = await createPlatformPrincipal();
+    const principal = await createPlatformPrincipal();
+    const { user: staffUser, staff } = principal;
     await assert.rejects(
       prisma.browserSession.create({
         data: sessionData(staffUser.id, {
@@ -141,8 +181,8 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       }),
     );
 
-    await prisma.platformStaffIdentity.delete({ where: { id: staff.id } });
-    await prisma.user.deleteMany({ where: { id: { in: [user.id, staffUser.id] } } });
+    await cleanupPlatformPrincipal(principal);
+    await prisma.user.delete({ where: { id: user.id } });
   });
 
   test('enforces unique SHA-256 token digests', async () => {

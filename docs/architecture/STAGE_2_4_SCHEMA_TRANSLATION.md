@@ -104,11 +104,12 @@ Implemented persistence fields: id, user_id, principal_domain (CUSTOMER/PLATFORM
 
 **PlatformRoleAssignment**
 
-- Append-oriented history with staff_identity_id, role, assigned_by_staff_identity_id (or governed actor reference), assigned_at, effective_at, revoked_by_staff_identity_id, revoked_at, reason/reference.
-- Role enum is closed to the six accepted identifiers.
-- Required initial-release unique partial index on (staff_identity_id) WHERE revoked_at IS NULL, enforcing at most one active platform role per staff identity. A per-(staff_identity_id, role) index alone would still permit multiple different active roles. This accepted decision requires Prisma ORM v6 custom migration SQL.
-- Role combination compatibility is evaluated by an explicit policy matrix. Initial default: one active role per staff identity until combinations are approved. This default must not undermine PLATFORM_OWNER trust-root governance or requester/approver separation.
-- Assignment/revocation must be atomic with audit evidence. Do not overwrite a revoked row to represent a new grant.
+- Append-oriented history with staff_identity_id, role, assigned_by_staff_identity_id, assigned_at, effective_at, revoked_by_staff_identity_id, revoked_at, and required reason fields.
+- Role enum is closed to the six accepted identifiers. A staff identity can have at most one active role, enforced by a partial unique index on (staff_identity_id) WHERE revoked_at IS NULL. A per-(staff_identity_id, role) index is insufficient. This requires Prisma ORM v6 custom migration SQL.
+- No global singleton PLATFORM_OWNER constraint is introduced until trust-root appointment/recovery governance is separately decided. Multiple owner assignments are therefore structurally possible, but assignment policy remains governed.
+- Database constraints prevent self-assignment, require active target/actor identities, make assignment claims immutable, and make revocation terminal. Role changes revoke the prior row and create a new row atomically. Revoking a role or suspending/disabling its staff identity immediately revokes that identity's active PLATFORM BrowserSessions.
+- The authorization service must enforce that only an active PLATFORM_OWNER can assign/revoke roles, require WebAuthn step-up for governance actions, and record audit evidence. The persistence trigger verifies active actor identity but is not a substitute for this service authorization check.
+- PLATFORM BrowserSession creation additionally requires an effective active role assignment. A staff identity without a role cannot establish a platform session.
 
 ### 4.6 MFA, recovery, and step-up
 

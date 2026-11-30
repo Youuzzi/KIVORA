@@ -49,6 +49,17 @@ enum PlatformStaffStatus {
   @@map("platform_staff_status")
 }
 
+enum PlatformRole {
+  PLATFORM_OWNER
+  PLATFORM_ADMIN
+  PLATFORM_SUPPORT
+  PLATFORM_BILLING_ADMIN
+  PLATFORM_SECURITY_ADMIN
+  PLATFORM_AUDITOR
+
+  @@map("platform_role")
+}
+
 enum SessionPrincipalDomain {
   CUSTOMER
   PLATFORM
@@ -148,6 +159,9 @@ model PlatformStaffIdentity {
   createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roleAssignments PlatformRoleAssignment[] @relation("PlatformRoleTarget")
+  assignedRoleAssignments PlatformRoleAssignment[] @relation("PlatformRoleAssigner")
+  revokedRoleAssignments PlatformRoleAssignment[] @relation("PlatformRoleRevoker")
 
   @@unique([id, userId], map: "platform_staff_identities_id_user_key")
   @@map("platform_staff_identities")
@@ -177,4 +191,24 @@ model BrowserSession {
   @@index([organizationId, idleExpiresAt], map: "browser_sessions_org_idle_expiry_idx")
   @@index([principalDomain, absoluteExpiresAt], map: "browser_sessions_domain_absolute_expiry_idx")
   @@map("browser_sessions")
+}
+
+model PlatformRoleAssignment {
+  id                       String             @id @default(uuid()) @db.Uuid
+  staffIdentityId          String             @map("staff_identity_id") @db.Uuid
+  role                     PlatformRole
+  assignedByStaffIdentityId String            @map("assigned_by_staff_identity_id") @db.Uuid
+  assignmentReason         String             @map("assignment_reason") @db.VarChar(500)
+  assignedAt               DateTime           @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  effectiveAt              DateTime           @default(now()) @map("effective_at") @db.Timestamptz(3)
+  revokedByStaffIdentityId String?            @map("revoked_by_staff_identity_id") @db.Uuid
+  revokedAt                DateTime?          @map("revoked_at") @db.Timestamptz(3)
+  revocationReason         String?            @map("revocation_reason") @db.VarChar(500)
+  staffIdentity            PlatformStaffIdentity @relation("PlatformRoleTarget", fields: [staffIdentityId], references: [id], onDelete: Restrict)
+  assignedBy               PlatformStaffIdentity @relation("PlatformRoleAssigner", fields: [assignedByStaffIdentityId], references: [id], onDelete: Restrict)
+  revokedBy                PlatformStaffIdentity? @relation("PlatformRoleRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
+
+  @@index([staffIdentityId, effectiveAt], map: "platform_role_assignments_staff_effective_idx")
+  @@index([assignedByStaffIdentityId, assignedAt], map: "platform_role_assignments_assigner_idx")
+  @@map("platform_role_assignments")
 }
