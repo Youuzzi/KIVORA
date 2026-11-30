@@ -30,7 +30,7 @@ CREATE TABLE "platform_role_assignments" (
         ("revoked_at" IS NULL AND "revoked_by_staff_identity_id" IS NULL AND "revocation_reason" IS NULL)
         OR
         ("revoked_at" IS NOT NULL AND "revoked_by_staff_identity_id" IS NOT NULL
-          AND length(btrim("revocation_reason")) > 0 AND "revoked_at" >= "assigned_at")
+          AND "revocation_reason" IS NOT NULL AND length(btrim("revocation_reason")) > 0 AND "revoked_at" >= "assigned_at")
       ),
     CONSTRAINT "platform_role_assignments_target_fkey"
       FOREIGN KEY ("staff_identity_id") REFERENCES "platform_staff_identities"("id")
