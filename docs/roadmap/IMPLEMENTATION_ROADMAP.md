@@ -26,7 +26,16 @@
 
 **Scope:** User identity and authentication; organization/tenant lifecycle and membership; customer roles and permission policy; platform staff role boundary and support-grant design; audit events for sensitive identity/access operations.
 
-**Exit criteria:** Positive and negative auth/RBAC tests; cross-tenant access tests; session/recovery/rate-limit policy verified; no platform staff implicit unrestricted content access.
+**Current sequence:**
+
+1. Accept identity, tenant membership, session, and trust-boundary architecture (ADR-0001).
+2. Accept the authorization policy baseline: four customer roles and six separate platform roles, scoped support grants, MFA, and privileged-action boundaries.
+3. Design the identity, organization, membership, role, session, recovery-token, support-grant, and audit persistence model.
+4. Implement authentication and membership lifecycle with negative tests.
+5. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
+6. Verify operational controls, recovery, revocation, and audit evidence.
+
+**Exit criteria:** Positive and negative auth/RBAC tests; cross-tenant access tests; session/recovery/rate-limit and MFA policies verified; support grants independently approved, scoped, expiring, revocable, and audited; no platform staff implicit unrestricted content access. Do not mark Stage 2 complete until implementation evidence covers every role and tenant boundary.
 
 ## Stage 3 — Website projects and domain verification
 

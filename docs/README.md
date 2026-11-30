@@ -7,11 +7,11 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 1. [Product vision](product/PRODUCT_VISION.md) — scope, users, use cases, and non-goals.
 2. [Architecture blueprint](architecture/ARCHITECTURE_BLUEPRINT.md) — system boundaries, modules, data ownership, and integration model.
 3. [Security baseline](security/SECURITY_BASELINE.md) — threat assumptions, controls, and verification expectations.
-4. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
-5. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
-6. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
-
-7. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
+4. [Authorization and permission model](security/AUTHORIZATION_PERMISSION_MODEL.md) — proposed customer-role grants, platform boundaries, support access, and enforcement contract.
+5. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
+6. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
+7. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
+8. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ## Document status vocabulary
 

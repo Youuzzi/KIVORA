@@ -41,6 +41,7 @@ Every ADR should contain:
 ## Records
 
 - [ADR-0001: Identity, Tenant Membership, and Management Sessions](ADR-0001-identity-tenant-membership-sessions.md) — accepted global identity, tenant membership, session, and platform/customer trust boundaries.
+- [ADR-0002: Customer Authorization and Platform Staff Governance](ADR-0002-customer-authorization-platform-governance.md) — accepted four customer roles, six separate platform roles, support-grant controls, and MFA requirements.
 
 ## Review rules
 
