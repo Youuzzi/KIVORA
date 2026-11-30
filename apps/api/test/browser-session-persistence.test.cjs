@@ -4,6 +4,7 @@ const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 
 const databaseUrl = process.env.DATABASE_URL;
+const test = (name, fn) => it(name, { timeout: 15000 }, fn);
 
 describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
@@ -73,7 +74,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     };
   }
 
-  it('creates a CUSTOMER session only with an active tenant membership', async () => {
+  test('creates a CUSTOMER session only with an active tenant membership', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
@@ -84,7 +85,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await cleanupCustomerPrincipal(user, organization);
   });
 
-  it('rejects a customer session for a different organization', async () => {
+  test('rejects a customer session for a different organization', async () => {
     const first = await createCustomerPrincipal();
     const second = await createCustomerPrincipal();
     await assert.rejects(
@@ -99,7 +100,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.deleteMany({ where: { id: { in: [first.user.id, second.user.id] } } });
   });
 
-  it('creates a PLATFORM session only for active staff with WebAuthn assurance', async () => {
+  test('creates a PLATFORM session only for active staff with WebAuthn assurance', async () => {
     const { user, staff } = await createPlatformPrincipal();
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, {
@@ -117,7 +118,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('rejects platform sessions without staff identity or WebAuthn assurance', async () => {
+  test('rejects platform sessions without staff identity or WebAuthn assurance', async () => {
     const user = await createUser('unprivileged');
     await assert.rejects(
       prisma.browserSession.create({
@@ -143,7 +144,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.deleteMany({ where: { id: { in: [user.id, staffUser.id] } } });
   });
 
-  it('enforces unique SHA-256 token digests', async () => {
+  test('enforces unique SHA-256 token digests', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const tokenDigest = randomUUID().replaceAll('-', '').padEnd(64, 'd').slice(0, 64);
     await prisma.browserSession.create({
@@ -162,7 +163,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('keeps session principal, tenant, token, and absolute expiry immutable', async () => {
+  test('keeps session principal, tenant, token, and absolute expiry immutable', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
@@ -187,7 +188,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('makes revocation terminal and keeps idle expiry bounded', async () => {
+  test('makes revocation terminal and keeps idle expiry bounded', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
@@ -209,7 +210,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('rotates a session atomically with a matching successor', async () => {
+  test('rotates a session atomically with a matching successor', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const original = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
@@ -235,7 +236,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('rejects a rotated predecessor without a successor', async () => {
+  test('rejects a rotated predecessor without a successor', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
@@ -299,7 +300,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     },
   );
 
-  it('rejects non-monotonic last-seen and idle expiry updates', async () => {
+  test('rejects non-monotonic last-seen and idle expiry updates', async () => {
     const { user, organization } = await createCustomerPrincipal();
     const session = await prisma.browserSession.create({
       data: sessionData(user.id, { organizationId: organization.id }),
