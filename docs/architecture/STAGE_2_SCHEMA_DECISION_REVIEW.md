@@ -1,7 +1,7 @@
 # Stage 2 — Schema Decision Review and Recommended Defaults
 
 **Status:** Accepted recommendations — ratified as the Stage 2 schema decision baseline on 2026-12-01  
-**Scope:** Resolve the open decisions in the Stage 2.4 relational blueprint before Prisma schema and migrations are implemented. This document does not authorize implementation.
+**Scope:** Record the ratified security-critical decisions that govern implementation of the Stage 2.4 relational blueprint.
 
 ## 1. Purpose and decision status
 
@@ -24,7 +24,7 @@ Keep invitation and membership as separate records with distinct responsibilitie
 
 ### Contract clarification
 
-ADR-0001 currently lists INVITED as a membership lifecycle state. Recommended clarification: pending invitations are represented by `OrganizationInvitation`; a membership row is created or activated only after acceptance. Membership lifecycle then covers ACTIVE, SUSPENDED, and REMOVED. If product requirements later need pre-acceptance membership rows, they must reference a real User and a specific invitation, with one authoritative lifecycle source.
+ADR-0001 previously listed INVITED as a membership lifecycle state. Accepted clarification: pending invitations are represented by `OrganizationInvitation`; a membership row is created or activated only after acceptance. Membership lifecycle then covers ACTIVE, SUSPENDED, and REMOVED. If product requirements later need pre-acceptance membership rows, they must reference a real User and a specific invitation, with one authoritative lifecycle source.
 
 This avoids two competing records claiming different invitation states and preserves the unique membership constraint.
 
