@@ -228,6 +228,61 @@ describe('Stage 2 platform role assignments', { skip: !databaseUrl, timeout: 120
     await cleanupStaff(target, governor);
   });
 
+  test('revoking a role or suspending staff immediately revokes platform sessions', async () => {
+    const { target, governor } = await createGovernedStaff('session-revocation');
+    const currentRole = await prisma.platformRoleAssignment.findFirstOrThrow({
+      where: { staffIdentityId: target.staff.id, revokedAt: null },
+    });
+    const createSession = () =>
+      prisma.browserSession.create({
+        data: {
+          userId: target.user.id,
+          principalDomain: 'PLATFORM',
+          organizationId: null,
+          platformStaffIdentityId: target.staff.id,
+          tokenDigest: randomUUID().replaceAll('-', '').padEnd(64, 'f').slice(0, 64),
+          idleExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
+          absoluteExpiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000),
+          assuranceLevel: 'MFA_WEBAUTHN',
+          assuranceAt: new Date(),
+        },
+      });
+
+    const firstSession = await createSession();
+    await prisma.platformRoleAssignment.update({
+      where: { id: currentRole.id },
+      data: {
+        revokedAt: new Date(),
+        revokedByStaffIdentityId: governor.staff.id,
+        revocationReason: 'Role removed for security review',
+      },
+    });
+    const revokedByRole = await prisma.browserSession.findUniqueOrThrow({
+      where: { id: firstSession.id },
+    });
+    assert.equal(revokedByRole.revocationReason, 'SECURITY');
+
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: target.staff.id,
+        role: 'PLATFORM_SUPPORT',
+        assignedByStaffIdentityId: governor.staff.id,
+        assignmentReason: 'Temporary support duty',
+      },
+    });
+    const secondSession = await createSession();
+    await prisma.platformStaffIdentity.update({
+      where: { id: target.staff.id },
+      data: { status: 'SUSPENDED' },
+    });
+    const revokedBySuspension = await prisma.browserSession.findUniqueOrThrow({
+      where: { id: secondSession.id },
+    });
+    assert.equal(revokedBySuspension.revocationReason, 'SECURITY');
+
+    await cleanupStaff(target, governor);
+  });
+
   test('serializes competing active role grants for one staff identity', async () => {
     const target = await createStaff('concurrent-target');
     const governorOne = await createStaff('concurrent-governor-one');
