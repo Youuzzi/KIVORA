@@ -3,9 +3,7 @@ export interface RuntimeEnvironment {
   corsOrigins: string[];
 }
 
-export function loadRuntimeEnvironment(
-  environment: NodeJS.ProcessEnv,
-): RuntimeEnvironment {
+export function loadRuntimeEnvironment(environment: NodeJS.ProcessEnv): RuntimeEnvironment {
   const rawPort = environment.API_PORT ?? '4000';
   const apiPort = Number(rawPort);
 
@@ -39,9 +37,7 @@ export function loadRuntimeEnvironment(
       !parsed.password;
 
     if (!isAllowedOrigin) {
-      throw new Error(
-        `CORS_ORIGINS entries must be bare HTTP or HTTPS origins: ${origin}`,
-      );
+      throw new Error(`CORS_ORIGINS entries must be bare HTTP or HTTPS origins: ${origin}`);
     }
   }
 
