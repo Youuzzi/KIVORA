@@ -45,7 +45,21 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $
 BEGIN
-  IF ROW(
+  IF TG_OP = 'INSERT' AND NOT EXISTS (
+    SELECT 1
+      FROM "organization_memberships" membership
+      JOIN "organizations" tenant ON tenant."id" = membership."organization_id"
+     WHERE membership."organization_id" = NEW."organization_id"
+       AND membership."user_id" = NEW."inviter_user_id"
+       AND membership."status" = 'ACTIVE'
+       AND tenant."status" = 'ACTIVE'
+  ) THEN
+    RAISE EXCEPTION 'Invitation creator must be an active member of an active organization'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'organization_invitations_active_inviter_required';
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND ROW(
     NEW."organization_id",
     NEW."inviter_user_id",
     NEW."normalized_recipient_email",
@@ -84,7 +98,7 @@ END;
 $;
 
 CREATE TRIGGER "organization_invitations_lifecycle_guard"
-BEFORE UPDATE ON "organization_invitations"
+BEFORE INSERT OR UPDATE ON "organization_invitations"
 FOR EACH ROW
 EXECUTE FUNCTION "protect_organization_invitation_lifecycle"();
 
