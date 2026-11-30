@@ -291,8 +291,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
         1,
       );
 
-      await prisma.organization.delete({ where: { id: organization.id } });
-      await prisma.user.delete({ where: { id: user.id } });
+      await cleanupCustomerPrincipal(user, organization);
     },
   );
 
