@@ -19,12 +19,14 @@ Accepted as the Stage 2 architectural baseline. Implementation must still satisf
 
 - A global `User` represents one human identity. Login identity is normalized and uniquely constrained; email verification state is explicit.
 - An `Organization` is the customer tenant and owns customer data.
-- An `OrganizationMembership` links a user to an organization and has an explicit lifecycle (invited, active, suspended, removed) and tenant-scoped role assignments.
+- An `OrganizationMembership` links an existing global User to an organization and has the lifecycle ACTIVE, SUSPENDED, or REMOVED, with tenant-scoped role assignments. Pending invitations are separate `OrganizationInvitation` records; membership is created or activated only after invitation acceptance (ADR-0003).
 - A user may have memberships in multiple organizations. Membership in one organization grants no access to another.
 - Platform staff identity and platform role assignments are modeled separately from organization membership. A customer OWNER is never implicitly a platform operator.
 - Every tenant-owned record carries an organization/tenant key. Reads and writes are scoped from a server-established principal context, never from an untrusted request tenant ID alone.
 
 ### 2. Authentication and browser session
+
+- Persist browser sessions in the shared `BrowserSession` model with an immutable CUSTOMER/PLATFORM principal-domain discriminator. CUSTOMER sessions require an organization context; PLATFORM sessions must have no organization context. Database constraints enforce legal combinations. A domain switch requires explicit context establishment, re-authentication, and a new session; a session is never converted across domains (ADR-0003).
 
 - Use email plus password as the initial first-party authentication method; password reset and email verification are separate, single-use, expiring workflows.
 - Hash passwords with Argon2id using maintained library defaults reviewed against current OWASP guidance; never store plaintext passwords or reversible password material.
@@ -81,6 +83,10 @@ Accepted as the Stage 2 architectural baseline. Implementation must still satisf
 - Do not seed a universal production administrator or commit bootstrap credentials. Any first platform-owner bootstrap must use a one-time, controlled operational procedure with auditable completion.
 - Define session cleanup, token expiry, key rotation, backup/restore, and account recovery operations before production launch.
 - No existing production identity data is assumed; migration strategy must be revisited if that assumption changes.
+
+## Superseding schema decisions
+
+ADR-0003 ratifies the detailed invitation/membership lifecycle, immutable session-domain discriminator, platform role cardinality, active-OWNER concurrency guard, typed support-scope integrity, platform MFA assurance, audit-retention boundary, and RLS sequencing. Where the earlier conceptual wording in this ADR differs, ADR-0003 and the accepted Stage 2 schema blueprint govern implementation.
 
 ## Verification required before this ADR can be marked Verified
 
