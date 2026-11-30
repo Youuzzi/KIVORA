@@ -10,10 +10,11 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 4. [Authorization and permission model](security/AUTHORIZATION_PERMISSION_MODEL.md) — accepted customer-role grants, platform boundaries, support access, and enforcement contract.
 5. [Stage 2 persistence model](architecture/STAGE_2_PERSISTENCE_MODEL.md) — proposed identity, tenant, session, MFA, support-grant, and audit records; design only.
 6. [Stage 2 persistence review](architecture/STAGE_2_PERSISTENCE_REVIEW.md) — proposed session-domain, role governance, ownership concurrency, support scope, MFA key protection, and audit separation refinements.
-7. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
-8. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
-9. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
-10. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
+7. [Stage 2.4 schema translation](architecture/STAGE_2_4_SCHEMA_TRANSLATION.md) — proposed relational entities, cardinalities, tenant-safe keys, constraints, transaction protocols, and verification matrix; design only.
+8. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
+9. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
+10. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
+11. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ## Document status vocabulary
 
