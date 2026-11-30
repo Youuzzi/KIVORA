@@ -124,7 +124,12 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
 
     assert.equal(
       await prisma.organizationMembership.count({
-        where: { organizationId: organization.id, userId: recipient.id, role: 'EDITOR', status: 'ACTIVE' },
+        where: {
+          organizationId: organization.id,
+          userId: recipient.id,
+          role: 'EDITOR',
+          status: 'ACTIVE',
+        },
       }),
       1,
     );
