@@ -1,29 +1,29 @@
 # Stage 2 Persistence Review — Security and Relational Design Decisions
 
-**Status:** Proposed design refinement — review required before schema implementation  
+**Status:** Accepted security refinement — ratified by ADR-0003  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [ADR-0002](../decisions/ADR-0002-customer-authorization-platform-governance.md), [Stage 2 persistence model](STAGE_2_PERSISTENCE_MODEL.md)  
-**Scope:** Resolve persistence-level ambiguities before producing Prisma models and PostgreSQL migrations. This document does not authorize runtime implementation.
+**Scope:** Security and relational constraints governing the staged Prisma/PostgreSQL implementation.
 
-## 1. Review outcome
+## 1. Accepted review outcome
 
-The Stage 2.3 persistence proposal is directionally consistent with the accepted identity and authorization ADRs, but is not yet precise enough for direct schema translation. The following refinements are proposed:
+The Stage 2.3 persistence contract is refined by the eight decisions ratified in ADR-0003. The following security refinements govern implementation:
 
-1. Platform roles are separate, auditable assignments. Multiple active roles are possible only through an explicit compatibility policy and separation-of-duties checks.
+1. Platform roles are separate, auditable assignments. The initial release permits at most one active role per staff identity.
 2. Browser sessions carry an explicit security context. Customer and platform sessions are distinct authorization contexts even when they reference the same global User.
-3. The active-OWNER invariant is protected by a serialized organization-level transition protocol and a database-level final-state guard where feasible.
+3. The active-OWNER invariant is protected by a serialized organization-level transition protocol and a required deferred PostgreSQL constraint trigger as a final-state guard.
 4. Support grants use normalized, exact resource scopes and a fixed read-only capability allowlist. Wildcards and generic query/export capabilities are excluded.
 5. MFA secrets use envelope encryption with keys managed outside the database; recovery codes are one-time digests.
 6. AuthEvent and AuditEvent have separate purposes, schemas, access policies, and retention rules.
 
-These are proposed refinements. They must be reconciled with the ADRs and approved before schema implementation.
+These refinements are accepted. Where earlier prose conflicts with ADR-0003, the ADR and accepted Stage 2.4 schema translation govern.
 
 ## 2. Platform role assignment cardinality and governance
 
-### Proposed model
+### Accepted model
 
 - PlatformStaffIdentity remains a one-to-one eligibility record linked to the global User. It is not a second login identity and has no independent password.
 - PlatformRoleAssignment is an append-oriented assignment record with staff identity, role, assigning actor, creation/effective time, revocation time, revoking actor, and reason/reference.
-- A staff identity may hold multiple active platform roles only when the requested combination is explicitly allowed by a centrally maintained compatibility policy. Absence of an allow rule means deny.
+- A staff identity may hold at most one active platform role in the initial release. Any future multi-role model requires a superseding ADR and an explicit compatibility/separation-of-duties design.
 - The same role cannot have duplicate active assignments for one staff identity. Revocation ends an assignment; a later grant creates a new history row rather than rewriting the old assignment.
 - Platform role changes require an authorized PLATFORM_OWNER governance workflow, MFA step-up, separation-of-duties validation, and immutable audit evidence.
 
@@ -31,12 +31,12 @@ These are proposed refinements. They must be reconciled with the ADRs and approv
 
 Role compatibility is not inferred from convenience or job title. Before assigning a role, policy evaluation checks whether the combination is explicitly permitted; whether it defeats support-grant requester/approver separation; whether it lets an actor approve their own privileged change; and whether it violates platform trust-root governance.
 
-The initial implementation should prefer one active platform role per staff identity unless a concrete operational requirement justifies a second role and the compatibility matrix is approved. Do not silently grant all platform roles to one staff account.
+The initial implementation enforces one active platform role per staff identity. Do not silently grant all platform roles to one staff account.
 
 ### Persistence constraints
 
 - Store role identifiers as a closed enum or constrained reference.
-- Enforce at most one active assignment for each (platform_staff_identity_id, role) pair using a PostgreSQL partial unique index where revoked_at IS NULL. Prisma schema representation alone may not express this constraint.
+- Enforce at most one active assignment per staff identity using a PostgreSQL partial unique index on (staff_identity_id) WHERE revoked_at IS NULL. Prisma schema representation alone may not express this constraint.
 - Preserve revoked assignment rows for audit and historical reconstruction.
 - Assignment and revocation operations are transactional and audit the before/after role set without storing secrets.
 
@@ -56,7 +56,7 @@ A global User is an authentication identity, not an authorization grant. Session
 
 ### Persistence implications
 
-Use an explicit domain discriminator and database checks for legal combinations. For example, a CUSTOMER session must carry an organization context and a PLATFORM session must not carry a customer organization context. If the final schema makes separate CustomerSession and PlatformSession tables clearer and safer than a shared BrowserSession table, prefer separate tables over nullable columns with ambiguous meaning. This is a schema review decision, not a mandate to duplicate credential storage.
+Use an explicit domain discriminator and database checks for legal combinations. For example, a CUSTOMER session must carry an organization context and a PLATFORM session must not carry a customer organization context. The accepted initial-release design is one shared BrowserSession table with an immutable principal_domain discriminator and a CHECK constraint: CUSTOMER requires organization_id; PLATFORM requires organization_id IS NULL. Separate tables require a superseding ADR.
 
 Support-grant access is an additional authorization condition evaluated on each request; it is never represented by changing the session tenant or actor identity.
 
@@ -74,7 +74,7 @@ A service-level count followed by an update is unsafe: two concurrent transactio
 
 ### Database defense in depth
 
-The schema/migration review must evaluate a PostgreSQL deferred constraint trigger (or equivalent database-enforced final-state guard) that rejects a committed active organization state with zero active OWNER memberships. It must account for bootstrap, organization archival/deletion, and multi-row ownership transfer. If a trigger is not adopted, document why and prove all writes are constrained to the single transactional application path.
+The migration must install a PostgreSQL AFTER ROW constraint trigger, DEFERRABLE INITIALLY DEFERRED, on Organization and OrganizationMembership changes. It rejects a committed ACTIVE organization state with zero active OWNER memberships and must account for bootstrap, archival/deletion, and multi-row ownership transfer. Parent-row locking remains mandatory for serialization; the trigger is a final-state guard, not a substitute.
 
 The unique constraint for one membership per (organization_id, user_id) is separate from the at-least-one-owner invariant; it does not solve the latter.
 
@@ -88,8 +88,8 @@ Support grants remain read-only, independently approved, tenant-bound, short-liv
 
 ### Scope representation
 
-- Model scope as normalized grant-resource rows, each binding a grant to one tenant-owned resource type and exact resource identifier, plus a closed read-only capability.
-- The capability vocabulary is an allowlist such as CONTENT_ENTRY_READ, CONTENT_SCHEMA_READ, MEDIA_METADATA_READ, and PROJECT_CONFIGURATION_READ, only where each resource type has a reviewed redaction policy.
+- Model scope through resource-specific typed scope tables, each binding a grant to one exact tenant-owned resource and a closed read-only capability. Each table carries organization_id and composite foreign keys to both the grant and resource.
+- The capability vocabulary is a closed allowlist such as CONTENT_ENTRY_READ, CONTENT_SCHEMA_READ, MEDIA_METADATA_READ, and PROJECT_CONFIGURATION_READ, only where each resource type has a reviewed redaction policy.
 - No wildcard tenant/resource scope, arbitrary SQL/query capability, generic export/download capability, mutation capability, credential reveal, authentication/recovery data access, or access to secrets.
 - Every resource lookup is tenant-scoped and verifies the resource belongs to the grant organization. A grant resource ID is not authority by itself.
 - Each request verifies grant state, expiry, revocation, tenant, exact resource, capability, requester/approver separation, platform session assurance, and actor attribution.
@@ -112,7 +112,7 @@ Deny self-approval, wrong tenant, wrong resource, unsupported capability, expire
 ### Factor policy
 
 - MFA factors belong to the global User identity but assurance is evaluated in the active security domain. Platform access requires an enrolled and verified platform-eligible factor before platform session authorization.
-- Prefer WebAuthn/passkeys as the phishing-resistant factor. TOTP may be supported as a fallback after explicit product/security review. SMS is not an approved factor for privileged platform access.
+- WebAuthn/passkeys are the primary platform-staff MFA method, with user verification required and validated server-side. TOTP may be included only as an explicitly reviewed lower-assurance continuity fallback. SMS is excluded for privileged platform access.
 - Factor enrollment, verification, replacement, removal, recovery, and step-up are separate state transitions. Factor replacement/removal for platform staff requires stronger re-authentication and an auditable recovery process.
 - Step-up evidence is purpose-bound, session-bound, short-lived, single-use where the operation requires it, and checked by the service handling the protected action. A generic recent-MFA boolean is insufficient.
 
@@ -153,7 +153,7 @@ The two records serve different purposes and must not become duplicate, loosely 
 
 ## 8. Schema translation checklist
 
-Before creating Prisma models or migrations, the implementation design must specify:
+The accepted decisions are recorded in ADR-0003. Remaining implementation specifications include:
 
 - Exact enums and lifecycle transitions for users, organizations, memberships, invitations, platform staff, assignments, sessions, factors, challenges, grants, and audit events.
 - Whether BrowserSession is shared with a domain discriminator or split into customer/platform session tables.
@@ -166,6 +166,6 @@ Before creating Prisma models or migrations, the implementation design must spec
 - AuthEvent/AuditEvent retention, access, and integrity controls.
 - PostgreSQL migration, rollback/forward-fix, concurrency, and negative authorization tests.
 
-## 9. Out of scope
+## 9. Implementation boundary
 
-This review does not create Prisma models, SQL migrations, runtime services, API endpoints, UI, credentials, platform bootstrap accounts, or production key material. It does not mark Stage 2 complete. Those tasks require approval of the persistence contract and a separate implementation plan.
+This review is an accepted security contract, not evidence of implementation. The first persistence increment implements only the identity and tenant core. Sessions, MFA, platform governance, support grants, audit, runtime services, API endpoints, UI, credentials, bootstrap accounts, and production key material remain separate sequenced work.

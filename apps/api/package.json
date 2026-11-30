@@ -10,6 +10,7 @@
     "lint": "prettier --check src prisma test",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
+    "prisma:migrate:deploy": "prisma migrate deploy",
     "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
