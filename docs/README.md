@@ -18,9 +18,9 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 
 ## Document status vocabulary
 
-| Status      | Meaning                                                 |
-| ----------- | ------------------------------------------------------- |
-| Proposed    | Under discussion; not an implementation contract yet. |
+| Status      | Meaning                                                |
+| ----------- | ------------------------------------------------------ |
+| Proposed    | Under discussion; not an implementation contract yet.  |
 | Accepted    | Direction agreed; implementation may still be pending. |
 | Planned     | Sequenced work; not implemented.                       |
 | Implemented | Code exists; verification may still be pending.        |
