@@ -45,8 +45,6 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Print Prettier-formatted invitation test
-        run: pnpm exec prettier apps/api/test/organization-invitation-persistence.test.cjs
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
