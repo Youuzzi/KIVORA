@@ -140,4 +140,3 @@ Test uniqueness and role-domain separation; cross-tenant composite FK rejection;
 ## Explicitly out of scope
 
 No Prisma schema/migrations, runtime services, endpoints, UI, bootstrap credentials, billing runtime, delivery credential implementation, or permission evaluator in this design PR. These follow review and approval.
-
