@@ -208,6 +208,36 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
     await prisma.user.delete({ where: { id: owner.id } });
   });
 
+  it('keeps invitation claims and terminal revocation immutable', async () => {
+    const { organization, owner } = await createTenant();
+    const invitation = await prisma.organizationInvitation.create({
+      data: invitationData(organization.id, owner.id),
+    });
+    const revokedAt = new Date();
+    await prisma.organizationInvitation.update({
+      where: { id: invitation.id },
+      data: { revokedAt },
+    });
+
+    await assert.rejects(
+      prisma.organizationInvitation.update({
+        where: { id: invitation.id },
+        data: { revokedAt: new Date(revokedAt.getTime() + 1000) },
+      }),
+      /organization_invitations_revoked_terminal/i,
+    );
+    await assert.rejects(
+      prisma.organizationInvitation.update({
+        where: { id: invitation.id },
+        data: { expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000) },
+      }),
+      /organization_invitations_immutable_claims/i,
+    );
+
+    await prisma.organization.delete({ where: { id: organization.id } });
+    await prisma.user.delete({ where: { id: owner.id } });
+  });
+
   it('rejects invalid expiry and token digest formats', async () => {
     const { organization, owner } = await createTenant();
     await assert.rejects(
