@@ -5,7 +5,7 @@
 
 ## Goals and boundaries
 
-Preserve global identity while isolating tenant membership. Platform staff authorization is independent of customer membership. Make lifecycle, revocation, expiry, and separation-of-duties explicit. Use composite tenant keys/FKs where practical, tenant-bound predicates, and PostgreSQL RLS as defense in depth. Never persist raw passwords, session secrets, reset/verification tokens, MFA recovery codes, or support-grant secrets.
+Preserve global identity while isolating tenant membership. Platform staff authorization is independent of customer membership. Make lifecycle, revocation, expiry, and separation-of-duties explicit. Use composite tenant keys/FKs and tenant-bound predicates. PostgreSQL RLS is deferred until transaction-local tenant context and Prisma connection-pool behavior are designed and tested. Never persist raw passwords, session secrets, reset/verification tokens, MFA recovery codes, or support-grant secrets.
 
 ## Accepted conceptual records
 
@@ -27,7 +27,7 @@ Preserve global identity while isolating tenant membership. Platform staff autho
 - **PlatformStaffIdentity:** one-to-one eligibility record linked to global
   User; lifecycle and enrollment/disable metadata.
 - **PlatformRoleAssignment:** staff FK, one of six platform roles,
-  lifecycle/revocation, assigning actor. No organization_id.
+  lifecycle/revocation, assigning actor; at most one active assignment per staff identity. No organization_id.
 
 Platform staff share global identity/auth infrastructure but do not gain OrganizationMembership or tenant content access implicitly.
 
@@ -138,4 +138,4 @@ Test uniqueness and role-domain separation; cross-tenant composite FK rejection;
 
 ## Implementation status and boundaries
 
-The first persistence increment introduces only User, Organization, and OrganizationMembership with a PostgreSQL deferred active-OWNER guard. Invitations, sessions, MFA, platform governance, support grants, audit, and authorization services remain future increments. No runtime authentication, endpoints, UI, bootstrap credentials, billing runtime, or delivery credential implementation is included in this increment. This document is not evidence that later capabilities exist.
+The first persistence increment introduces only User, Organization, and OrganizationMembership with a PostgreSQL deferred active-OWNER guard and real-PostgreSQL integration tests. Invitations, sessions, MFA, platform governance, support grants, audit, and authorization services remain future increments. No runtime authentication, endpoints, UI, bootstrap credentials, billing runtime, or delivery credential implementation is included in this increment. This document is not evidence that later capabilities exist.
