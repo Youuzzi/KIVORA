@@ -1,0 +1,36 @@
+name: Format Stage 2 documentation
+
+on:
+  push:
+    branches:
+      - docs/stage-2-authorization-permission-model
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/stage-2-authorization-permission-model
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Format the two failing Markdown files
+        run: pnpm exec prettier --write docs/roadmap/IMPLEMENTATION_ROADMAP.md docs/security/AUTHORIZATION_PERMISSION_MODEL.md
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then
+            echo "Markdown files are already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/roadmap/IMPLEMENTATION_ROADMAP.md docs/security/AUTHORIZATION_PERMISSION_MODEL.md
+          git commit -m "style: format stage 2 authorization docs"
+          git push origin HEAD:docs/stage-2-authorization-permission-model
