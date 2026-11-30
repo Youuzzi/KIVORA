@@ -253,47 +253,51 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     await prisma.user.delete({ where: { id: user.id } });
   });
 
-  it('serializes concurrent rotations so only one successor can consume the predecessor', { timeout: 15000 }, async () => {
-    const { user, organization } = await createCustomerPrincipal();
-    const original = await prisma.browserSession.create({
-      data: sessionData(user.id, { organizationId: organization.id }),
-    });
+  it(
+    'serializes concurrent rotations so only one successor can consume the predecessor',
+    { timeout: 15000 },
+    async () => {
+      const { user, organization } = await createCustomerPrincipal();
+      const original = await prisma.browserSession.create({
+        data: sessionData(user.id, { organizationId: organization.id }),
+      });
 
-    const rotate = () =>
-      prisma.$transaction(async (tx) => {
-        const rows = await tx.$queryRaw`
+      const rotate = () =>
+        prisma.$transaction(async (tx) => {
+          const rows = await tx.$queryRaw`
           SELECT "revoked_at"
           FROM "browser_sessions"
           WHERE "id" = ${original.id}::uuid
           FOR UPDATE
         `;
-        if (rows[0].revoked_at) {
-          throw new Error('Session has already been consumed.');
-        }
+          if (rows[0].revoked_at) {
+            throw new Error('Session has already been consumed.');
+          }
 
-        await tx.browserSession.update({
-          where: { id: original.id },
-          data: { revokedAt: new Date(), revocationReason: 'ROTATED' },
+          await tx.browserSession.update({
+            where: { id: original.id },
+            data: { revokedAt: new Date(), revocationReason: 'ROTATED' },
+          });
+          await tx.browserSession.create({
+            data: sessionData(user.id, {
+              organizationId: organization.id,
+              rotatedFromSessionId: original.id,
+            }),
+          });
         });
-        await tx.browserSession.create({
-          data: sessionData(user.id, {
-            organizationId: organization.id,
-            rotatedFromSessionId: original.id,
-          }),
-        });
-      });
 
-    const outcomes = await Promise.allSettled([rotate(), rotate()]);
-    assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
-    assert.equal(outcomes.filter(({ status }) => status === 'rejected').length, 1);
-    assert.equal(
-      await prisma.browserSession.count({ where: { rotatedFromSessionId: original.id } }),
-      1,
-    );
+      const outcomes = await Promise.allSettled([rotate(), rotate()]);
+      assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
+      assert.equal(outcomes.filter(({ status }) => status === 'rejected').length, 1);
+      assert.equal(
+        await prisma.browserSession.count({ where: { rotatedFromSessionId: original.id } }),
+        1,
+      );
 
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
-  });
+      await prisma.organization.delete({ where: { id: organization.id } });
+      await prisma.user.delete({ where: { id: user.id } });
+    },
+  );
 
   it('rejects non-monotonic last-seen and idle expiry updates', async () => {
     const { user, organization } = await createCustomerPrincipal();
