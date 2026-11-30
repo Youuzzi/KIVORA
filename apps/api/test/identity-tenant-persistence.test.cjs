@@ -4,9 +4,8 @@ const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 
 const databaseUrl = process.env.DATABASE_URL;
-const suite = describe('Stage 2 identity and tenant persistence', { skip: !databaseUrl });
-
-suite('PostgreSQL constraints and owner invariant', () => {
+describe('Stage 2 identity and tenant persistence', { skip: !databaseUrl }, () => {
+  describe('PostgreSQL constraints and owner invariant', () => {
   const prisma = new PrismaClient();
 
   before(async () => {
@@ -168,5 +167,6 @@ suite('PostgreSQL constraints and owner invariant', () => {
 
     await prisma.organization.delete({ where: { id: organization.id } });
     await prisma.user.delete({ where: { id: users[0].id } });
+  });
   });
 });
