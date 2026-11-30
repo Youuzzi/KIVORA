@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type {
   MembershipRole,
+  OrganizationMembership,
   OrganizationStatus,
   UserStatus,
 } from '@prisma/client';
@@ -94,7 +95,12 @@ export class OrganizationLifecycleService {
   async acceptInvitation(
     input: AcceptOrganizationInvitationInput,
   ): Promise<{ organizationId: string; membershipId: string; role: MembershipRole }> {
-    if (!this.isUuid(input.userId) || input.token.length < 32 || input.token.length > 1024) {
+    if (
+      !this.isUuid(input.userId) ||
+      typeof input.token !== 'string' ||
+      input.token.length < 32 ||
+      input.token.length > 1024
+    ) {
       throw new UnauthorizedException('Invitation is invalid or no longer available.');
     }
 
@@ -150,7 +156,7 @@ export class OrganizationLifecycleService {
           },
         });
 
-        let membership;
+        let membership: OrganizationMembership;
         if (existingMembership?.status === 'REMOVED') {
           membership = await transaction.organizationMembership.update({
             where: { id: existingMembership.id },
