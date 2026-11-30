@@ -23,11 +23,6 @@ jobs:
         run: corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Diagnose persistence document formatting
-        run: |
-          pnpm exec prettier --write docs/architecture/STAGE_2_PERSISTENCE_MODEL.md
-          git --no-pager diff -- docs/architecture/STAGE_2_PERSISTENCE_MODEL.md
-          cat -n docs/architecture/STAGE_2_PERSISTENCE_MODEL.md
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
