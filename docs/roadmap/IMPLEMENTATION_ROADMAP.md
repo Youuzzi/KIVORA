@@ -30,10 +30,10 @@
 
 1. Accept identity, tenant membership, session, and trust-boundary architecture (ADR-0001).
 2. Accept the authorization policy baseline: four customer roles and six separate platform roles, scoped support grants, MFA, and privileged-action boundaries (ADR-0002).
-3. Propose the identity, tenant, membership, session, MFA, support-grant, and audit persistence model (PR #5 merged; design only, not implementation approval).
-4. Refine persistence security contracts: platform role assignment governance, domain-bound sessions, concurrent active-OWNER protection, exact read-only support scopes, MFA key protection, and AuthEvent/AuditEvent separation (PR #6 merged; design refinement, not implementation approval).
-5. Translate the persistence model into a relational blueprint: entity cardinalities, composite tenant keys/FKs, database constraints, transaction protocols, migration sequence, and verification matrix (PR #7 merged; proposed design only).
-6. Ratify the eight schema/security defaults against official PostgreSQL, Prisma ORM v6, W3C WebAuthn, and OWASP guidance (ADR-0003; approved 2026-12-01).
+3. Propose the identity, tenant, membership, session, MFA, support-grant, and audit persistence model (PR #5 merged; accepted conceptual persistence model, not implementation).
+4. Refine persistence security contracts: platform role assignment governance, domain-bound sessions, concurrent active-OWNER protection, exact read-only support scopes, MFA key protection, and AuthEvent/AuditEvent separation (PR #6 merged; accepted persistence security refinement).
+5. Translate the persistence model into a relational blueprint: entity cardinalities, composite tenant keys/FKs, database constraints, transaction protocols, migration sequence, and verification matrix (PR #7 merged; accepted relational blueprint after ADR-0003 ratification).
+6. Ratify the eight schema/security defaults against official PostgreSQL, Prisma ORM v6, W3C WebAuthn, and OWASP guidance (ADR-0003 in PR #9; approved 2026-12-01).
 7. Implement the accepted relational schema in small dependency-ordered migrations, including custom PostgreSQL constraints/triggers and real-PostgreSQL tests.
 8. Implement authentication and membership lifecycle with negative tests.
 9. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
