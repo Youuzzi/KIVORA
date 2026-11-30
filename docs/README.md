@@ -11,7 +11,8 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 5. [Stage 2 persistence model](architecture/STAGE_2_PERSISTENCE_MODEL.md) — proposed identity, tenant, session, MFA, support-grant, and audit records; design only.
 6. [Stage 2 persistence review](architecture/STAGE_2_PERSISTENCE_REVIEW.md) — proposed session-domain, role governance, ownership concurrency, support scope, MFA key protection, and audit separation refinements.
 7. [Stage 2.4 schema translation](architecture/STAGE_2_4_SCHEMA_TRANSLATION.md) — proposed relational entities, cardinalities, tenant-safe keys, constraints, transaction protocols, and verification matrix; design only.
-8. [Stage 2 schema decision review](architecture/STAGE_2_SCHEMA_DECISION_REVIEW.md) — recommended defaults for invitation/membership lifecycle, sessions, platform roles, owner invariants, support-scope integrity, MFA, audit, RLS, and Prisma ORM v6 migrations; approval required.\n9. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
+8. [Stage 2 schema decision review](architecture/STAGE_2_SCHEMA_DECISION_REVIEW.md) — recommended defaults for invitation/membership lifecycle, sessions, platform roles, owner invariants, support-scope integrity, MFA, audit, RLS, and Prisma ORM v6 migrations; approval required.
+9. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
 10. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
 11. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
 12. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
