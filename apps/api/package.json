@@ -7,9 +7,10 @@
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
     "typecheck": "tsc --noEmit",
-    "lint": "prettier --check src prisma",
+    "lint": "prettier --check src prisma test",
     "prisma:generate": "prisma generate",
-    "prisma:validate": "prisma validate"
+    "prisma:validate": "prisma validate",
+    "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.11",
