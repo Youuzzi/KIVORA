@@ -83,14 +83,13 @@ Support access is never bundled into PLATFORM_SUPPORT. Initial policy is read-on
 - ADMIN may assign EDITOR/AUTHOR only and cannot manipulate OWNER lifecycle.
 - Ownership transfer is a dedicated re-authenticated audited workflow; ordinary
   role assignment cannot transfer ownership.
-- Every organization must retain an active OWNER. Concurrent
-  transfer/demotion/removal must preserve this transactionally.
+- Every ACTIVE organization must retain an active OWNER. Parent Organization row locking and a deferred PostgreSQL constraint trigger enforce concurrent transfer/demotion/removal safety.
 - Removed/suspended memberships deny access despite stale sessions.
 - Platform role assignment is governed, separated, and audited.
 
 ## Tenant-safe relationship design
 
-Tenant-owned tables carry organization_id. Use composite unique/FKs (e.g. (organization_id,id)) so project/domain and collection/entry relationships cannot cross tenants. Global User relations may use ordinary FK, but tenant queries/mutations always bind server-resolved organization context. Client IDs never establish ownership.
+Tenant-owned tables carry organization_id. Use composite unique/FKs (e.g. (organization_id,id)) so project/domain and collection/entry relationships cannot cross tenants. Global User relations may use ordinary FK, but tenant queries/mutations always bind server-resolved organization context. Client IDs never establish ownership. The initial identity/tenant migration establishes the composite (organization_id,id) membership candidate key for future tenant-owned references.
 
 ## Index and retention guidance
 
@@ -123,8 +122,8 @@ Modules own writes and repository abstractions; other modules consume public ser
 
 ## Migration sequence
 
-1. User, Organization, Membership, state enums and tenant-safe keys.
-2. Invitations, bootstrap and ownership invariants.
+1. User, Organization, Membership, state enums, canonical identity/slug checks, tenant-safe keys, and deferred active-OWNER guard.
+2. Invitations and single-use acceptance lifecycle (bootstrap and owner invariants are established in migration 1).
 3. BrowserSession and reset/verification lifecycle.
 4. MFA, recovery, challenges and step-up.
 5. Platform staff identity and role assignments.
