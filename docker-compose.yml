@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: kivora-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kivora
+      POSTGRES_USER: kivora
+      POSTGRES_PASSWORD: kivora_local_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - kivora_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kivora -d kivora"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+volumes:
+  kivora_postgres_data:

@@ -4,9 +4,6 @@ import { Controller, Get } from '@nestjs/common';
 export class HealthController {
   @Get()
   getHealth(): { status: 'ok'; service: 'kivora-api' } {
-    return {
-      status: 'ok',
-      service: 'kivora-api',
-    };
+    return { status: 'ok', service: 'kivora-api' };
   }
 }
