@@ -8,7 +8,7 @@
 
 The Stage 2.3 persistence contract is refined by the eight decisions ratified in ADR-0003. The following security refinements govern implementation:
 
-1. Platform roles are separate, auditable assignments. Multiple active roles are possible only through an explicit compatibility policy and separation-of-duties checks.
+1. Platform roles are separate, auditable assignments. The initial release permits at most one active role per staff identity.
 2. Browser sessions carry an explicit security context. Customer and platform sessions are distinct authorization contexts even when they reference the same global User.
 3. The active-OWNER invariant is protected by a serialized organization-level transition protocol and a required deferred PostgreSQL constraint trigger as a final-state guard.
 4. Support grants use normalized, exact resource scopes and a fixed read-only capability allowlist. Wildcards and generic query/export capabilities are excluded.
@@ -89,7 +89,7 @@ Support grants remain read-only, independently approved, tenant-bound, short-liv
 ### Scope representation
 
 - Model scope through resource-specific typed scope tables, each binding a grant to one exact tenant-owned resource and a closed read-only capability. Each table carries organization_id and composite foreign keys to both the grant and resource.
-- The capability vocabulary is an allowlist such as CONTENT_ENTRY_READ, CONTENT_SCHEMA_READ, MEDIA_METADATA_READ, and PROJECT_CONFIGURATION_READ, only where each resource type has a reviewed redaction policy.
+- The capability vocabulary is a closed allowlist such as CONTENT_ENTRY_READ, CONTENT_SCHEMA_READ, MEDIA_METADATA_READ, and PROJECT_CONFIGURATION_READ, only where each resource type has a reviewed redaction policy.
 - No wildcard tenant/resource scope, arbitrary SQL/query capability, generic export/download capability, mutation capability, credential reveal, authentication/recovery data access, or access to secrets.
 - Every resource lookup is tenant-scoped and verifies the resource belongs to the grant organization. A grant resource ID is not authority by itself.
 - Each request verifies grant state, expiry, revocation, tenant, exact resource, capability, requester/approver separation, platform session assurance, and actor attribution.
@@ -153,7 +153,7 @@ The two records serve different purposes and must not become duplicate, loosely 
 
 ## 8. Schema translation checklist
 
-Before creating Prisma models or migrations, the implementation design must specify:
+The accepted decisions are recorded in ADR-0003. Remaining implementation specifications include:
 
 - Exact enums and lifecycle transitions for users, organizations, memberships, invitations, platform staff, assignments, sessions, factors, challenges, grants, and audit events.
 - Whether BrowserSession is shared with a domain discriminator or split into customer/platform session tables.
