@@ -1,0 +1,97 @@
+CREATE TABLE "organization_invitations" (
+    "id" UUID NOT NULL,
+    "organization_id" UUID NOT NULL,
+    "inviter_user_id" UUID NOT NULL,
+    "normalized_recipient_email" VARCHAR(320) NOT NULL,
+    "invited_role" "membership_role" NOT NULL,
+    "token_digest" CHAR(64) NOT NULL,
+    "expires_at" TIMESTAMPTZ(3) NOT NULL,
+    "accepted_at" TIMESTAMPTZ(3),
+    "revoked_at" TIMESTAMPTZ(3),
+    "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "organization_invitations_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "organization_invitations_recipient_email_check"
+      CHECK ("normalized_recipient_email" = lower(btrim("normalized_recipient_email")) AND position(' ' in "normalized_recipient_email") = 0),
+    CONSTRAINT "organization_invitations_non_owner_role_check"
+      CHECK ("invited_role" <> 'OWNER'),
+    CONSTRAINT "organization_invitations_token_digest_check"
+      CHECK ("token_digest" ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT "organization_invitations_expiry_check"
+      CHECK ("expires_at" > "created_at"),
+    CONSTRAINT "organization_invitations_terminal_state_check"
+      CHECK (NOT ("accepted_at" IS NOT NULL AND "revoked_at" IS NOT NULL)),
+    CONSTRAINT "organization_invitations_accepted_at_check"
+      CHECK ("accepted_at" IS NULL OR ("accepted_at" >= "created_at" AND "accepted_at" <= "expires_at")),
+    CONSTRAINT "organization_invitations_revoked_at_check"
+      CHECK ("revoked_at" IS NULL OR "revoked_at" >= "created_at"),
+    CONSTRAINT "organization_invitations_inviter_membership_fkey"
+      FOREIGN KEY ("organization_id", "inviter_user_id")
+      REFERENCES "organization_memberships"("organization_id", "user_id")
+      ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE UNIQUE INDEX "organization_invitations_token_digest_key"
+  ON "organization_invitations"("token_digest");
+CREATE UNIQUE INDEX "organization_invitations_pending_org_recipient_key"
+  ON "organization_invitations"("organization_id", "normalized_recipient_email")
+  WHERE "accepted_at" IS NULL AND "revoked_at" IS NULL;
+CREATE UNIQUE INDEX "organization_invitations_organization_id_key"
+  ON "organization_invitations"("organization_id", "id");
+CREATE INDEX "organization_invitations_org_expiry_idx"
+  ON "organization_invitations"("organization_id", "expires_at");
+
+CREATE FUNCTION "assert_accepted_invitation_has_verified_membership"(target_invitation_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  invitation "organization_invitations"%ROWTYPE;
+BEGIN
+  SELECT *
+    INTO invitation
+    FROM "organization_invitations"
+   WHERE "id" = target_invitation_id;
+
+  IF NOT FOUND OR invitation."accepted_at" IS NULL THEN
+    RETURN;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+      FROM "organization_memberships" membership
+      JOIN "users" account ON account."id" = membership."user_id"
+      JOIN "organizations" tenant ON tenant."id" = membership."organization_id"
+     WHERE membership."organization_id" = invitation."organization_id"
+       AND membership."role" = invitation."invited_role"
+       AND membership."status" = 'ACTIVE'
+       AND account."normalized_email" = invitation."normalized_recipient_email"
+       AND account."email_verified_at" IS NOT NULL
+       AND account."status" = 'ACTIVE'
+       AND tenant."status" = 'ACTIVE'
+  ) THEN
+    RAISE EXCEPTION 'Accepted invitation % must match an active membership for a verified recipient in an active organization', target_invitation_id
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'organization_invitations_acceptance_membership_required';
+  END IF;
+END;
+$$;
+
+CREATE FUNCTION "check_accepted_invitation_membership"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RETURN NULL;
+  END IF;
+
+  PERFORM "assert_accepted_invitation_has_verified_membership"(NEW."id");
+  RETURN NULL;
+END;
+$$;
+
+CREATE CONSTRAINT TRIGGER "organization_invitations_acceptance_membership_guard"
+AFTER INSERT OR UPDATE ON "organization_invitations"
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION "check_accepted_invitation_membership"();
