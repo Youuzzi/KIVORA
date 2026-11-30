@@ -80,7 +80,9 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       },
     });
     await prisma.platformStaffIdentity.deleteMany({ where: { id: { in: staffIds } } });
-    await prisma.user.deleteMany({ where: { id: { in: [principal.user.id, principal.actorUser.id] } } });
+    await prisma.user.deleteMany({
+      where: { id: { in: [principal.user.id, principal.actorUser.id] } },
+    });
   }
 
   async function cleanupCustomerPrincipal(user, organization) {
