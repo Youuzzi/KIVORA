@@ -191,6 +191,5 @@ describe('Stage 2 identity and tenant persistence', { skip: !databaseUrl }, () =
       await prisma.organization.delete({ where: { id: organization.id } });
       await prisma.user.delete({ where: { id: users[0].id } });
     });
-    });
   });
 });
