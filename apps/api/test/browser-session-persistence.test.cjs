@@ -47,9 +47,11 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl }, () => 
   async function cleanupCustomerPrincipal(user, organization) {
     const sessions = await prisma.browserSession.findMany({
       where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
     });
-    for (const session of sessions) {
+    for (const session of sessions.filter(({ rotatedFromSessionId }) => rotatedFromSessionId)) {
+      await prisma.browserSession.delete({ where: { id: session.id } });
+    }
+    for (const session of sessions.filter(({ rotatedFromSessionId }) => !rotatedFromSessionId)) {
       await prisma.browserSession.delete({ where: { id: session.id } });
     }
     await cleanupCustomerPrincipal(user, organization);
