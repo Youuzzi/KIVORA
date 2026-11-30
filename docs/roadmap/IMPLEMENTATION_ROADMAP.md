@@ -20,7 +20,7 @@
 
 **Scope:** Initialize pnpm workspace and TypeScript conventions; create NestJS API and Next.js management app; add local Docker Compose services; establish formatting, linting, unit tests, CI, environment examples, and contribution guidance.
 
-**Exit criteria:** Clean install/build/test from documented steps; no secrets committed; CI uses least privilege; health/readiness and configuration validation work.
+**Exit criteria:** Clean frozen-lockfile install, formatting, lint, typecheck, production build, automated tests, and Prisma schema validation pass in CI; no secrets are committed; CI uses least privilege; runtime configuration fails fast on invalid values; process health is exposed and its limitations are documented. Database readiness remains pending until a database-backed health contract is implemented.
 
 ## Stage 2 — Identity, organizations, and authorization
 
