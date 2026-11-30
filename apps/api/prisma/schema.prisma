@@ -7,4 +7,81 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Add tenant-owned models only alongside explicit tenant-boundary design and migration tests.
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  DISABLED
+
+  @@map("user_status")
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+
+  @@map("organization_status")
+}
+
+enum MembershipRole {
+  OWNER
+  ADMIN
+  EDITOR
+  AUTHOR
+
+  @@map("membership_role")
+}
+
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+
+  @@map("membership_status")
+}
+
+model User {
+  id              String                   @id @default(uuid()) @db.Uuid
+  normalizedEmail String                   @unique(map: "users_normalized_email_key") @map("normalized_email") @db.VarChar(320)
+  passwordHash    String?                  @map("password_hash") @db.VarChar(255)
+  emailVerifiedAt DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  status          UserStatus               @default(ACTIVE)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships     OrganizationMembership[]
+
+  @@map("users")
+}
+
+model Organization {
+  id          String                   @id @default(uuid()) @db.Uuid
+  slug        String                   @unique(map: "organizations_slug_key") @db.VarChar(63)
+  displayName String                   @map("display_name") @db.VarChar(160)
+  status      OrganizationStatus       @default(ACTIVE)
+  archivedAt  DateTime?                @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships OrganizationMembership[]
+
+  @@map("organizations")
+}
+
+model OrganizationMembership {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  role           MembershipRole
+  status         MembershipStatus @default(ACTIVE)
+  activatedAt    DateTime         @default(now()) @map("activated_at") @db.Timestamptz(3)
+  removedAt      DateTime?        @map("removed_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, userId], map: "organization_memberships_organization_user_key")
+  @@unique([organizationId, id], map: "organization_memberships_organization_id_key")
+  @@index([userId, status], map: "organization_memberships_user_status_idx")
+  @@index([organizationId, status, role], map: "organization_memberships_org_status_role_idx")
+  @@map("organization_memberships")
+}
