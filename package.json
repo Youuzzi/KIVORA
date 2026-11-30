@@ -17,6 +17,7 @@
     "dev:web": "pnpm --filter @kivora/web dev",
     "db:generate": "pnpm --filter @kivora/api prisma:generate",
     "db:validate": "pnpm --filter @kivora/api prisma:validate",
+    "db:migrate:deploy": "pnpm --filter @kivora/api prisma:migrate:deploy",
     "test": "pnpm --recursive --if-present test"
   },
   "devDependencies": {
