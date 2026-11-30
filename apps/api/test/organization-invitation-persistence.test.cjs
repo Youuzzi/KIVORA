@@ -128,6 +128,13 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
       }),
       1,
     );
+    await assert.rejects(
+      prisma.organizationInvitation.update({
+        where: { id: invitation.id },
+        data: { acceptedAt: new Date(invitation.expiresAt.getTime() - 1000) },
+      }),
+      /organization_invitations_accepted_terminal/i,
+    );
     await prisma.organization.delete({ where: { id: organization.id } });
     await prisma.user.deleteMany({ where: { id: { in: [owner.id, recipient.id] } } });
   });
