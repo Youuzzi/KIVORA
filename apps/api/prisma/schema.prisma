@@ -1,0 +1,11 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Domain models will be introduced with their owning modules and migration ADRs.
+// Do not add tenant-owned models without an explicit tenant-boundary design.
