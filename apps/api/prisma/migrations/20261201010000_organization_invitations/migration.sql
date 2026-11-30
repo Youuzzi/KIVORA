@@ -40,6 +40,54 @@ CREATE UNIQUE INDEX "organization_invitations_organization_id_key"
 CREATE INDEX "organization_invitations_org_expiry_idx"
   ON "organization_invitations"("organization_id", "expires_at");
 
+CREATE FUNCTION "protect_organization_invitation_lifecycle"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+BEGIN
+  IF ROW(
+    NEW."organization_id",
+    NEW."inviter_user_id",
+    NEW."normalized_recipient_email",
+    NEW."invited_role",
+    NEW."token_digest",
+    NEW."expires_at",
+    NEW."created_at"
+  ) IS DISTINCT FROM ROW(
+    OLD."organization_id",
+    OLD."inviter_user_id",
+    OLD."normalized_recipient_email",
+    OLD."invited_role",
+    OLD."token_digest",
+    OLD."expires_at",
+    OLD."created_at"
+  ) THEN
+    RAISE EXCEPTION 'Invitation identity, recipient, role, token digest, and expiry are immutable'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'organization_invitations_immutable_claims';
+  END IF;
+
+  IF OLD."accepted_at" IS NOT NULL AND NEW."accepted_at" IS DISTINCT FROM OLD."accepted_at" THEN
+    RAISE EXCEPTION 'Accepted invitation state is terminal'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'organization_invitations_accepted_terminal';
+  END IF;
+
+  IF OLD."revoked_at" IS NOT NULL AND NEW."revoked_at" IS DISTINCT FROM OLD."revoked_at" THEN
+    RAISE EXCEPTION 'Revoked invitation state is terminal'
+      USING ERRCODE = '23514',
+            CONSTRAINT = 'organization_invitations_revoked_terminal';
+  END IF;
+
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER "organization_invitations_lifecycle_guard"
+BEFORE UPDATE ON "organization_invitations"
+FOR EACH ROW
+EXECUTE FUNCTION "protect_organization_invitation_lifecycle"();
+
 CREATE FUNCTION "assert_accepted_invitation_has_verified_membership"(target_invitation_id UUID)
 RETURNS VOID
 LANGUAGE plpgsql
