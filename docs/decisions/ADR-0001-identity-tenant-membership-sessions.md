@@ -1,6 +1,6 @@
 # ADR-0001: Identity, Tenant Membership, and Management Sessions
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 - **Decision owners:** Product owner and engineering owner
 - **Related documents:** [Product vision](../product/PRODUCT_VISION.md), [Architecture blueprint](../architecture/ARCHITECTURE_BLUEPRINT.md), [Security baseline](../security/SECURITY_BASELINE.md), [Stage roadmap](../roadmap/IMPLEMENTATION_ROADMAP.md)
@@ -11,9 +11,9 @@ KIVORA is a multi-tenant SaaS Headless CMS. A human identity may participate in 
 
 The design must prevent tenant identifiers supplied by clients from becoming authority, avoid coupling customer access to platform staff roles, and support revocation and auditability. The current Prisma schema is intentionally empty.
 
-## Proposed decision
+## Decision
 
-The following is the recommended baseline for review. It is **not an implementation contract until this ADR is Accepted**.
+Accepted as the Stage 2 architectural baseline. Implementation must still satisfy the verification requirements below; acceptance does not mean the controls are implemented or verified.
 
 ### 1. Identity and organization model
 
