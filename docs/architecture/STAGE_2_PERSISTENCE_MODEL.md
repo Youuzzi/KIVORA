@@ -1,13 +1,13 @@
 # Stage 2 Persistence Model — Identity, Tenant, Authorization, and Sessions
 
-**Status:** Design proposal — review required before schema implementation  
-**Scope:** Stage 2.3 relational persistence contract. This does not authorize runtime implementation.
+**Status:** Accepted conceptual persistence contract — implementation is in progress  
+**Scope:** Stage 2.3 relational persistence contract. ADR-0003 ratifies its security-critical refinements; implementation is delivered in sequenced migrations.
 
 ## Goals and boundaries
 
 Preserve global identity while isolating tenant membership. Platform staff authorization is independent of customer membership. Make lifecycle, revocation, expiry, and separation-of-duties explicit. Use composite tenant keys/FKs where practical, tenant-bound predicates, and PostgreSQL RLS as defense in depth. Never persist raw passwords, session secrets, reset/verification tokens, MFA recovery codes, or support-grant secrets.
 
-## Proposed records
+## Accepted conceptual records
 
 ### Identity and tenant
 
@@ -17,7 +17,7 @@ Preserve global identity while isolating tenant membership. Platform staff autho
   timestamps.
 - **OrganizationMembership:** FK User and Organization; unique
   (organization_id,user_id); role OWNER/ADMIN/EDITOR/AUTHOR; state
-  INVITED/ACTIVE/SUSPENDED/REMOVED. Tenant roles never exist as global User
+  ACTIVE/SUSPENDED/REMOVED. Pending invitations are separate records and do not create memberships. Tenant roles never exist as global User
   roles.
 - **OrganizationInvitation:** tenant and inviter; recipient email; non-owner
   role for ordinary invites; token digest only; expiry/acceptance/revocation.
@@ -121,7 +121,7 @@ Unique normalized email, organization slug, membership (organization_id,user_id)
 
 Modules own writes and repository abstractions; other modules consume public service contracts rather than directly writing another module's tables.
 
-## Migration sequence proposal
+## Migration sequence
 
 1. User, Organization, Membership, state enums and tenant-safe keys.
 2. Invitations, bootstrap and ownership invariants.
@@ -133,10 +133,10 @@ Modules own writes and repository abstractions; other modules consume public ser
 
 Keep migrations small and pair them with constraint/concurrency tests.
 
-## Verification required for design approval
+## Verification required before Stage 2 completion
 
 Test uniqueness and role-domain separation; cross-tenant composite FK rejection; active OWNER under concurrency; invitation/token single-use and expiry; session rotation/revocation/expiry; MFA lifecycle, recovery, challenge limits and purpose-bound step-up; platform MFA and role revalidation; support requester/approver separation, scope, expiry and immediate revocation; audit completeness and secret exclusion; fail-closed behavior for missing or unavailable security context.
 
-## Explicitly out of scope
+## Implementation status and boundaries
 
-No Prisma schema/migrations, runtime services, endpoints, UI, bootstrap credentials, billing runtime, delivery credential implementation, or permission evaluator in this design PR. These follow review and approval.
+The first persistence increment introduces only User, Organization, and OrganizationMembership with a PostgreSQL deferred active-OWNER guard. Invitations, sessions, MFA, platform governance, support grants, audit, and authorization services remain future increments. No runtime authentication, endpoints, UI, bootstrap credentials, billing runtime, or delivery credential implementation is included in this increment. This document is not evidence that later capabilities exist.
