@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
+require('reflect-metadata');
 const { PrismaClient } = require('@prisma/client');
 const { OrganizationLifecycleService } = require('../dist/modules/organizations/organization-lifecycle.service');
 
