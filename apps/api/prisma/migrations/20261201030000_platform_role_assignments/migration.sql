@@ -149,3 +149,47 @@ CREATE TRIGGER "browser_sessions_active_platform_role_guard"
 BEFORE INSERT ON "browser_sessions"
 FOR EACH ROW
 EXECUTE FUNCTION "require_active_platform_role_for_session"();
+
+CREATE FUNCTION "revoke_platform_sessions_after_role_revocation"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  UPDATE "browser_sessions"
+     SET "revoked_at" = clock_timestamp(),
+         "revocation_reason" = 'SECURITY'
+   WHERE "principal_domain" = 'PLATFORM'
+     AND "platform_staff_identity_id" = NEW."staff_identity_id"
+     AND "revoked_at" IS NULL;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER "platform_role_assignments_revoke_sessions"
+AFTER UPDATE ON "platform_role_assignments"
+FOR EACH ROW
+WHEN (OLD."revoked_at" IS NULL AND NEW."revoked_at" IS NOT NULL)
+EXECUTE FUNCTION "revoke_platform_sessions_after_role_revocation"();
+
+CREATE FUNCTION "revoke_platform_sessions_after_staff_suspension"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  UPDATE "browser_sessions"
+     SET "revoked_at" = clock_timestamp(),
+         "revocation_reason" = 'SECURITY'
+   WHERE "principal_domain" = 'PLATFORM'
+     AND "platform_staff_identity_id" = NEW."id"
+     AND "revoked_at" IS NULL;
+
+  RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER "platform_staff_identities_revoke_sessions"
+AFTER UPDATE OF "status" ON "platform_staff_identities"
+FOR EACH ROW
+WHEN (OLD."status" = 'ACTIVE' AND NEW."status" <> 'ACTIVE')
+EXECUTE FUNCTION "revoke_platform_sessions_after_staff_suspension"();
