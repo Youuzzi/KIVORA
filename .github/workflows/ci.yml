@@ -31,3 +31,9 @@ jobs:
         run: pnpm typecheck
       - name: Build
         run: pnpm build
+      - name: Test workspaces
+        run: pnpm test
+      - name: Validate Prisma schema
+        run: pnpm db:validate
+        env:
+          DATABASE_URL: postgresql://kivora:kivora_ci_only@localhost:5432/kivora?schema=public
