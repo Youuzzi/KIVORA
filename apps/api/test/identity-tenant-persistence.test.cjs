@@ -162,6 +162,24 @@ describe('Stage 2 identity and tenant persistence', { skip: !databaseUrl }, () =
       );
     });
 
+    it('requires removed membership state and timestamp to agree', async () => {
+      const { organization, users } = await createOrganizationWithOwners();
+      const membership = await prisma.organizationMembership.findFirstOrThrow({
+        where: { organizationId: organization.id, userId: users[0].id },
+      });
+
+      await assert.rejects(
+        prisma.organizationMembership.update({
+          where: { id: membership.id },
+          data: { status: 'REMOVED' },
+        }),
+        /organization_memberships_removed_state_check/i,
+      );
+
+      await prisma.organization.delete({ where: { id: organization.id } });
+      await prisma.user.delete({ where: { id: users[0].id } });
+    });
+
     it('enforces unique membership per organization and user', async () => {
       const { organization, users } = await createOrganizationWithOwners();
       await assert.rejects(
