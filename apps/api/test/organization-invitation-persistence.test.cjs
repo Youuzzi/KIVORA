@@ -150,7 +150,7 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
     );
 
     await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.deleteMany({ where: { id: [owner.id, recipient.id] } });
+    await prisma.user.deleteMany({ where: { id: { in: [owner.id, recipient.id] } } });
   });
 
   it('enforces unique token digests and one pending invitation per recipient', async () => {
@@ -271,7 +271,7 @@ describe('Stage 2 organization invitation persistence', { skip: !databaseUrl }, 
     );
 
     await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.deleteMany({ where: { id: [owner.id, recipient.id] } });
+    await prisma.user.deleteMany({ where: { id: { in: [owner.id, recipient.id] } } });
   });
 
   it('requires the inviter to be a member of the same organization', async () => {
