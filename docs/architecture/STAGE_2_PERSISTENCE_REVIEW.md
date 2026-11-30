@@ -132,15 +132,15 @@ Cover enrollment proof, factor replay, challenge expiry/attempt limits, purpose 
 
 The two records serve different purposes and must not become duplicate, loosely defined event tables.
 
-| Dimension | AuthEvent | AuditEvent |
-| --- | --- | --- |
-| Purpose | Authentication and account-security telemetry | Attributable record of security-sensitive and business/administrative actions |
-| Examples | Login success/failure, reset requested/consumed, MFA challenge outcome, session issued/revoked | Role assignment, ownership transfer, membership change, support grant approval/use/revocation, content publish |
-| Actor | User/account and authentication attempt context; may be anonymous before login | Authenticated actor with customer/platform domain, or explicit system actor |
-| Target | Account/session/factor/auth workflow | Organization or business resource, action target, governance object |
-| Outcome | Authentication/security outcome | Action outcome and change metadata |
-| Access | Restricted security/identity operators; aggregated telemetry where appropriate | Tenant-scoped for customer audit; platform-governed for platform audit |
-| Retention | Shorter, purpose-limited security telemetry schedule | Separate business/compliance schedule with integrity and legal-hold policy |
+| Dimension | AuthEvent                                                                                      | AuditEvent                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Authentication and account-security telemetry                                                  | Attributable record of security-sensitive and business/administrative actions                                  |
+| Examples  | Login success/failure, reset requested/consumed, MFA challenge outcome, session issued/revoked | Role assignment, ownership transfer, membership change, support grant approval/use/revocation, content publish |
+| Actor     | User/account and authentication attempt context; may be anonymous before login                 | Authenticated actor with customer/platform domain, or explicit system actor                                    |
+| Target    | Account/session/factor/auth workflow                                                           | Organization or business resource, action target, governance object                                            |
+| Outcome   | Authentication/security outcome                                                                | Action outcome and change metadata                                                                             |
+| Access    | Restricted security/identity operators; aggregated telemetry where appropriate                 | Tenant-scoped for customer audit; platform-governed for platform audit                                         |
+| Retention | Shorter, purpose-limited security telemetry schedule                                           | Separate business/compliance schedule with integrity and legal-hold policy                                     |
 
 ### Shared requirements
 
