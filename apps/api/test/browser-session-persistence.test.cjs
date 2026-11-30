@@ -55,7 +55,8 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     for (const session of sessions.filter(({ rotatedFromSessionId }) => !rotatedFromSessionId)) {
       await prisma.browserSession.delete({ where: { id: session.id } });
     }
-    await cleanupCustomerPrincipal(user, organization);
+    await prisma.organization.delete({ where: { id: organization.id } });
+    await prisma.user.delete({ where: { id: user.id } });
   }
 
   function sessionData(userId, overrides = {}) {
@@ -159,8 +160,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       }),
     );
 
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 
   test('keeps session principal, tenant, token, and absolute expiry immutable', async () => {
@@ -184,8 +184,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       /Browser session identity, domain, tenant, token digest, assurance, and absolute expiry are immutable/i,
     );
 
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 
   test('makes revocation terminal and keeps idle expiry bounded', async () => {
@@ -206,8 +205,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       }),
       /Browser session revocation is terminal/i,
     );
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 
   test('rotates a session atomically with a matching successor', async () => {
@@ -232,8 +230,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
     });
 
     assert.equal(successor.rotatedFromSessionId, original.id);
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 
   test('rejects a rotated predecessor without a successor', async () => {
@@ -250,8 +247,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       /A rotated browser session must have exactly one matching successor/i,
     );
 
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 
   it(
@@ -314,7 +310,6 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl, timeout:
       /Browser session idle expiry may only advance within its absolute expiry/i,
     );
 
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 });
