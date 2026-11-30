@@ -40,7 +40,7 @@ Every ADR should contain:
 
 ## Records
 
-- [ADR-0001: Identity, Tenant Membership, and Management Sessions](ADR-0001-identity-tenant-membership-sessions.md) — proposed global identity, tenant membership, session, and platform/customer trust boundaries.
+- [ADR-0001: Identity, Tenant Membership, and Management Sessions](ADR-0001-identity-tenant-membership-sessions.md) — accepted global identity, tenant membership, session, and platform/customer trust boundaries.
 
 ## Review rules
 
