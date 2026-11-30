@@ -44,6 +44,17 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl }, () => 
     return { user, staff };
   }
 
+  async function cleanupCustomerPrincipal(user, organization) {
+    const sessions = await prisma.browserSession.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+    });
+    for (const session of sessions) {
+      await prisma.browserSession.delete({ where: { id: session.id } });
+    }
+    await cleanupCustomerPrincipal(user, organization);
+  }
+
   function sessionData(userId, overrides = {}) {
     const now = Date.now();
     return {
@@ -68,8 +79,7 @@ describe('Stage 2 domain-bound browser sessions', { skip: !databaseUrl }, () => 
 
     assert.equal(session.principalDomain, 'CUSTOMER');
     assert.equal(session.organizationId, organization.id);
-    await prisma.organization.delete({ where: { id: organization.id } });
-    await prisma.user.delete({ where: { id: user.id } });
+    await cleanupCustomerPrincipal(user, organization);
   });
 
   it('rejects a customer session for a different organization', async () => {
