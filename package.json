@@ -1,0 +1,25 @@
+{
+  "name": "kivora",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=22.14.0",
+    "pnpm": ">=10.12.1"
+  },
+  "scripts": {
+    "build": "pnpm --recursive --if-present build",
+    "typecheck": "pnpm --recursive --if-present typecheck",
+    "lint": "pnpm --recursive --if-present lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "dev:api": "pnpm --filter @kivora/api start:dev",
+    "dev:web": "pnpm --filter @kivora/web dev",
+    "db:generate": "pnpm --filter @kivora/api prisma:generate",
+    "db:validate": "pnpm --filter @kivora/api prisma:validate"
+  },
+  "devDependencies": {
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2"
+  }
+}
