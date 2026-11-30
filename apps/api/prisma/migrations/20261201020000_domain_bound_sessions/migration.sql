@@ -60,6 +60,10 @@ CREATE TABLE "browser_sessions" (
       ),
     CONSTRAINT "browser_sessions_expiry_check"
       CHECK ("idle_expires_at" > "created_at" AND "absolute_expires_at" > "created_at" AND "idle_expires_at" <= "absolute_expires_at"),
+    CONSTRAINT "browser_sessions_last_seen_check"
+      CHECK ("last_seen_at" >= "created_at" AND "last_seen_at" < "idle_expires_at"),
+    CONSTRAINT "browser_sessions_assurance_time_check"
+      CHECK ("assurance_at" IS NULL OR "assurance_at" <= "created_at"),
     CONSTRAINT "browser_sessions_revocation_pair_check"
       CHECK (("revoked_at" IS NULL) = ("revocation_reason" IS NULL)),
     CONSTRAINT "browser_sessions_revoked_after_creation_check"
@@ -147,7 +151,6 @@ BEGIN
     IF NOT FOUND
        OR predecessor."revoked_at" IS NULL
        OR predecessor."revocation_reason" <> 'ROTATED'
-       OR predecessor."revoked_at" > NEW."created_at"
        OR predecessor."idle_expires_at" <= NEW."created_at"
        OR predecessor."absolute_expires_at" <= NEW."created_at"
        OR predecessor."user_id" <> NEW."user_id"
