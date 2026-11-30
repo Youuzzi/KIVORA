@@ -128,7 +128,7 @@ Composite tenant FKs, explicit tenant predicates, and service authorization rema
 
 ### Prisma ORM v6 migration boundary
 
-The repository currently uses Prisma ORM v6.5.x. The v6 documentation states that partial indexes and triggers are not represented in Prisma Schema Language and must be added through customized migration SQL. Therefore:
+The repository currently uses Prisma ORM v6.19.3 (lockfile-pinned; package range ^6.5.0). The v6 documentation states that partial indexes and triggers are not represented in Prisma Schema Language and must be added through customized migration SQL. Therefore:
 
 - Keep ordinary entities, columns, relations, and supported indexes in Prisma schema.
 - Generate draft migrations, then review and add partial unique indexes, deferred constraint triggers, and other unsupported PostgreSQL features in migration SQL.
