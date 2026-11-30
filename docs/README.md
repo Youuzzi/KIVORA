@@ -7,7 +7,8 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 2. [Architecture blueprint](architecture/ARCHITECTURE_BLUEPRINT.md) — system boundaries, modules, data ownership, and integration model.
 3. [Security baseline](security/SECURITY_BASELINE.md) — threat assumptions, controls, and verification expectations.
 4. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
-5. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
+5. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
+6. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
 
 ## Document status vocabulary
 | Status | Meaning |
