@@ -1,12 +1,12 @@
 # Stage 2 Persistence Review — Security and Relational Design Decisions
 
-**Status:** Proposed design refinement — review required before schema implementation  
+**Status:** Accepted security refinement — ratified by ADR-0003  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [ADR-0002](../decisions/ADR-0002-customer-authorization-platform-governance.md), [Stage 2 persistence model](STAGE_2_PERSISTENCE_MODEL.md)  
-**Scope:** Resolve persistence-level ambiguities before producing Prisma models and PostgreSQL migrations. This document does not authorize runtime implementation.
+**Scope:** Security and relational constraints governing the staged Prisma/PostgreSQL implementation.
 
-## 1. Review outcome
+## 1. Accepted review outcome
 
-The Stage 2.3 persistence proposal is directionally consistent with the accepted identity and authorization ADRs, but is not yet precise enough for direct schema translation. The following refinements are proposed:
+The Stage 2.3 persistence contract is refined by the eight decisions ratified in ADR-0003. The following security refinements govern implementation:
 
 1. Platform roles are separate, auditable assignments. Multiple active roles are possible only through an explicit compatibility policy and separation-of-duties checks.
 2. Browser sessions carry an explicit security context. Customer and platform sessions are distinct authorization contexts even when they reference the same global User.
@@ -15,11 +15,11 @@ The Stage 2.3 persistence proposal is directionally consistent with the accepted
 5. MFA secrets use envelope encryption with keys managed outside the database; recovery codes are one-time digests.
 6. AuthEvent and AuditEvent have separate purposes, schemas, access policies, and retention rules.
 
-These are proposed refinements. They must be reconciled with the ADRs and approved before schema implementation.
+These refinements are accepted. Where earlier prose conflicts with ADR-0003, the ADR and accepted Stage 2.4 schema translation govern.
 
 ## 2. Platform role assignment cardinality and governance
 
-### Proposed model
+### Accepted model
 
 - PlatformStaffIdentity remains a one-to-one eligibility record linked to the global User. It is not a second login identity and has no independent password.
 - PlatformRoleAssignment is an append-oriented assignment record with staff identity, role, assigning actor, creation/effective time, revocation time, revoking actor, and reason/reference.
@@ -166,6 +166,6 @@ Before creating Prisma models or migrations, the implementation design must spec
 - AuthEvent/AuditEvent retention, access, and integrity controls.
 - PostgreSQL migration, rollback/forward-fix, concurrency, and negative authorization tests.
 
-## 9. Out of scope
+## 9. Implementation boundary
 
-This review does not create Prisma models, SQL migrations, runtime services, API endpoints, UI, credentials, platform bootstrap accounts, or production key material. It does not mark Stage 2 complete. Those tasks require approval of the persistence contract and a separate implementation plan.
+This review is an accepted security contract, not evidence of implementation. The first persistence increment implements only the identity and tenant core. Sessions, MFA, platform governance, support grants, audit, runtime services, API endpoints, UI, credentials, bootstrap accounts, and production key material remain separate sequenced work.
