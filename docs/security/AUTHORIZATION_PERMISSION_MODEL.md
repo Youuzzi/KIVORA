@@ -1,14 +1,14 @@
 # Stage 2 Authorization and Permission Model
 
-**Status:** Proposed — policy contract for review; not yet an enforcement contract.  
+**Status:** Accepted — Stage 2 authorization policy baseline; implementation contract must preserve these boundaries.  
 **Date:** 2026-11-30  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [Product vision](../product/PRODUCT_VISION.md), [Security baseline](SECURITY_BASELINE.md)
 
 ## 1. Purpose and decision boundary
 
-This document translates the accepted identity architecture into an explicit, reviewable permission vocabulary. It proposes customer-role grants and platform capability boundaries so implementation does not infer authorization from role names.
+This document defines the accepted authorization policy baseline for KIVORA. It separates customer organization roles from ZiroCraft platform staff roles and defines the permission boundaries that implementation must enforce. Authentication, membership state, tenant context, permissions, and entitlements remain separate controls.
 
-ADR-0001 is Accepted, but this matrix is still Proposed. Do not implement role grants or expose privileged operations based only on this draft. Ratify the matrix (or record amendments) before enforcement. Authentication, membership state, tenant context, permissions, and entitlements remain separate controls.
+There are two independent authorization domains: four customer roles (`OWNER`, `ADMIN`, `EDITOR`, `AUTHOR`) and six platform roles (`PLATFORM_OWNER`, `PLATFORM_ADMIN`, `PLATFORM_SUPPORT`, `PLATFORM_BILLING_ADMIN`, `PLATFORM_SECURITY_ADMIN`, `PLATFORM_AUDITOR`). Platform roles are never organization memberships; customer roles never grant platform authority.
 
 ## 2. Authorization evaluation contract
 
@@ -58,12 +58,12 @@ Legend: **G** = proposed grant; **—** = no grant. All grants remain constraine
 | Permission group | OWNER | ADMIN | EDITOR | AUTHOR |
 | --- |:---:|:---:|:---:|:---:|
 | Organization read/update | G | G | — | — |
-| Member read/invite/update/suspend/remove | G | G | — | — |
-| Tenant role read/assign | G | G | — | — |
+| Member read/invite/update/suspend/remove (non-owner members) | G | G | — | — |
+| Tenant role read/assign (ADMIN may assign EDITOR/AUTHOR only) | G | G | — | — |
 | Project read/create/update/archive | G | G | — | — |
 | Domain read/manage/verify | G | G | — | — |
 | Content model read/create/update/archive | G | G | G | — |
-| Content entries read/create/update/delete | G | G | G | G |
+| Content entries read/create/update/delete (AUTHOR: own entries only; EDITOR: tenant content) | G | G | G | G |
 | Publish/unpublish/schedule | G | G | G | — |
 | Revision read/restore | G | G | G | — |
 | Media read/upload/update/delete | G | G | G | G |
@@ -78,7 +78,15 @@ Legend: **G** = proposed grant; **—** = no grant. All grants remain constraine
 - **EDITOR:** manages content models and editorial workflows, including publishing, but cannot administer members, projects, domains, or delivery credentials.
 - **AUTHOR:** creates and edits content and uploads/uses media; cannot publish, change schemas, administer tenant settings, or manage credentials.
 
-This is a starting role model, not a substitute for explicit workflow rules. The product may later support per-collection restrictions or custom roles only through a separately reviewed design.
+**Ratified workflow constraints:**
+
+- OWNER alone may initiate and confirm ownership transfer. Transfer is a dedicated, re-authenticated workflow; it cannot be performed through ordinary role assignment.
+- ADMIN may manage ordinary members and assign EDITOR/AUTHOR, but cannot create, assign, remove, suspend, or transfer an OWNER membership. ADMIN cannot remove the last active OWNER.
+- OWNER may manage tenant roles and membership lifecycle, subject to last-owner protection and explicit ownership-transfer safeguards.
+- EDITOR may manage content models and tenant content, including publishing. Destructive content deletion is limited to eligible unpublished/draft entries; published content must be unpublished or archived through an explicit audited lifecycle first.
+- AUTHOR may read and edit entries they authored (plus content explicitly shared/assigned to them) and may create entries. AUTHOR cannot edit another author's draft or publish/unpublish/schedule content.
+- Revision restore is available to OWNER, ADMIN, and EDITOR and is audited as a content mutation.
+- These are fixed predefined roles for the initial release. Custom roles and per-collection role builders require a separate reviewed design.
 
 ## 5. Platform role boundaries
 
@@ -101,7 +109,7 @@ Support access is a separate, explicit grant, not a permission bundled into `PLA
 
 A grant must include at minimum: requesting staff principal, approving principal (different person), target organization, case/reason, exact capability/resource scope, creation time, expiry, revocation state, and audit correlation ID. It must be time-limited, revocable, and checked at each access. Self-approval is denied. No grant means no tenant content access.
 
-The initial implementation should prefer read-only, resource-scoped access. Write access and break-glass access require a separate security review, explicit approval policy, short expiry, and heightened audit evidence. Support access must be visibly attributable to the staff principal; silent impersonation is prohibited.
+**Initial-release policy:** support grants are read-only, limited to explicitly selected resources and capabilities, and expire after no more than 60 minutes. The requester and approver must be different platform staff members; approval must be recorded before access. Every read is attributable to the actual staff principal and audited. Grants are revocable immediately and revalidated on every access. No write access, silent impersonation, self-approval, standing access, or break-glass bypass is permitted in the initial release. Any later exception requires a separate security ADR and approval.
 
 ## 7. Separation from entitlements
 
@@ -140,13 +148,15 @@ Audit records should capture actor, actor domain (customer/platform), organizati
 - Lifecycle: last OWNER protection, ownership transfer, suspended/removed memberships, session revocation, and concurrent role changes are covered.
 - Persistence: tenant key is included in database predicates and foreign-key relationships prevent cross-tenant parent-child associations.
 
-## 11. Open decisions before ratification
+## 11. Authentication assurance and privileged actions
 
-1. Should OWNER and ADMIN both be allowed to invite/remove members, or should OWNER-only actions be narrower (especially owner transfer and last-owner management)?
-2. Should EDITOR be allowed to delete content entries, or should deletion be restricted to ADMIN/OWNER?
-3. Should AUTHOR be allowed to update entries created by other members, or only entries they authored?
-4. Should publishing be available to EDITOR by default, or require a distinct publisher assignment?
-5. What is the exact approval and expiry policy for support grants, and will any write/break-glass grant exist in the first release?
-6. Which actions require step-up authentication/MFA at launch?
+- MFA is mandatory for every platform staff account, covering all six platform roles. Platform staff must complete MFA before receiving an authenticated platform session.
+- Tenant OWNER and ADMIN must complete step-up authentication for high-risk operations, including ownership transfer, role elevation, credential rotation/revocation, member suspension/removal, and sensitive security-setting changes.
+- Session creation, privilege changes, recovery, and step-up completion must be audited. Session and recovery controls remain governed by ADR-0001.
+- MFA does not replace authorization: a strongly authenticated actor without the required permission, tenant scope, support grant, or entitlement is denied.
 
-Resolve these questions before converting this proposal into an accepted permission contract or enforcing the matrix in code.
+## 12. Ratified initial-release decisions
+
+The following policy choices are accepted for the initial release: OWNER-only ownership transfer; ADMIN operational member management but no OWNER lifecycle control; EDITOR may publish and manage content models; AUTHOR is restricted to own/assigned content and cannot publish; support access is read-only, independently approved, resource-scoped, revocable, and limited to 60 minutes; platform staff MFA is mandatory; tenant OWNER/ADMIN step-up is required for high-risk operations.
+
+Any change to these boundaries requires an explicit architecture/security review and corresponding documentation, tests, and audit requirements before implementation.
