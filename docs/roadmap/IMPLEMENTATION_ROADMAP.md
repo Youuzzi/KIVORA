@@ -30,13 +30,14 @@
 
 1. Accept identity, tenant membership, session, and trust-boundary architecture (ADR-0001).
 2. Accept the authorization policy baseline: four customer roles and six separate platform roles, scoped support grants, MFA, and privileged-action boundaries (ADR-0002).
-3. Propose the identity, tenant, membership, session, MFA, support-grant, and audit persistence model (design only; PR #5 merged, not yet approved for implementation).
+3. Propose the identity, tenant, membership, session, MFA, support-grant, and audit persistence model (PR #5 merged; design only, not implementation approval).
 4. Refine persistence security contracts: platform role assignment governance, domain-bound sessions, concurrent active-OWNER protection, exact read-only support scopes, MFA key protection, and AuthEvent/AuditEvent separation (PR #6 merged; design refinement, not implementation approval).
-5. Translate the persistence model into a relational blueprint: entity cardinalities, composite tenant keys/FKs, database constraints, transaction protocols, migration sequence, and verification matrix (PR #7 design review pending).
-6. Resolve the open security/product decisions and approve the schema contract before implementation.
-7. Implement authentication and membership lifecycle with negative tests.
-8. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
-9. Verify operational controls, recovery, revocation, and audit evidence.
+5. Translate the persistence model into a relational blueprint: entity cardinalities, composite tenant keys/FKs, database constraints, transaction protocols, migration sequence, and verification matrix (PR #7 merged; proposed design only).
+6. Review recommended schema/security defaults against official PostgreSQL, Prisma ORM v6, W3C WebAuthn, and OWASP guidance (PR #8 decision review pending; recommendations are not accepted decisions).
+7. Approve or revise the security-critical schema decisions and ratify the schema contract before implementation.
+8. Implement authentication and membership lifecycle with negative tests.
+9. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
+10. Verify operational controls, recovery, revocation, and audit evidence.
 
 **Exit criteria:** Positive and negative auth/RBAC tests; cross-tenant access tests; session/recovery/rate-limit and MFA policies verified; support grants independently approved, scoped, expiring, revocable, and audited; no platform staff implicit unrestricted content access. Do not mark Stage 2 complete until implementation evidence covers every role and tenant boundary.
 

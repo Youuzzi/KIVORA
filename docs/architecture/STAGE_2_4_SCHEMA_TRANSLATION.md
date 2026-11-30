@@ -37,11 +37,11 @@ Cardinality notation: 1 — exactly one; 0..1 — optional one; 0..N — zero or
 - **PlatformStaffIdentity** — SupportGrantApproval: Staff identity 1 : 0..N approvals
 - **SupportGrantRequest** — SupportGrantApproval: Request 1 : 0..1 terminal approval decision in the initial workflow
 - **SupportGrantRequest** — SupportGrant: Request 1 : 0..1 materialized grant
-- **SupportGrant** — SupportGrantResource: Grant 1 : 1..N exact resource/capability rows
+- **SupportGrant** — typed support scope: Grant 1 : 1..N exact resource/capability rows, stored in resource-specific scope tables
 - **SupportGrant** — SupportGrantAccessEvent: Grant 1 : 0..N access events
 - **Organization** — tenant-owned resource: Organization 1 : 0..N resources, each resource belongs to exactly one organization
 - **Organization** — AuditEvent: Organization 1 : 0..N tenant audit events; platform events may have no organization
-- **User** — AuthEvent: User 0..1 : 0..N events; pre-auth events may have no resolved User
+- **User** — AuthEvent: User 1 : 0..N events; each AuthEvent may have 0..1 resolved User because pre-authentication attempts can be anonymous
 
 The catalogue is intentionally conceptual. It does not settle every optionality or retention choice.
 
@@ -65,7 +65,7 @@ The catalogue is intentionally conceptual. It does not settle every optionality 
 
 - Primary key: opaque UUID.
 - Required organization_id and user_id.
-- Candidate attributes: role (OWNER, ADMIN, EDITOR, AUTHOR), state (INVITED, ACTIVE, SUSPENDED, REMOVED), created_at, updated_at, activated_at, removed_at.
+- Candidate attributes: role (OWNER, ADMIN, EDITOR, AUTHOR), state (ACTIVE, SUSPENDED, REMOVED), created_at, updated_at, activated_at, removed_at. Pending invitations are represented by OrganizationInvitation; a membership is created or activated only after invitation acceptance. This is a proposed clarification to ADR-0001 and requires approval.
 - Unique constraint: (organization_id, user_id). A person has at most one current membership row per organization; role/state changes update that membership while audit history records transitions.
 - Composite candidate key: (organization_id, id), required as the referenced key for tenant-owned relationships.
 - A membership can only be ACTIVE if its user is eligible and organization lifecycle permits access.
@@ -103,7 +103,7 @@ Candidate fields: id, user_id, principal_domain (CUSTOMER/PLATFORM), token_verif
 
 - Append-oriented history with staff_identity_id, role, assigned_by_staff_identity_id (or governed actor reference), assigned_at, effective_at, revoked_by_staff_identity_id, revoked_at, reason/reference.
 - Role enum is closed to the six accepted identifiers.
-- Unique partial index on (staff_identity_id, role) WHERE revoked_at IS NULL.
+- Recommended initial-release unique partial index on (staff_identity_id) WHERE revoked_at IS NULL, enforcing at most one active platform role per staff identity. A per-(staff_identity_id, role) index alone would still permit multiple different active roles. This recommendation requires approval and Prisma ORM v6 custom migration SQL.
 - Role combination compatibility is evaluated by an explicit policy matrix. Initial default: one active role per staff identity until combinations are approved. This default must not undermine PLATFORM_OWNER trust-root governance or requester/approver separation.
 - Assignment/revocation must be atomic with audit evidence. Do not overwrite a revoked row to represent a new grant.
 
@@ -134,8 +134,8 @@ Use separate records to preserve request, approval, grant, scope, and access his
 
 - **SupportGrantRequest:** requester staff identity, tenant organization, case/reason reference, requested expiry, status, created_at.
 - **SupportGrantApproval:** request, approver staff identity, decision, decided_at, reason. Requester and approver must be distinct staff identities.
-- **SupportGrant:** approved request, tenant, requester, approver, effective_at, expires_at, revoked_at, revoker, correlation ID.
-- **SupportGrantResource:** grant, resource_type, exact resource_id, capability. No wildcard identifiers. Unique (grant_id, resource_type, resource_id, capability).
+- **SupportGrant:** unique reference to the approved request, effective_at, expires_at, revoked_at, revoker, and correlation ID. Requester, approver, and tenant should be derived from the linked request/approval rather than duplicated as mutable values.
+- **Typed support scope records:** one scope table per supported resource type, carrying organization_id, grant_id, exact resource_id, and capability. Each scope row must have composite foreign keys to both the grant and the tenant-owned resource. Do not implement a generic polymorphic resource_type/resource_id pair as the only integrity mechanism; PostgreSQL cannot enforce one ordinary FK to several unrelated resource tables.
 - **SupportGrantAccessEvent:** grant, actual actor, tenant, resource, capability, outcome, timestamp, correlation ID. Do not copy customer content into the event.
 
 The capability vocabulary must be a closed allowlist approved alongside field-level redaction rules. A grant is not effective until approval and all policy checks pass. Expiry defaults to 30 minutes and cannot exceed 60 minutes under ADR-0002. Revocation is terminal and checked on every request.
@@ -164,7 +164,7 @@ Example conceptual relationship:
 
 `ContentEntry(organization_id, collection_id)` references `ContentCollection(organization_id, id)`. A collection ID from another tenant therefore cannot satisfy the FK even if the identifier is known.
 
-PostgreSQL Row-Level Security may be evaluated as defense in depth after connection-pooling and transaction-local tenant context are designed. RLS does not replace service authorization, composite FKs, or explicit tenant predicates.
+PostgreSQL Row-Level Security is deferred until transaction-local tenant context and Prisma connection-pool reuse are designed and tested. If adopted, use a least-privilege application database role and test default-deny behavior plus table-owner/BYPASSRLS bypass paths. RLS does not replace service authorization, composite FKs, or explicit tenant predicates.
 
 ## 6. Constraint and index review checklist
 
@@ -185,7 +185,7 @@ PostgreSQL Row-Level Security may be evaluated as defense in depth after connect
 
 Check constraints should encode row-local invariants. Cross-row invariants (especially at least one active OWNER) require the transaction protocol and database final-state guard analysis in Section 7. Do not pretend a simple CHECK constraint can count other rows.
 
-Partial indexes, deferred triggers, and other PostgreSQL-specific constructs must be authored in SQL migrations and covered by migration tests. Prisma's generated schema is not the sole source of truth for these constraints.
+Repository baseline: Prisma ORM v6.19.3 (lockfile-pinned; package range ^6.5.0). Partial indexes and triggers are not represented in Prisma Schema Language in this version and must be added through reviewed custom migration SQL. Deferred constraint triggers and other PostgreSQL-specific constructs must be covered by migration tests. Prisma schema validation alone is not evidence that these SQL constraints exist or work. Do not assume Prisma ORM v7 behavior or upgrade the major version as part of this design.
 
 ## 7. Transaction protocols
 
