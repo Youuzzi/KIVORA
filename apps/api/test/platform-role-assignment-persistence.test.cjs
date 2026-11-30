@@ -68,6 +68,30 @@ describe('Stage 2 platform role assignments', { skip: !databaseUrl, timeout: 120
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   }
 
+  test('denies PLATFORM sessions when active staff has no active role', async () => {
+    const { user, staff } = await createStaff('no-platform-role');
+    const now = Date.now();
+
+    await assert.rejects(
+      prisma.browserSession.create({
+        data: {
+          userId: user.id,
+          principalDomain: 'PLATFORM',
+          organizationId: null,
+          platformStaffIdentityId: staff.id,
+          tokenDigest: randomUUID().replaceAll('-', '').padEnd(64, 'e').slice(0, 64),
+          idleExpiresAt: new Date(now + 30 * 60 * 1000),
+          absoluteExpiresAt: new Date(now + 8 * 60 * 60 * 1000),
+          assuranceLevel: 'MFA_WEBAUTHN',
+          assuranceAt: new Date(),
+        },
+      }),
+      /Platform session requires an effective active platform role assignment/i,
+    );
+
+    await cleanupStaff({ user, staff });
+  });
+
   test('enforces at most one active role per staff identity', async () => {
     const { target, governor } = await createGovernedStaff('single-role');
     await assert.rejects(
