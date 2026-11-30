@@ -22,9 +22,11 @@ jobs:
       - name: Enable pnpm
         run: corepack enable
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Check formatting
         run: pnpm format:check
+      - name: Lint workspaces
+        run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
       - name: Build
