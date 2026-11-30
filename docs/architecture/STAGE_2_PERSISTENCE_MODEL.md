@@ -28,7 +28,8 @@ Preserve global identity while isolating tenant membership. Platform staff autho
   User; lifecycle and enrollment/disable metadata.
 - **PlatformRoleAssignment:** staff FK, one of six platform roles,
   lifecycle/revocation, assigning actor. No organization_id.
-  Platform staff share global identity/auth infrastructure but do not gain OrganizationMembership or tenant content access implicitly.
+
+Platform staff share global identity/auth infrastructure but do not gain OrganizationMembership or tenant content access implicitly.
 
 ### Sessions and account recovery
 
@@ -40,7 +41,8 @@ Preserve global identity while isolating tenant membership. Platform staff autho
   issued/expiry/consumed/revoked timestamps. Single use; digest only.
 - **AuthEvent:** attributable event, outcome, timestamp, correlation ID and safe
   metadata. No credential payloads.
-  Suspension/removal and platform-role changes trigger session invalidation or policy re-evaluation.
+
+Suspension/removal and platform-role changes trigger session invalidation or policy re-evaluation.
 
 ### MFA and step-up
 
@@ -51,7 +53,8 @@ Preserve global identity while isolating tenant membership. Platform staff autho
   consumed/failed state and attempt counter.
 - **StepUpEvent:** action/purpose-bound assurance evidence, session, method,
   time and correlation ID.
-  Enrollment, replacement, removal, recovery and step-up are distinct transitions. Step-up is short-lived and purpose-bound—not a reusable global recent-MFA flag. Platform staff must satisfy MFA before platform session authorization.
+
+Enrollment, replacement, removal, recovery and step-up are distinct transitions. Step-up is short-lived and purpose-bound—not a reusable global recent-MFA flag. Platform staff must satisfy MFA before platform session authorization.
 
 ### Support access
 
@@ -63,7 +66,8 @@ Preserve global identity while isolating tenant membership. Platform staff autho
   revocation, audit correlation.
 - **SupportGrantAccessEvent:** grant, actual actor, resource, operation,
   timestamp, request correlation.
-  Support access is never bundled into PLATFORM_SUPPORT. Initial policy is read-only, independently approved, resource-scoped, max 60 minutes, immediately revocable, and revalidated per request.
+
+Support access is never bundled into PLATFORM_SUPPORT. Initial policy is read-only, independently approved, resource-scoped, max 60 minutes, immediately revocable, and revalidated per request.
 
 ### Audit
 
@@ -114,7 +118,8 @@ Unique normalized email, organization slug, membership (organization_id,user_id)
 - Organizations: Organization, OrganizationMembership, OrganizationInvitation.
 - Platform Operations: staff identity/roles and support grant records.
 - Audit: AuditEvent, querying and retention.
-  Modules own writes and repository abstractions; other modules consume public service contracts rather than directly writing another module's tables.
+
+Modules own writes and repository abstractions; other modules consume public service contracts rather than directly writing another module's tables.
 
 ## Migration sequence proposal
 
@@ -125,7 +130,8 @@ Unique normalized email, organization slug, membership (organization_id,user_id)
 5. Platform staff identity and role assignments.
 6. Support request/approval/grant/access events.
 7. Audit, indexes, retention hooks, RLS/policy hardening.
-   Keep migrations small and pair them with constraint/concurrency tests.
+
+Keep migrations small and pair them with constraint/concurrency tests.
 
 ## Verification required for design approval
 
