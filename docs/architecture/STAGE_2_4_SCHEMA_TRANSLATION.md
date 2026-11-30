@@ -37,11 +37,11 @@ Cardinality notation: 1 — exactly one; 0..1 — optional one; 0..N — zero or
 - **PlatformStaffIdentity** — SupportGrantApproval: Staff identity 1 : 0..N approvals
 - **SupportGrantRequest** — SupportGrantApproval: Request 1 : 0..1 terminal approval decision in the initial workflow
 - **SupportGrantRequest** — SupportGrant: Request 1 : 0..1 materialized grant
-- **SupportGrant** — SupportGrantResource: Grant 1 : 1..N exact resource/capability rows
+- **SupportGrant** — typed support scope: Grant 1 : 1..N exact resource/capability rows, stored in resource-specific scope tables
 - **SupportGrant** — SupportGrantAccessEvent: Grant 1 : 0..N access events
 - **Organization** — tenant-owned resource: Organization 1 : 0..N resources, each resource belongs to exactly one organization
 - **Organization** — AuditEvent: Organization 1 : 0..N tenant audit events; platform events may have no organization
-- **User** — AuthEvent: User 0..1 : 0..N events; pre-auth events may have no resolved User
+- **User** — AuthEvent: User 1 : 0..N events; each AuthEvent may have 0..1 resolved User because pre-authentication attempts can be anonymous
 
 The catalogue is intentionally conceptual. It does not settle every optionality or retention choice.
 
