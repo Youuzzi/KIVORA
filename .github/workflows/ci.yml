@@ -26,6 +26,7 @@ jobs:
       - name: Temporary formatter diagnostics
         run: |
           pnpm exec prettier --write docs/architecture/STAGE_2_PERSISTENCE_MODEL.md
+          cat docs/architecture/STAGE_2_PERSISTENCE_MODEL.md
           git --no-pager diff -- docs/architecture/STAGE_2_PERSISTENCE_MODEL.md
       - name: Check formatting
         run: pnpm format:check
