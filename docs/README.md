@@ -11,6 +11,8 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 5. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
 6. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
 
+7. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
+
 ## Document status vocabulary
 
 | Status      | Meaning                                                |
