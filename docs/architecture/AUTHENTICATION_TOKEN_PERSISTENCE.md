@@ -1,6 +1,6 @@
 # Authentication Token Persistence
 
-**Status:** Token persistence merged in PR #15; issuance services merged in PR #20; atomic consumption merged in PR #21; the bounded production Argon2id adapter is under review in PR #22. Rate limiting and public HTTP routes remain pending.
+**Status:** Token persistence, issuance, atomic consumption, and the bounded production Argon2id adapter are merged in PRs #15 and #20–#22. Database-backed HMAC rate limiting is under review in PR #23. Trusted network resolution, rate-limit cleanup operations, and public HTTP routes remain pending.
 
 ## Scope
 
@@ -46,11 +46,23 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - Password input is bounded to 12–128 UTF-8 bytes before hashing. Public password policy may be strengthened in a later security review without weakening this baseline.
 - No HTTP endpoints or controllers are added; these are internal application services only.
 
+
+## Authentication rate limiting (PR #23)
+
+- Issuance and consumption operations now pass through a PostgreSQL-backed fixed-window limiter. Each request updates the account and network buckets in one transaction, with bucket digests sorted before upsert to keep lock ordering deterministic under concurrency.
+- Account identifiers and canonical network identifiers are HMAC-SHA-256 digested. Raw emails, user IDs, IP addresses, and network identifiers are not persisted in the rate-limit table.
+- Rate-limit keys use a versioned HMAC key ring. During rotation, the active and previous keys are both read and written; retain the previous key for at least 26 hours (maximum one-hour window + one-hour block + 24-hour retention) before removing it.
+- Default policies: verification and reset issuance allow 3 attempts per account/hour and 20 per network/hour; token consumption allows 5 attempts per account/15 minutes and 30 per network/15 minutes.
+- Password-reset requests remain generic for unknown accounts and silently stop issuing when a limit is reached. Malformed/unknown token attempts still consume the network bucket. Consumption returns a retry response when its account or network bucket is blocked.
+- Configure `KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION` and `KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS`; each key must decode to exactly 32 bytes. Generate secrets with `openssl rand -base64 32`.
+- The network identifier must be a canonical address/network value supplied by a trusted proxy-aware adapter. Never trust arbitrary `X-Forwarded-For` input.
+- Expired rows carry an indexed `expires_at`, but a scheduled cleanup worker is not part of this increment. Do not expose public routes until trusted network resolution and bounded cleanup are implemented.
+
 ## Security requirements for the application layer
 
 - Use high-entropy opaque bearer values (at least 256 bits from a CSPRNG); only their digest is stored.
 - Return generic responses for account recovery and verification request flows to limit account enumeration.
-- Rate-limit issuance and consumption by appropriate account, network, and abuse signals. Rate limiting is not yet implemented; do not expose issuance routes before it is added.
+- Rate-limit issuance and consumption by account and network. PR #23 implements the PostgreSQL/HMAC foundation and wires it into internal issuance/consumption services; trusted network resolution and scheduled bucket cleanup remain required before public exposure.
 - Never log raw tokens, digests, password values, or reset URLs.
 - Password changes must use Argon2id with reviewed parameters; PR #21 introduced the hasher port and PR #22 supplies the bounded Argon2id implementation. Password-reset consumption remains internal until rate limiting and abuse controls are implemented.
 - Password reset must revoke all affected browser sessions in the same transaction or a tightly coupled security workflow, using the CREDENTIAL_RESET revocation reason.
