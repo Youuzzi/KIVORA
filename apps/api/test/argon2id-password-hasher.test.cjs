@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { describe, it } = require('node:test');
 const { Argon2idPasswordHasher } = require('../dist/modules/identity/argon2id-password-hasher.js');
 
 describe('Stage 2 Argon2id password hashing', () => {
