@@ -140,7 +140,7 @@ describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 
     const decision = await rotatedService.consume(
       'PASSWORD_RESET_ISSUE',
       account,
-      networkIdentifier,
+      '198.51.100.0/24',
     );
 
     assert.equal(decision.allowed, false);
