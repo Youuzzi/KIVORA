@@ -46,10 +46,7 @@ jobs:
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
       - name: Check formatting
-        run: |
-          pnpm exec prettier apps/api/src/modules/identity/argon2id-password-hasher.ts
-          pnpm exec prettier apps/api/src/modules/identity/identity.module.ts
-          pnpm exec prettier apps/api/test/argon2id-password-hasher.test.cjs
+        run: pnpm format:check
       - name: Lint workspaces
         run: pnpm lint
       - name: Typecheck
