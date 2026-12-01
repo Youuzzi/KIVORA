@@ -98,20 +98,12 @@ export class EmailPayloadEncryptionService {
     const authTag = cipher.getAuthTag();
 
     return {
-      ciphertext: Buffer.concat([
-        Buffer.from([FORMAT_VERSION]),
-        nonce,
-        authTag,
-        encrypted,
-      ]),
+      ciphertext: Buffer.concat([Buffer.from([FORMAT_VERSION]), nonce, authTag, encrypted]),
       encryptionKeyVersion: activeKey.version,
     };
   }
 
-  decrypt(
-    encryptedPayload: EncryptedEmailPayload,
-    context: EmailPayloadContext,
-  ): unknown {
+  decrypt(encryptedPayload: EncryptedEmailPayload, context: EmailPayloadContext): unknown {
     validateContext(context);
 
     const { ciphertext, encryptionKeyVersion } = encryptedPayload;
