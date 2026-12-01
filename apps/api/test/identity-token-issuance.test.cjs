@@ -159,7 +159,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     };
     const failingService = new IdentityTokenIssuanceService(prisma, failingOutbox, rateLimit, webBaseUrl);
 
-    await assert.rejects(failingService.issueEmailVerification(user.id), /forced outbox failure/);
+    await assert.rejects(failingService.issueEmailVerification(user.id, networkIdentifier), /forced outbox failure/);
     assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
   });
 
