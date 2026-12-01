@@ -31,6 +31,10 @@ describe('EmailPayloadEncryptionService', () => {
     assert.ok(Buffer.isBuffer(encrypted.ciphertext));
     assert.equal(encrypted.ciphertext.includes(Buffer.from('secret-token')), false);
     assert.deepEqual(service.decrypt(encrypted, context), payload);
+    assert.deepEqual(
+      service.decrypt({ ...encrypted, ciphertext: Uint8Array.from(encrypted.ciphertext) }, context),
+      payload,
+    );
   });
 
   it('uses a fresh nonce for each encryption', () => {
