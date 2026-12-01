@@ -61,7 +61,7 @@ export class EmailOutboxService {
         id: messageId,
         recipientEmail,
         templateKey: input.templateKey,
-        payloadCiphertext: encrypted.ciphertext,
+        payloadCiphertext: new Uint8Array(encrypted.ciphertext),
         encryptionKeyVersion: encrypted.encryptionKeyVersion,
         maxAttempts: input.maxAttempts ?? 8,
       },
