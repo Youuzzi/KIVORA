@@ -1,6 +1,6 @@
 # Authentication Token Persistence
 
-**Status:** Implemented and merged in PR #15; PostgreSQL 16 migration and integration CI passed.
+**Status:** Token persistence merged in PR #15; issuance services merged in PR #20. Token consumption, password hashing, rate limiting, and public HTTP routes remain pending.
 
 ## Scope
 
@@ -9,7 +9,7 @@ This increment adds persistence primitives for two independent, single-use workf
 - Email verification, bound to the user's normalized email address at issuance.
 - Password reset, also bound to the normalized email address at issuance.
 
-It does not implement registration, token issuance, email delivery, token validation endpoints, password hashing, login, or session issuance. No HTTP route is exposed by this change.
+PR #20 adds internal email-verification and password-reset issuance services. They generate 256-bit opaque bearer tokens, persist only SHA-256 digests, bind token rows to the current normalized email, and enqueue encrypted email payloads in the same Prisma transaction. No HTTP route is exposed by this change.
 
 ## Stored data and invariants
 
@@ -26,11 +26,20 @@ Each workflow stores a random UUID identifier, owning user, normalized email sna
 
 The database does not attempt to enforce wall-clock expiry during a row write; application validation must compare expiry against a trusted server clock in the same transaction that consumes the token. A future service must lock the token row, verify it is unconsumed and unexpired, verify the current user email still equals the snapshot, apply the requested identity mutation, and mark the token consumed atomically.
 
+## Issuance service behavior
+
+- Email verification issuance is limited to active, not-yet-verified users and uses a 24-hour expiry.
+- Password-reset issuance is limited to active users with a local password credential and uses a 1-hour expiry.
+- Unknown, inactive, passwordless, or malformed password-reset requests return without disclosing account existence; a future controller must always return the same generic public response.
+- Raw tokens are 32 random bytes encoded as base64url, and only SHA-256 digests are persisted.
+- The verification/reset URL and expiry are encrypted into the transactional email outbox within the same transaction as token persistence. If outbox enqueue fails, the token insert rolls back.
+- The internal identity module validates the configured public application URL as HTTPS (HTTP is allowed only for loopback development). The module is not imported into the root application until the encryption key ring and public URL are configured.
+
 ## Security requirements for the application layer
 
 - Use high-entropy opaque bearer values (at least 256 bits from a CSPRNG); only their digest is stored.
 - Return generic responses for account recovery and verification request flows to limit account enumeration.
-- Rate-limit issuance and consumption by appropriate account, network, and abuse signals.
+- Rate-limit issuance and consumption by appropriate account, network, and abuse signals. Rate limiting is not yet implemented; do not expose issuance routes before it is added.
 - Never log raw tokens, digests, password values, or reset URLs.
 - Password changes must use Argon2id with reviewed parameters; this schema does not select or implement the password-hashing library.
 - Password reset must revoke all affected browser sessions in the same transaction or a tightly coupled security workflow, using the CREDENTIAL_RESET revocation reason.
