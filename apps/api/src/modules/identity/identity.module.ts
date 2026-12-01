@@ -4,7 +4,8 @@ import { PrismaService } from '../../database/prisma.service';
 import { EmailOutboxModule } from '../email/email-outbox.module';
 import { EmailOutboxService } from '../email/email-outbox.service';
 import { IdentityTokenIssuanceService } from './identity-token-issuance.service';
-import { IdentityTokenConsumptionService, PasswordHasher } from './identity-token-consumption.service';
+import { IdentityTokenConsumptionService } from './identity-token-consumption.service';
+import { PasswordHasher } from './password-hasher';
 import { Argon2idPasswordHasher } from './argon2id-password-hasher';
 
 @Module({
