@@ -1,6 +1,6 @@
 # Authentication Token Persistence
 
-**Status:** Token persistence, issuance, atomic consumption, and the bounded production Argon2id adapter are merged in PRs #15 and #20–#22. Database-backed HMAC rate limiting is under review in PR #23. Trusted network resolution, rate-limit cleanup operations, and public HTTP routes remain pending.
+**Status:** Token persistence, issuance, atomic consumption, Argon2id hashing, and HMAC rate limiting are merged in PRs #15 and #20–#23. Trusted proxy resolution and bounded rate-limit cleanup are under review in PR #24. Public authentication HTTP routes remain pending.
 
 ## Scope
 
@@ -54,20 +54,21 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - Default policies: verification and reset issuance allow 3 attempts per account/hour and 20 per network/hour; token consumption allows 5 attempts per account/15 minutes and 30 per network/15 minutes.
 - Password-reset requests remain generic for unknown accounts and silently stop issuing when a limit is reached. Malformed/unknown token attempts still consume the network bucket. Consumption returns a retry response when its account or network bucket is blocked.
 - Configure `KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION` and `KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS`; each key must decode to exactly 32 bytes. Generate secrets with `openssl rand -base64 32`.
-- The network identifier must be a canonical address/network value supplied by a trusted proxy-aware adapter. Never trust arbitrary `X-Forwarded-For` input.
-- Expired rows carry an indexed `expires_at`, but a scheduled cleanup worker is not part of this increment. Do not expose public routes until trusted network resolution and bounded cleanup are implemented.
+- Express proxy trust is configured only from explicit `KIVORA_TRUSTED_PROXY_CIDRS` entries. An empty setting trusts no proxies. The API does not enable blanket proxy trust and never consumes arbitrary `X-Forwarded-For` values directly.
+- `TrustedClientNetworkResolver` converts the trusted client address to an IPv4 `/24` or IPv6 `/64` network identifier before it reaches the HMAC limiter. IPv4-mapped IPv6 addresses are normalized to IPv4.
+- Expired buckets are deleted in bounded batches of at most 1,000 rows using `FOR UPDATE SKIP LOCKED`. The limiter also performs opportunistic cleanup every 100 consumed operations; a low-volume deployment may call `cleanupExpiredBuckets` from its own scheduler.
 
 ## Security requirements for the application layer
 
 - Use high-entropy opaque bearer values (at least 256 bits from a CSPRNG); only their digest is stored.
 - Return generic responses for account recovery and verification request flows to limit account enumeration.
-- Rate-limit issuance and consumption by account and network. PR #23 implements the PostgreSQL/HMAC foundation and wires it into internal issuance/consumption services; trusted network resolution and scheduled bucket cleanup remain required before public exposure.
+- Rate-limit issuance and consumption by account and trusted client network. PR #23 implements the PostgreSQL/HMAC foundation; PR #24 supplies proxy-aware network resolution and bounded expiry cleanup. Public controllers, authentication guards, and abuse monitoring remain prerequisites before exposure.
 - Never log raw tokens, digests, password values, or reset URLs.
 - Password changes must use Argon2id with reviewed parameters; PR #21 introduced the hasher port and PR #22 supplies the bounded Argon2id implementation. Password-reset consumption remains internal until rate limiting and abuse controls are implemented.
 - Password reset must revoke all affected browser sessions in the same transaction or a tightly coupled security workflow, using the CREDENTIAL_RESET revocation reason.
 - Email verification must set users.email_verified_at only after successful atomic token consumption.
 - Email delivery must be asynchronous and retry-safe; do not couple a database transaction to a remote SMTP call.
-- Do not expose routes until authentication, rate limiting, abuse controls, and fail-closed authorization are implemented.
+- Do not expose routes until authentication, rate limiting, trusted proxy configuration, abuse controls, and fail-closed authorization are implemented.
 
 ## Verification
 
