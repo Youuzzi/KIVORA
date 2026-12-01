@@ -7,6 +7,14 @@ import { EmailOutboxService } from '../email/email-outbox.service';
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
 
+interface IdentityTokenUserRecord {
+  id: string;
+  normalized_email: string;
+  password_hash: string | null;
+  email_verified_at: Date | null;
+  status: string;
+}
+
 @Injectable()
 export class IdentityTokenIssuanceService {
   private readonly publicWebBaseUrl: URL;
@@ -46,16 +54,12 @@ export class IdentityTokenIssuanceService {
     }
 
     await this.prisma.$transaction(async (transaction) => {
-      const user = await transaction.user.findUnique({
-        where: { id: userId },
-        select: {
-          id: true,
-          normalizedEmail: true,
-          emailVerifiedAt: true,
-          status: true,
-        },
-      });
-      if (!user || user.status !== 'ACTIVE' || user.emailVerifiedAt) {
+      const users = await transaction.$queryRawUnsafe<IdentityTokenUserRecord[]>(
+        'SELECT "id", "normalized_email", "password_hash", "email_verified_at", "status" FROM "users" WHERE "id" = $1::uuid FOR UPDATE',
+        userId,
+      );
+      const user = users[0];
+      if (!user || user.status !== 'ACTIVE' || user.email_verified_at) {
         return;
       }
 
@@ -67,7 +71,7 @@ export class IdentityTokenIssuanceService {
       await transaction.emailVerificationToken.create({
         data: {
           userId: user.id,
-          normalizedEmail: user.normalizedEmail,
+          normalizedEmail: user.normalized_email,
           tokenDigest,
           expiresAt,
           createdAt: now,
@@ -95,16 +99,12 @@ export class IdentityTokenIssuanceService {
     }
 
     await this.prisma.$transaction(async (transaction) => {
-      const user = await transaction.user.findUnique({
-        where: { normalizedEmail },
-        select: {
-          id: true,
-          normalizedEmail: true,
-          passwordHash: true,
-          status: true,
-        },
-      });
-      if (!user || user.status !== 'ACTIVE' || !user.passwordHash) {
+      const users = await transaction.$queryRawUnsafe<IdentityTokenUserRecord[]>(
+        'SELECT "id", "normalized_email", "password_hash", "email_verified_at", "status" FROM "users" WHERE "normalized_email" = $1 FOR UPDATE',
+        normalizedEmail,
+      );
+      const user = users[0];
+      if (!user || user.status !== 'ACTIVE' || !user.password_hash) {
         return;
       }
 
