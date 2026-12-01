@@ -25,36 +25,42 @@ describe(
       };
     }
 
-    it('persists encrypted payload bytes without a plaintext payload column', async () => {
-      const message = await prisma.emailOutboxMessage.create({
-        data: messageData(),
-      });
-      assert.ok(Buffer.isBuffer(message.payloadCiphertext));
-      assert.equal(message.status, 'PENDING');
-      assert.equal(message.attemptCount, 0);
-      await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
-    });
+    it(
+      'persists encrypted payload bytes without a plaintext payload column',
+      async () => {
+        const message = await prisma.emailOutboxMessage.create({
+          data: messageData(),
+        });
+        assert.ok(Buffer.isBuffer(message.payloadCiphertext));
+        assert.equal(message.status, 'PENDING');
+        assert.equal(message.attemptCount, 0);
+        await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
+      },
+    );
 
-    it('rejects non-canonical recipients, invalid template keys, and undersized ciphertext', async () => {
-      await assert.rejects(
-        prisma.emailOutboxMessage.create({
-          data: messageData({ recipientEmail: 'Mixed@example.test' }),
-        }),
-        /email_outbox_recipient_canonical_check/i,
-      );
-      await assert.rejects(
-        prisma.emailOutboxMessage.create({
-          data: messageData({ templateKey: '../token' }),
-        }),
-        /email_outbox_template_key_check/i,
-      );
-      await assert.rejects(
-        prisma.emailOutboxMessage.create({
-          data: messageData({ payloadCiphertext: Buffer.alloc(12) }),
-        }),
-        /email_outbox_ciphertext_check/i,
-      );
-    });
+    it(
+      'rejects non-canonical recipients, invalid template keys, and undersized ciphertext',
+      async () => {
+        await assert.rejects(
+          prisma.emailOutboxMessage.create({
+            data: messageData({ recipientEmail: 'Mixed@example.test' }),
+          }),
+          /email_outbox_recipient_canonical_check/i,
+        );
+        await assert.rejects(
+          prisma.emailOutboxMessage.create({
+            data: messageData({ templateKey: '../token' }),
+          }),
+          /email_outbox_template_key_check/i,
+        );
+        await assert.rejects(
+          prisma.emailOutboxMessage.create({
+            data: messageData({ payloadCiphertext: Buffer.alloc(12) }),
+          }),
+          /email_outbox_ciphertext_check/i,
+        );
+      },
+    );
 
     it('requires a lease token and timestamp while processing', async () => {
       await assert.rejects(
