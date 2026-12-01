@@ -26,7 +26,8 @@ describe('Stage 2 transactional email outbox persistence', { skip: !databaseUrl 
     const message = await prisma.emailOutboxMessage.create({
       data: messageData(),
     });
-    assert.ok(Buffer.isBuffer(message.payloadCiphertext));
+    assert.ok(message.payloadCiphertext instanceof Uint8Array);
+    assert.deepEqual(Buffer.from(message.payloadCiphertext), Buffer.alloc(48, 7));
     assert.equal(message.status, 'PENDING');
     assert.equal(message.attemptCount, 0);
     await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
@@ -110,7 +111,7 @@ describe('Stage 2 transactional email outbox persistence', { skip: !databaseUrl 
         where: { id: message.id },
         data: { lastErrorCode: 'late_failure' },
       }),
-      /email_outbox_terminal_state/i,
+      /Terminal email outbox state cannot be changed/i,
     );
     await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
   });
@@ -124,14 +125,14 @@ describe('Stage 2 transactional email outbox persistence', { skip: !databaseUrl 
         where: { id: message.id },
         data: { payloadCiphertext: Buffer.alloc(48, 8) },
       }),
-      /email_outbox_immutable_claims/i,
+      /Email outbox message content and identity are immutable/i,
     );
     await assert.rejects(
       prisma.emailOutboxMessage.update({
         where: { id: message.id },
         data: { attemptCount: 2 },
       }),
-      /email_outbox_attempt_monotonic/i,
+      /Email outbox attempt count must increase monotonically/i,
     );
     await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
   });
@@ -167,7 +168,7 @@ describe('Stage 2 transactional email outbox persistence', { skip: !databaseUrl 
           lastErrorCode: null,
         },
       }),
-      /email_outbox_terminal_state/i,
+      /Terminal email outbox state cannot be changed/i,
     );
     await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
   });
