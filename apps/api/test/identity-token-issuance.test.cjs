@@ -107,7 +107,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     );
   });
 
-  it('returns generically for unknown password-reset accounts without creating records', async () => {
+  it('returns generically for unknown reset accounts without creating records', async () => {
     await assert.doesNotReject(service.requestPasswordReset('unknown-account@example.test'));
     assert.equal(
       await prisma.passwordResetToken.count({
@@ -117,7 +117,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     );
   });
 
-  it('issues password reset tokens only for active accounts with a password credential', async () => {
+  it('issues reset tokens only for active accounts with a password credential', async () => {
     const user = await createUser();
     const passwordless = await createUser({ passwordHash: null });
 
@@ -162,8 +162,9 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
       () => new IdentityTokenIssuanceService(prisma, outbox, 'http://public.example.test'),
       /must be HTTPS/,
     );
+    const credentialUrl = 'https://credential-user@example.test';
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, 'https://credential-user@example.test'),
+      () => new IdentityTokenIssuanceService(prisma, outbox, credentialUrl),
       /must be HTTPS/,
     );
   });
