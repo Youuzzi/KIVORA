@@ -35,9 +35,7 @@ describe(
       await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
     });
 
-    it(
-      'rejects non-canonical recipients, invalid template keys, and undersized ciphertext',
-      async () => {
+    it('rejects invalid recipient, template, and ciphertext inputs', async () => {
         await assert.rejects(
           prisma.emailOutboxMessage.create({
             data: messageData({ recipientEmail: 'Mixed@example.test' }),
@@ -56,8 +54,7 @@ describe(
           }),
           /email_outbox_ciphertext_check/i,
         );
-      },
-    );
+    });
 
     it('requires a lease token and timestamp while processing', async () => {
       await assert.rejects(
