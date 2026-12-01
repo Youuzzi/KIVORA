@@ -26,15 +26,14 @@ describe(
     }
 
     it('persists encrypted payload bytes without a plaintext payload column', async () => {
-        const message = await prisma.emailOutboxMessage.create({
-          data: messageData(),
-        });
-        assert.ok(Buffer.isBuffer(message.payloadCiphertext));
-        assert.equal(message.status, 'PENDING');
-        assert.equal(message.attemptCount, 0);
-        await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
-      },
-    );
+      const message = await prisma.emailOutboxMessage.create({
+        data: messageData(),
+      });
+      assert.ok(Buffer.isBuffer(message.payloadCiphertext));
+      assert.equal(message.status, 'PENDING');
+      assert.equal(message.attemptCount, 0);
+      await prisma.emailOutboxMessage.delete({ where: { id: message.id } });
+    });
 
     it(
       'rejects non-canonical recipients, invalid template keys, and undersized ciphertext',
