@@ -186,10 +186,7 @@ export class AuthRateLimitService {
           );
           const blockedUntil = rows[0]?.blocked_until;
           if (blockedUntil && blockedUntil.getTime() > now.getTime()) {
-            retryAfterMs = Math.max(
-              retryAfterMs,
-              blockedUntil.getTime() - now.getTime(),
-            );
+            retryAfterMs = Math.max(retryAfterMs, blockedUntil.getTime() - now.getTime());
           }
         }
       },
