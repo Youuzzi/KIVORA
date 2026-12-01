@@ -33,7 +33,7 @@ describe('Authentication rate limit key configuration', () => {
           KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION: 'v1',
           KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS: JSON.stringify({ v1: 'too-short' }),
         }),
-      /exactly 32 bytes/,
+      /canonical base64/,
     );
     assert.throws(
       () =>
