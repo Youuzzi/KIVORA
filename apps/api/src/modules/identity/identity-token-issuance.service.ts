@@ -79,7 +79,7 @@ export class IdentityTokenIssuanceService {
       });
 
       await this.emailOutbox.enqueueInTransaction(transaction, {
-        recipientEmail: user.normalizedEmail,
+        recipientEmail: user.normalized_email,
         templateKey: 'identity.email-verification',
         payload: {
           verificationUrl: this.actionUrl('/verify-email', rawToken),
@@ -116,7 +116,7 @@ export class IdentityTokenIssuanceService {
       await transaction.passwordResetToken.create({
         data: {
           userId: user.id,
-          normalizedEmail: user.normalizedEmail,
+          normalizedEmail: user.normalized_email,
           tokenDigest,
           expiresAt,
           createdAt: now,
@@ -124,7 +124,7 @@ export class IdentityTokenIssuanceService {
       });
 
       await this.emailOutbox.enqueueInTransaction(transaction, {
-        recipientEmail: user.normalizedEmail,
+        recipientEmail: user.normalized_email,
         templateKey: 'identity.password-reset',
         payload: {
           resetUrl: this.actionUrl('/reset-password', rawToken),
