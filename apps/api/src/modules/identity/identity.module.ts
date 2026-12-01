@@ -4,10 +4,15 @@ import { PrismaService } from '../../database/prisma.service';
 import { EmailOutboxModule } from '../email/email-outbox.module';
 import { EmailOutboxService } from '../email/email-outbox.service';
 import { IdentityTokenIssuanceService } from './identity-token-issuance.service';
+import { IdentityTokenConsumptionService, PasswordHasher } from './identity-token-consumption.service';
+import { Argon2idPasswordHasher } from './argon2id-password-hasher';
 
 @Module({
   imports: [DatabaseModule, EmailOutboxModule],
   providers: [
+    Argon2idPasswordHasher,
+    { provide: PasswordHasher, useExisting: Argon2idPasswordHasher },
+    IdentityTokenConsumptionService,
     {
       provide: IdentityTokenIssuanceService,
       useFactory: (prisma: PrismaService, emailOutbox: EmailOutboxService) =>
@@ -19,6 +24,10 @@ import { IdentityTokenIssuanceService } from './identity-token-issuance.service'
       inject: [PrismaService, EmailOutboxService],
     },
   ],
-  exports: [IdentityTokenIssuanceService],
+  exports: [
+    IdentityTokenIssuanceService,
+    IdentityTokenConsumptionService,
+    Argon2idPasswordHasher,
+  ],
 })
 export class IdentityModule {}
