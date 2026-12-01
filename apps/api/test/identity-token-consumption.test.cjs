@@ -11,7 +11,8 @@ const databaseUrl = process.env.DATABASE_URL;
 describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
   const passwordHasher = {
-    hash: async (password) => `$argon2id$test$sha256:${createHash('sha256').update(password).digest('hex')}`,
+    hash: async (password) =>
+      `$argon2id$test$sha256:${createHash('sha256').update(password).digest('hex')}`,
   };
   const service = new IdentityTokenConsumptionService(prisma, passwordHasher);
 
@@ -145,7 +146,9 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     assert.match(updatedUser.passwordHash, /^\$argon2id\$/);
     assert.equal(result.revokedSessionCount, 2);
     assert.deepEqual(
-      sessions.map(({ id, revocationReason }) => ({ id, revocationReason })).sort((a, b) => a.id.localeCompare(b.id)),
+      sessions
+        .map(({ id, revocationReason }) => ({ id, revocationReason }))
+        .sort((a, b) => a.id.localeCompare(b.id)),
       [
         { id: sessionA.id, revocationReason: 'CREDENTIAL_RESET' },
         { id: sessionB.id, revocationReason: 'CREDENTIAL_RESET' },
@@ -178,7 +181,7 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
   it('rejects expired reset tokens and passwords outside the byte policy', async () => {
     const user = await createUser();
     const expired = await createToken(prisma.passwordResetToken, user, {
-      expiresAt: new Date(Date.now() - 1000),
+      expiresAt: new Date(Date.now() + 100),
     });
 
     await new Promise((resolve) => setTimeout(resolve, 150));
@@ -224,9 +227,11 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
       /must return a valid Argon2id encoded hash/,
     );
     assert.equal(
-      (await prisma.passwordResetToken.findFirstOrThrow({
-        where: { userId: user.id },
-      })).consumedAt,
+      (
+        await prisma.passwordResetToken.findFirstOrThrow({
+          where: { userId: user.id },
+        })
+      ).consumedAt,
       null,
     );
     await cleanup(user);
