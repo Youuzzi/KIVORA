@@ -5,10 +5,7 @@ const { PrismaClient } = require('@prisma/client');
 
 const databaseUrl = process.env.DATABASE_URL;
 
-describe(
-  'Stage 2 transactional email outbox persistence',
-  { skip: !databaseUrl },
-  () => {
+describe('Stage 2 transactional email outbox persistence', { skip: !databaseUrl }, () => {
     const prisma = new PrismaClient();
 
     before(async () => prisma.$connect());
