@@ -1,6 +1,6 @@
 # Authentication Token Persistence
 
-**Status:** Token persistence merged in PR #15; issuance services merged in PR #20. Token consumption, password hashing, rate limiting, and public HTTP routes remain pending.
+**Status:** Token persistence merged in PR #15; issuance services merged in PR #20; internal atomic consumption services are under review in PR #21. The production Argon2id adapter, rate limiting, and public HTTP routes remain pending.
 
 ## Scope
 
@@ -35,13 +35,23 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - The verification/reset URL and expiry are encrypted into the transactional email outbox within the same transaction as token persistence. If outbox enqueue fails, the token insert rolls back.
 - The internal identity module validates the configured public application URL as HTTPS (HTTP is allowed only for loopback development). The module is not imported into the root application until the encryption key ring and public URL are configured.
 
+## Atomic consumption service behavior (PR #21)
+
+- Both workflows accept only canonical 32-byte base64url bearer tokens and derive the stored SHA-256 digest server-side.
+- The service first resolves the token owner, then locks the User row before locking the token row. This consistent lock order serializes concurrent consumption attempts for one identity and avoids token-first/user-second deadlocks across multiple outstanding reset tokens.
+- Email verification rechecks account status, expiry, single-use state, and the immutable normalized-email snapshot under lock. It updates `email_verified_at` and consumes all outstanding verification tokens in one transaction.
+- Password reset rechecks account status, expiry, single-use state, and the email snapshot under lock. It updates the password hash, revokes every active BrowserSession with `CREDENTIAL_RESET`, and consumes all outstanding reset tokens in one transaction.
+- Password hashing is an explicit `PasswordHasher` port. The service rejects outputs that are not Argon2id-encoded, but the production Argon2id implementation and parameter review are not included in this increment. Do not register or expose password-reset consumption until that adapter is implemented.
+- Password input is bounded to 12–128 UTF-8 bytes before hashing. Public password policy may be strengthened in a later security review without weakening this baseline.
+- No HTTP endpoints or controllers are added; these are internal application services only.
+
 ## Security requirements for the application layer
 
 - Use high-entropy opaque bearer values (at least 256 bits from a CSPRNG); only their digest is stored.
 - Return generic responses for account recovery and verification request flows to limit account enumeration.
 - Rate-limit issuance and consumption by appropriate account, network, and abuse signals. Rate limiting is not yet implemented; do not expose issuance routes before it is added.
 - Never log raw tokens, digests, password values, or reset URLs.
-- Password changes must use Argon2id with reviewed parameters; this schema does not select or implement the password-hashing library.
+- Password changes must use Argon2id with reviewed parameters; PR #21 introduces the hasher port and fail-closed encoded-hash check, but does not yet provide the production implementation.
 - Password reset must revoke all affected browser sessions in the same transaction or a tightly coupled security workflow, using the CREDENTIAL_RESET revocation reason.
 - Email verification must set users.email_verified_at only after successful atomic token consumption.
 - Email delivery must be asynchronous and retry-safe; do not couple a database transaction to a remote SMTP call.
