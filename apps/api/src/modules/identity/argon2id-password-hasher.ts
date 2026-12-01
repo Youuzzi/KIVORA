@@ -119,9 +119,7 @@ export class Argon2idPasswordHasher extends PasswordHasher {
     }
 
     if (this.waiters.length >= MAX_QUEUED_HASHES) {
-      throw new ServiceUnavailableException(
-        'Password hashing capacity is temporarily exhausted.',
-      );
+      throw new ServiceUnavailableException('Password hashing capacity is temporarily exhausted.');
     }
 
     await new Promise<void>((resolve) => {
