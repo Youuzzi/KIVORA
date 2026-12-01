@@ -34,10 +34,7 @@ export class IdentityTokenConsumptionService {
     private readonly rateLimit: AuthRateLimitService,
   ) {}
 
-  async consumeEmailVerification(
-    rawToken: string,
-    networkIdentifier: string,
-  ): Promise<void> {
+  async consumeEmailVerification(rawToken: string, networkIdentifier: string): Promise<void> {
     const tokenDigest = await this.digestTokenWithRateLimit(
       rawToken,
       'EMAIL_VERIFICATION_CONSUME',
@@ -204,11 +201,7 @@ export class IdentityTokenConsumptionService {
     accountIdentifier: string | null,
     networkIdentifier: string,
   ): Promise<void> {
-    const decision = await this.rateLimit.consume(
-      action,
-      accountIdentifier,
-      networkIdentifier,
-    );
+    const decision = await this.rateLimit.consume(action, accountIdentifier, networkIdentifier);
     if (!decision.allowed) {
       throw new HttpException('Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
     }
