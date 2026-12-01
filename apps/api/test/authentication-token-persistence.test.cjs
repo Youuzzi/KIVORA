@@ -55,12 +55,12 @@ describe('Stage 2 authentication token persistence', { skip: !databaseUrl }, () 
     await prisma.emailVerificationToken.create({ data });
     await assert.rejects(
       prisma.emailVerificationToken.create({ data: { ...data, id: randomUUID() } }),
-      /email_verification_tokens_token_digest_key/i,
+      /Unique constraint failed on the fields: \\(token_digest\\)/i,
     );
     await prisma.passwordResetToken.create({ data });
     await assert.rejects(
       prisma.passwordResetToken.create({ data: { ...data, id: randomUUID() } }),
-      /password_reset_tokens_token_digest_key/i,
+      /Unique constraint failed on the fields: \\(token_digest\\)/i,
     );
     await prisma.user.delete({ where: { id: user.id } });
   });
@@ -114,7 +114,7 @@ describe('Stage 2 authentication token persistence', { skip: !databaseUrl }, () 
         where: { id: token.id },
         data: { consumedAt: new Date(consumedAt.getTime() + 1000) },
       }),
-      /password_reset_tokens_consumed_terminal/i,
+      /Consumed authentication token state is terminal/i,
     );
     await assert.rejects(
       prisma.passwordResetToken.update({
