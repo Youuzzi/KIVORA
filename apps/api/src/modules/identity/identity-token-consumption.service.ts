@@ -1,4 +1,4 @@
-import { Injectable, TooManyRequestsException, UnauthorizedException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { PasswordHasher } from './password-hasher';
@@ -210,7 +210,7 @@ export class IdentityTokenConsumptionService {
       networkIdentifier,
     );
     if (!decision.allowed) {
-      throw new TooManyRequestsException('Please try again later.');
+      throw new HttpException('Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
     }
   }
 
