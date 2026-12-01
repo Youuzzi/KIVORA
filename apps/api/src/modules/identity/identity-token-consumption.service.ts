@@ -37,10 +37,7 @@ export class IdentityTokenConsumptionService {
 
   async consumeEmailVerification(rawToken: string): Promise<void> {
     const tokenDigest = this.digestToken(rawToken);
-    const owner = await this.findTokenOwner(
-      'email_verification_tokens',
-      tokenDigest,
-    );
+    const owner = await this.findTokenOwner('email_verification_tokens', tokenDigest);
     if (!owner) {
       throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
     }
