@@ -33,7 +33,9 @@ export class IdentityTokenIssuanceService {
       parsedUrl.search ||
       parsedUrl.hash
     ) {
-      throw new Error('The public application URL must be HTTPS and contain no credentials or query.');
+      throw new Error(
+        'The public application URL must be HTTPS and contain no credentials or query.',
+      );
     }
     this.publicWebBaseUrl = parsedUrl;
   }
