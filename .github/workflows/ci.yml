@@ -45,8 +45,8 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Diagnose Prettier output
-        run: pnpm exec prettier apps/api/test/email-outbox-persistence.test.cjs
+      - name: Check formatting
+        run: pnpm format:check
       - name: Lint workspaces
         run: pnpm lint
       - name: Typecheck
