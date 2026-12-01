@@ -3,12 +3,17 @@ const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 require('reflect-metadata');
 const { PrismaClient } = require('@prisma/client');
-const { OrganizationLifecycleService } = require('../dist/modules/organizations/organization-lifecycle.service');
+const { OrganizationLifecycleService } = require(
+  '../dist/modules/organizations/organization-lifecycle.service',
+);
 
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
 
-describe('Organization lifecycle application service', { skip: !databaseUrl, timeout: 120000 }, () => {
+describe(
+  'Organization lifecycle application service',
+  { skip: !databaseUrl, timeout: 120000 },
+  () => {
   const prisma = new PrismaClient();
   const service = new OrganizationLifecycleService(prisma);
 
@@ -39,7 +44,12 @@ describe('Organization lifecycle application service', { skip: !databaseUrl, tim
     return { owner, organizationId: created.organizationId };
   }
 
-  async function createInvitation(organizationId, inviterUserId, recipientEmail, options = {}) {
+  async function createInvitation(
+    organizationId,
+    inviterUserId,
+    recipientEmail,
+    options = {},
+  ) {
     const token = randomBytes(32).toString('base64url');
     const tokenDigest = createHash('sha256').update(token).digest('hex');
     const invitation = await prisma.organizationInvitation.create({
@@ -122,7 +132,12 @@ describe('Organization lifecycle application service', { skip: !databaseUrl, tim
     assert.ok(storedInvitation.acceptedAt);
     assert.equal(
       await prisma.organizationMembership.count({
-        where: { organizationId, userId: recipient.id, status: 'ACTIVE', role: 'EDITOR' },
+        where: {
+          organizationId,
+          userId: recipient.id,
+          status: 'ACTIVE',
+          role: 'EDITOR',
+        },
       }),
       1,
     );
@@ -186,7 +201,10 @@ describe('Organization lifecycle application service', { skip: !databaseUrl, tim
     const { owner, organizationId } = await createTenant();
     const recipient = await createUser('invite-recipient');
     await assert.rejects(
-      service.acceptInvitation({ userId: recipient.id, token: randomBytes(32).toString('base64url') }),
+      service.acceptInvitation({
+        userId: recipient.id,
+        token: randomBytes(32).toString('base64url'),
+      }),
       /invitation is invalid or no longer available/i,
     );
 
