@@ -54,7 +54,9 @@ export class OrganizationLifecycleService {
     input: CreateOrganizationWithOwnerInput,
   ): Promise<{ organizationId: string; membershipId: string }> {
     if (!this.isUuid(input.ownerUserId)) {
-      throw new ForbiddenException('An active, verified account is required to create an organization.');
+      throw new ForbiddenException(
+        'An active, verified account is required to create an organization.',
+      );
     }
 
     return this.prisma.$transaction(
