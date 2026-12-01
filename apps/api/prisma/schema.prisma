@@ -243,3 +243,35 @@ model PlatformRoleAssignment {
   @@index([assignedByStaffIdentityId, assignedAt], map: "platform_role_assignments_assigner_idx")
   @@map("platform_role_assignments")
 }
+
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  DEAD
+
+  @@map("email_outbox_status")
+}
+
+model EmailOutboxMessage {
+  id                    String           @id @default(uuid()) @db.Uuid
+  recipientEmail        String           @map("recipient_email") @db.VarChar(320)
+  templateKey           String           @map("template_key") @db.VarChar(100)
+  payloadCiphertext     Bytes            @map("payload_ciphertext") @db.ByteA
+  encryptionKeyVersion  String           @map("encryption_key_version") @db.VarChar(64)
+  status                EmailOutboxStatus @default(PENDING)
+  attemptCount          Int              @default(0) @map("attempt_count")
+  maxAttempts           Int              @default(8) @map("max_attempts")
+  availableAt           DateTime         @default(now()) @map("available_at") @db.Timestamptz(3)
+  lockedAt              DateTime?        @map("locked_at") @db.Timestamptz(3)
+  lockToken             String?          @map("lock_token") @db.Uuid
+  sentAt                DateTime?        @map("sent_at") @db.Timestamptz(3)
+  providerMessageId     String?          @map("provider_message_id") @db.VarChar(255)
+  lastErrorCode         String?          @map("last_error_code") @db.VarChar(100)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, availableAt, createdAt], map: "email_outbox_claim_idx")
+  @@index([status, lockedAt], map: "email_outbox_lease_idx")
+  @@map("email_outbox_messages")
+}
