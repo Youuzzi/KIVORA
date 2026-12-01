@@ -75,7 +75,7 @@ const UPSERT_BUCKET_SQL = `
     $3,
     1,
     NULL,
-    $3 + (($4::bigint + $5::bigint + $6::bigint) * INTERVAL '1 millisecond'),
+    $3 + (make_interval(secs => ($4::double precision + $5::double precision + $6::double precision) / 1000.0)),
     $3,
     $3
   )
@@ -83,13 +83,13 @@ const UPSERT_BUCKET_SQL = `
   SET
     "window_started_at" = CASE
       WHEN "auth_rate_limit_buckets"."window_started_at"
-        + ($4::bigint * INTERVAL '1 millisecond') <= $3
+        + make_interval(secs => $4::double precision / 1000.0) <= $3
       THEN $3
       ELSE "auth_rate_limit_buckets"."window_started_at"
     END,
     "hit_count" = CASE
       WHEN "auth_rate_limit_buckets"."window_started_at"
-        + ($4::bigint * INTERVAL '1 millisecond') <= $3
+        + make_interval(secs => $4::double precision / 1000.0) <= $3
       THEN 1
       ELSE LEAST("auth_rate_limit_buckets"."hit_count"::bigint + 1, 2147483647)::integer
     END,
@@ -97,16 +97,16 @@ const UPSERT_BUCKET_SQL = `
       WHEN "auth_rate_limit_buckets"."blocked_until" > $3
       THEN "auth_rate_limit_buckets"."blocked_until"
       WHEN "auth_rate_limit_buckets"."window_started_at"
-        + ($4::bigint * INTERVAL '1 millisecond') <= $3
+        + make_interval(secs => $4::double precision / 1000.0) <= $3
       THEN NULL
       WHEN "auth_rate_limit_buckets"."hit_count" + 1 > $7
-      THEN $3 + ($5::bigint * INTERVAL '1 millisecond')
+      THEN $3 + make_interval(secs => $5::double precision / 1000.0)
       ELSE "auth_rate_limit_buckets"."blocked_until"
     END,
     "expires_at" = CASE
       WHEN "auth_rate_limit_buckets"."window_started_at"
-        + ($4::bigint * INTERVAL '1 millisecond') <= $3
-      THEN $3 + (($4::bigint + $5::bigint + $6::bigint) * INTERVAL '1 millisecond')
+        + make_interval(secs => $4::double precision / 1000.0) <= $3
+      THEN $3 + (make_interval(secs => ($4::double precision + $5::double precision + $6::double precision) / 1000.0))
       ELSE "auth_rate_limit_buckets"."expires_at"
     END,
     "updated_at" = $3
