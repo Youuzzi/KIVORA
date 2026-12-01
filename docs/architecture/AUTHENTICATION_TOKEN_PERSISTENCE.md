@@ -46,7 +46,6 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - Password input is bounded to 12–128 UTF-8 bytes before hashing. Public password policy may be strengthened in a later security review without weakening this baseline.
 - No HTTP endpoints or controllers are added; these are internal application services only.
 
-
 ## Authentication rate limiting (PR #23)
 
 - Issuance and consumption operations now pass through a PostgreSQL-backed fixed-window limiter. Each request updates the account and network buckets in one transaction, with bucket digests sorted before upsert to keep lock ordering deterministic under concurrency.
