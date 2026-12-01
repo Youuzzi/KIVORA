@@ -52,6 +52,7 @@ export class IdentityTokenIssuanceService {
 
   async issueEmailVerification(userId: string, networkIdentifier: string): Promise<void> {
     if (!isUUID(userId)) {
+      await this.rateLimit.consume('EMAIL_VERIFICATION_ISSUE', null, networkIdentifier);
       return;
     }
 
@@ -102,6 +103,7 @@ export class IdentityTokenIssuanceService {
 
   async requestPasswordReset(email: string, networkIdentifier: string): Promise<void> {
     if (typeof email !== 'string') {
+      await this.rateLimit.consume('PASSWORD_RESET_ISSUE', null, networkIdentifier);
       return;
     }
     const normalizedEmail = email.trim().toLowerCase();
