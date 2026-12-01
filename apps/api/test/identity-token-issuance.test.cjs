@@ -163,7 +163,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
       /must be HTTPS/,
     );
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, '***example.test'),
+      () => new IdentityTokenIssuanceService(prisma, outbox, 'https://credential-user@example.test'),
       /must be HTTPS/,
     );
   });
