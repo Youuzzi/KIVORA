@@ -7,6 +7,7 @@ describe('loadRuntimeEnvironment', () => {
     assert.deepEqual(loadRuntimeEnvironment({}), {
       apiPort: 4000,
       corsOrigins: ['http://localhost:3000'],
+      trustedProxyCidrs: [],
     });
   });
 
@@ -19,8 +20,32 @@ describe('loadRuntimeEnvironment', () => {
       {
         apiPort: 8080,
         corsOrigins: ['https://admin.example.com', 'https://preview.example.com'],
+        trustedProxyCidrs: [],
       },
     );
+  });
+
+  it('parses explicit trusted proxy CIDRs and canonicalizes their networks', () => {
+    assert.deepEqual(
+      loadRuntimeEnvironment({
+        KIVORA_TRUSTED_PROXY_CIDRS: '10.0.0.1/24, 2001:db8:abcd::1/64',
+      }).trustedProxyCidrs,
+      ['10.0.0.0/24', '2001:db8:abcd::/64'],
+    );
+  });
+
+  it('rejects universal, malformed, and empty trusted proxy entries', () => {
+    for (const KIVORA_TRUSTED_PROXY_CIDRS of [
+      '0.0.0.0/0',
+      '::/0',
+      '10.0.0.1',
+      '10.0.0.0/24,',
+    ]) {
+      assert.throws(
+        () => loadRuntimeEnvironment({ KIVORA_TRUSTED_PROXY_CIDRS }),
+        /KIVORA_TRUSTED_PROXY_CIDRS|explicit CIDR|universal or invalid/,
+      );
+    }
   });
 
   it('rejects non-integer and out-of-range ports', () => {
