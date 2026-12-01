@@ -7,7 +7,7 @@
 - Use Node.js' cryptographic implementation of AES-256-GCM with a fresh, cryptographically random 96-bit nonce for every encryption and a 128-bit authentication tag.
 - The binary envelope is format-version byte, nonce, authentication tag, then ciphertext. The format version is independent of the key version stored in the outbox row.
 - Authenticated additional data binds the envelope to the outbox message ID, canonical recipient, template key, envelope format, and encryption key version. Copying ciphertext to another message or changing its routing metadata therefore fails authentication.
-- Only JSON-serializable payloads up to 256 KiB are accepted. Plaintext is not returned in errors and must never be logged.
+- Only JSON-serializable payloads up to 256 KiB are accepted. Decryption accepts Uint8Array values, including Prisma PostgreSQL Bytes results. Plaintext is not returned in errors and must never be logged.
 - Decryption fails closed for malformed envelopes, unknown key versions, modified ciphertext, invalid tags, or mismatched associated data. Do not add plaintext fallback or attempt unauthenticated decryption.
 
 ## Key provider and rotation
