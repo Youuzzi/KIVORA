@@ -1,6 +1,6 @@
 # Transactional Email Outbox
 
-**Status:** Persistence foundation and an application-side AES-256-GCM encryption core are implemented. The core is not yet wired to outbox persistence or a delivery worker; production KMS integration remains pending.
+**Status:** Persistence foundation, AES-256-GCM encryption core, and transactional outbox application service are implemented. The service is not yet invoked by identity/invitation workflows and no delivery worker/provider is active; production KMS integration remains pending.
 
 ## Purpose
 
