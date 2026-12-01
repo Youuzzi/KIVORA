@@ -1,7 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { argon2id, argon2Verify } from 'hash-wasm';
-import { PasswordHasher } from './identity-token-consumption.service';
+import { PasswordHasher } from './password-hasher';
 
 const ARGON2_MEMORY_KIB = 19_456;
 const ARGON2_ITERATIONS = 2;
