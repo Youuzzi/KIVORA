@@ -84,11 +84,17 @@ export class Argon2idPasswordHasher extends PasswordHasher {
       return false;
     }
 
-    const memorySize = Number(match[1]);
-    const iterations = Number(match[2]);
-    const parallelism = Number(match[3]);
-    const salt = Buffer.from(match[4], 'base64');
-    const digest = Buffer.from(match[5], 'base64');
+    const [memoryText, iterationText, parallelismText, saltEncoded, digestEncoded] =
+      match.slice(1);
+    if (!memoryText || !iterationText || !parallelismText || !saltEncoded || !digestEncoded) {
+      return false;
+    }
+
+    const memorySize = Number(memoryText);
+    const iterations = Number(iterationText);
+    const parallelism = Number(parallelismText);
+    const salt = Buffer.from(saltEncoded, 'base64');
+    const digest = Buffer.from(digestEncoded, 'base64');
 
     return (
       memorySize >= ARGON2_MEMORY_KIB &&
@@ -97,9 +103,9 @@ export class Argon2idPasswordHasher extends PasswordHasher {
       iterations <= MAX_VERIFY_ITERATIONS &&
       parallelism === ARGON2_PARALLELISM &&
       salt.length === ARGON2_SALT_LENGTH &&
-      salt.toString('base64').replace(/=+$/, '') === match[4] &&
+      salt.toString('base64').replace(/=+$/, '') === saltEncoded &&
       digest.length === ARGON2_HASH_LENGTH &&
-      digest.toString('base64').replace(/=+$/, '') === match[5]
+      digest.toString('base64').replace(/=+$/, '') === digestEncoded
     );
   }
 
