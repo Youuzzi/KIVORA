@@ -42,7 +42,9 @@ describe('Stage 2 transactional email outbox application service', { skip: !data
     ...overrides,
   });
 
-  it('encrypts and persists a canonical, versioned outbox message in the caller transaction', async () => {
+  it(
+    'encrypts and persists a canonical, versioned outbox message in the caller transaction',
+    async () => {
     const result = await prisma.$transaction((transaction) =>
       service.enqueueInTransaction(transaction, validInput()),
     );
@@ -76,7 +78,8 @@ describe('Stage 2 transactional email outbox application service', { skip: !data
       ),
       validInput().payload,
     );
-  });
+    },
+  );
 
   it('rolls back the outbox insert when the caller transaction rolls back', async () => {
     let messageId;
