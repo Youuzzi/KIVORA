@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
+const { Argon2idPasswordHasher } = require('../dist/modules/identity/argon2id-password-hasher.js');
 const {
   IdentityTokenConsumptionService,
 } = require('../dist/modules/identity/identity-token-consumption.service.js');
@@ -10,10 +11,7 @@ const databaseUrl = process.env.DATABASE_URL;
 
 describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
-  const passwordHasher = {
-    hash: async (password) =>
-      `$argon2id$test$sha256:${createHash('sha256').update(password).digest('hex')}`,
-  };
+  const passwordHasher = new Argon2idPasswordHasher();
   const service = new IdentityTokenConsumptionService(prisma, passwordHasher);
 
   before(async () => prisma.$connect());

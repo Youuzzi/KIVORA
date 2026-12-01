@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
+import { PasswordHasher } from './password-hasher';
 
 interface TokenOwnerRecord {
   user_id: string;
@@ -18,10 +19,6 @@ interface SingleUseTokenRecord {
   normalized_email: string;
   expires_at: Date;
   consumed_at: Date | null;
-}
-
-export abstract class PasswordHasher {
-  abstract hash(password: string): Promise<string>;
 }
 
 const INVALID_TOKEN_MESSAGE = 'Token is invalid or no longer available.';

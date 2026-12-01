@@ -1,6 +1,6 @@
 # Authentication Token Persistence
 
-**Status:** Token persistence merged in PR #15; issuance services merged in PR #20; internal atomic consumption services are under review in PR #21. The production Argon2id adapter, rate limiting, and public HTTP routes remain pending.
+**Status:** Token persistence merged in PR #15; issuance services merged in PR #20; atomic consumption merged in PR #21; the bounded production Argon2id adapter is under review in PR #22. Rate limiting and public HTTP routes remain pending.
 
 ## Scope
 
@@ -41,7 +41,8 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - Both issuance and consumption lock the User row before creating or locking token rows. Consumption first resolves the immutable token owner, then locks the User row before locking the token row. This shared lock order serializes issuance against password reset and email verification, ensuring newly issued outstanding tokens cannot escape the consume-all operation. This consistent lock order serializes concurrent consumption attempts for one identity and avoids token-first/user-second deadlocks across multiple outstanding reset tokens.
 - Email verification rechecks account status, expiry, single-use state, and the immutable normalized-email snapshot under lock. It updates `email_verified_at` and consumes all outstanding verification tokens in one transaction.
 - Password reset rechecks account status, expiry, single-use state, and the email snapshot under lock. It updates the password hash, revokes every active BrowserSession with `CREDENTIAL_RESET`, and consumes all outstanding reset tokens in one transaction.
-- Password hashing is an explicit `PasswordHasher` port. The service rejects outputs that are not Argon2id-encoded, but the production Argon2id implementation and parameter review are not included in this increment. Do not register or expose password-reset consumption until that adapter is implemented.
+- Password hashing is an explicit `PasswordHasher` port. PR #22 supplies a production Argon2id implementation using hash-wasm 4.13.0 WebAssembly, with a 16-byte random salt, 32-byte output, Argon2 version 19, m=19,456 KiB, t=2, and p=1. These parameters meet the OWASP Password Storage Cheat Sheet minimum recommendation. The verifier rejects non-Argon2id hashes and bounds stored parameters to m=19,456–65,536 KiB, t=2–5, and p=1 before running the verifier.
+- Hashing and verification share a bounded execution gate: at most two active operations and sixteen queued operations. Further work is rejected with a service-unavailable error instead of allowing unbounded memory pressure. No public endpoint is wired in this increment.
 - Password input is bounded to 12–128 UTF-8 bytes before hashing. Public password policy may be strengthened in a later security review without weakening this baseline.
 - No HTTP endpoints or controllers are added; these are internal application services only.
 
@@ -51,7 +52,7 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - Return generic responses for account recovery and verification request flows to limit account enumeration.
 - Rate-limit issuance and consumption by appropriate account, network, and abuse signals. Rate limiting is not yet implemented; do not expose issuance routes before it is added.
 - Never log raw tokens, digests, password values, or reset URLs.
-- Password changes must use Argon2id with reviewed parameters; PR #21 introduces the hasher port and fail-closed encoded-hash check, but does not yet provide the production implementation.
+- Password changes must use Argon2id with reviewed parameters; PR #21 introduced the hasher port and PR #22 supplies the bounded Argon2id implementation. Password-reset consumption remains internal until rate limiting and abuse controls are implemented.
 - Password reset must revoke all affected browser sessions in the same transaction or a tightly coupled security workflow, using the CREDENTIAL_RESET revocation reason.
 - Email verification must set users.email_verified_at only after successful atomic token consumption.
 - Email delivery must be asynchronous and retry-safe; do not couple a database transaction to a remote SMTP call.
@@ -59,4 +60,9 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 
 ## Verification
 
-The PostgreSQL integration suite covers digest uniqueness and format, canonical email snapshots, expiry and consumption constraints, immutable claims, terminal consumption, separation of workflows, and cascade cleanup. CI migration deployment and tests are the verification gate; a green schema validation alone is insufficient.
+The PostgreSQL integration suite covers digest uniqueness and format, canonical email snapshots, expiry and consumption constraints, immutable claims, terminal consumption, separation of workflows, and cascade cleanup. Argon2id tests verify encoded version/cost parameters, random salt uniqueness, correct password verification, incorrect-password rejection, malformed-hash rejection, and bounded verification parameters. CI migration deployment and tests are the verification gate; a green schema validation alone is insufficient.
+
+## References
+
+- OWASP Password Storage Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+- hash-wasm API and Argon2id implementation: https://www.npmjs.com/package/hash-wasm
