@@ -42,44 +42,41 @@ describe('Stage 2 transactional email outbox application service', { skip: !data
     ...overrides,
   });
 
-  it(
-    'encrypts and persists a canonical, versioned outbox message in the caller transaction',
-    async () => {
-      const result = await prisma.$transaction((transaction) =>
-        service.enqueueInTransaction(transaction, validInput()),
-      );
-      createdIds.push(result.messageId);
-  
-      const message = await prisma.emailOutboxMessage.findUniqueOrThrow({
-        where: { id: result.messageId },
-      });
-      assert.equal(message.recipientEmail, 'member@example.test');
-      assert.equal(message.templateKey, 'identity.email-verification');
-      assert.equal(message.encryptionKeyVersion, 'test-v1');
-      assert.equal(message.status, 'PENDING');
-      assert.equal(message.attemptCount, 0);
-      assert.ok(message.payloadCiphertext instanceof Uint8Array);
-      assert.equal(
-        Buffer.from(message.payloadCiphertext).includes(Buffer.from('one-time-secret')),
-        false,
-      );
-  
-      assert.deepEqual(
-        encryption.decrypt(
-          {
-            ciphertext: message.payloadCiphertext,
-            encryptionKeyVersion: message.encryptionKeyVersion,
-          },
-          {
-            messageId: message.id,
-            recipientEmail: message.recipientEmail,
-            templateKey: message.templateKey,
-          },
-        ),
-        validInput().payload,
-      );
-    },
-  );
+  it('encrypts and persists a canonical, versioned outbox message in the caller transaction', async () => {
+    const result = await prisma.$transaction((transaction) =>
+      service.enqueueInTransaction(transaction, validInput()),
+    );
+    createdIds.push(result.messageId);
+
+    const message = await prisma.emailOutboxMessage.findUniqueOrThrow({
+      where: { id: result.messageId },
+    });
+    assert.equal(message.recipientEmail, 'member@example.test');
+    assert.equal(message.templateKey, 'identity.email-verification');
+    assert.equal(message.encryptionKeyVersion, 'test-v1');
+    assert.equal(message.status, 'PENDING');
+    assert.equal(message.attemptCount, 0);
+    assert.ok(message.payloadCiphertext instanceof Uint8Array);
+    assert.equal(
+      Buffer.from(message.payloadCiphertext).includes(Buffer.from('one-time-secret')),
+      false,
+    );
+
+    assert.deepEqual(
+      encryption.decrypt(
+        {
+          ciphertext: message.payloadCiphertext,
+          encryptionKeyVersion: message.encryptionKeyVersion,
+        },
+        {
+          messageId: message.id,
+          recipientEmail: message.recipientEmail,
+          templateKey: message.templateKey,
+        },
+      ),
+      validInput().payload,
+    );
+  });
 
   it('rolls back the outbox insert when the caller transaction rolls back', async () => {
     let messageId;
@@ -93,10 +90,7 @@ describe('Stage 2 transactional email outbox application service', { skip: !data
     );
 
     assert.ok(messageId);
-    assert.equal(
-      await prisma.emailOutboxMessage.findUnique({ where: { id: messageId } }),
-      null,
-    );
+    assert.equal(await prisma.emailOutboxMessage.findUnique({ where: { id: messageId } }), null);
   });
 
   it('rejects unknown templates and invalid recipients before persistence', async () => {
@@ -111,10 +105,7 @@ describe('Stage 2 transactional email outbox application service', { skip: !data
     );
     await assert.rejects(
       prisma.$transaction((transaction) =>
-        service.enqueueInTransaction(
-          transaction,
-          validInput({ recipientEmail: 'not-an-email' }),
-        ),
+        service.enqueueInTransaction(transaction, validInput({ recipientEmail: 'not-an-email' })),
       ),
       InvalidEmailOutboxRequestError,
     );
