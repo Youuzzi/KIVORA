@@ -25,10 +25,6 @@ import { Argon2idPasswordHasher } from './argon2id-password-hasher';
       inject: [PrismaService, EmailOutboxService],
     },
   ],
-  exports: [
-    IdentityTokenIssuanceService,
-    IdentityTokenConsumptionService,
-    Argon2idPasswordHasher,
-  ],
+  exports: [IdentityTokenIssuanceService, IdentityTokenConsumptionService, Argon2idPasswordHasher],
 })
 export class IdentityModule {}
