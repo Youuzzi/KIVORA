@@ -45,39 +45,39 @@ describe('Stage 2 transactional email outbox application service', { skip: !data
   it(
     'encrypts and persists a canonical, versioned outbox message in the caller transaction',
     async () => {
-    const result = await prisma.$transaction((transaction) =>
-      service.enqueueInTransaction(transaction, validInput()),
-    );
-    createdIds.push(result.messageId);
-
-    const message = await prisma.emailOutboxMessage.findUniqueOrThrow({
-      where: { id: result.messageId },
-    });
-    assert.equal(message.recipientEmail, 'member@example.test');
-    assert.equal(message.templateKey, 'identity.email-verification');
-    assert.equal(message.encryptionKeyVersion, 'test-v1');
-    assert.equal(message.status, 'PENDING');
-    assert.equal(message.attemptCount, 0);
-    assert.ok(message.payloadCiphertext instanceof Uint8Array);
-    assert.equal(
-      Buffer.from(message.payloadCiphertext).includes(Buffer.from('one-time-secret')),
-      false,
-    );
-
-    assert.deepEqual(
-      encryption.decrypt(
-        {
-          ciphertext: message.payloadCiphertext,
-          encryptionKeyVersion: message.encryptionKeyVersion,
-        },
-        {
-          messageId: message.id,
-          recipientEmail: message.recipientEmail,
-          templateKey: message.templateKey,
-        },
-      ),
-      validInput().payload,
-    );
+      const result = await prisma.$transaction((transaction) =>
+        service.enqueueInTransaction(transaction, validInput()),
+      );
+      createdIds.push(result.messageId);
+  
+      const message = await prisma.emailOutboxMessage.findUniqueOrThrow({
+        where: { id: result.messageId },
+      });
+      assert.equal(message.recipientEmail, 'member@example.test');
+      assert.equal(message.templateKey, 'identity.email-verification');
+      assert.equal(message.encryptionKeyVersion, 'test-v1');
+      assert.equal(message.status, 'PENDING');
+      assert.equal(message.attemptCount, 0);
+      assert.ok(message.payloadCiphertext instanceof Uint8Array);
+      assert.equal(
+        Buffer.from(message.payloadCiphertext).includes(Buffer.from('one-time-secret')),
+        false,
+      );
+  
+      assert.deepEqual(
+        encryption.decrypt(
+          {
+            ciphertext: message.payloadCiphertext,
+            encryptionKeyVersion: message.encryptionKeyVersion,
+          },
+          {
+            messageId: message.id,
+            recipientEmail: message.recipientEmail,
+            templateKey: message.templateKey,
+          },
+        ),
+        validInput().payload,
+      );
     },
   );
 
