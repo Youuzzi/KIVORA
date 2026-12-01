@@ -21,6 +21,7 @@ import {
       useFactory: () => EnvironmentAuthRateLimitKeyProvider.fromEnvironment(),
     },
     AuthRateLimitService,
+    TrustedClientNetworkResolver,
     Argon2idPasswordHasher,
     { provide: PasswordHasher, useExisting: Argon2idPasswordHasher },
     IdentityTokenConsumptionService,
@@ -45,6 +46,7 @@ import {
     IdentityTokenConsumptionService,
     Argon2idPasswordHasher,
     AuthRateLimitService,
+    TrustedClientNetworkResolver,
   ],
 })
 export class IdentityModule {}
