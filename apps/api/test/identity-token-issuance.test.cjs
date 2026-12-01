@@ -1,0 +1,171 @@
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const { after, before, describe, it } = require('node:test');
+const { PrismaClient } = require('@prisma/client');
+const {
+  EmailPayloadEncryptionService,
+  EnvironmentEmailEncryptionKeyProvider,
+} = require('../dist/modules/email/encryption/email-encryption.js');
+const { EmailOutboxService } = require('../dist/modules/email/email-outbox.service.js');
+const {
+  IdentityTokenIssuanceService,
+} = require('../dist/modules/identity/identity-token-issuance.service.js');
+
+const databaseUrl = process.env.DATABASE_URL;
+const encryptionKey = Buffer.alloc(32, 23).toString('base64');
+const webBaseUrl = 'https://app.example.test';
+
+describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
+  const prisma = new PrismaClient();
+  const encryption = new EmailPayloadEncryptionService(
+    EnvironmentEmailEncryptionKeyProvider.fromEnvironment({
+      EMAIL_OUTBOX_ACTIVE_KEY_VERSION: 'test-v1',
+      EMAIL_OUTBOX_ENCRYPTION_KEYS: JSON.stringify({ 'test-v1': encryptionKey }),
+    }),
+  );
+  const outbox = new EmailOutboxService(encryption);
+  const service = new IdentityTokenIssuanceService(prisma, outbox, webBaseUrl);
+  const createdUserIds = [];
+  const createdEmails = [];
+
+  before(async () => prisma.$connect());
+  after(async () => {
+    await prisma.emailOutboxMessage.deleteMany({
+      where: { recipientEmail: { in: createdEmails } },
+    });
+    await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+    await prisma.$disconnect();
+  });
+
+  async function createUser(overrides = {}) {
+    const normalizedEmail = `identity-${createdUserIds.length}-${Date.now()}@example.test`;
+    const user = await prisma.user.create({
+      data: {
+        normalizedEmail,
+        passwordHash: 'argon2id-test-fixture',
+        ...overrides,
+      },
+    });
+    createdUserIds.push(user.id);
+    createdEmails.push(normalizedEmail);
+    return user;
+  }
+
+  async function decryptMessage(message) {
+    return encryption.decrypt(
+      {
+        ciphertext: message.payloadCiphertext,
+        encryptionKeyVersion: message.encryptionKeyVersion,
+      },
+      {
+        messageId: message.id,
+        recipientEmail: message.recipientEmail,
+        templateKey: message.templateKey,
+      },
+    );
+  }
+
+  it('issues a 256-bit email verification token and encrypted outbox row atomically', async () => {
+    const user = await createUser();
+    await service.issueEmailVerification(user.id);
+
+    const token = await prisma.emailVerificationToken.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    const message = await prisma.emailOutboxMessage.findFirstOrThrow({
+      where: {
+        recipientEmail: user.normalizedEmail,
+        templateKey: 'identity.email-verification',
+      },
+    });
+    const payload = await decryptMessage(message);
+    const actionUrl = new URL(payload.verificationUrl);
+    const rawToken = actionUrl.searchParams.get('token');
+
+    assert.equal(token.normalizedEmail, user.normalizedEmail);
+    assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
+    assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
+    assert.equal(actionUrl.origin, 'https://app.example.test');
+    assert.equal(actionUrl.pathname, '/verify-email');
+    assert.equal(message.status, 'PENDING');
+    assert.ok(token.expiresAt > token.createdAt);
+    assert.equal(Buffer.from(message.payloadCiphertext).includes(Buffer.from(rawToken)), false);
+  });
+
+  it('does not issue verification tokens for verified or inactive accounts', async () => {
+    const verified = await createUser({ emailVerifiedAt: new Date() });
+    const suspended = await createUser({ status: 'SUSPENDED' });
+
+    await service.issueEmailVerification(verified.id);
+    await service.issueEmailVerification(suspended.id);
+
+    assert.equal(
+      await prisma.emailVerificationToken.count({
+        where: { userId: { in: [verified.id, suspended.id] } },
+      }),
+      0,
+    );
+  });
+
+  it('returns generically for unknown reset accounts without creating records', async () => {
+    await assert.doesNotReject(service.requestPasswordReset('unknown-account@example.test'));
+    assert.equal(
+      await prisma.passwordResetToken.count({
+        where: { normalizedEmail: 'unknown-account@example.test' },
+      }),
+      0,
+    );
+  });
+
+  it('issues reset tokens only for active accounts with a password credential', async () => {
+    const user = await createUser();
+    const passwordless = await createUser({ passwordHash: null });
+
+    await service.requestPasswordReset(user.normalizedEmail);
+    await service.requestPasswordReset(passwordless.normalizedEmail);
+
+    const token = await prisma.passwordResetToken.findFirstOrThrow({
+      where: { userId: user.id },
+    });
+    const message = await prisma.emailOutboxMessage.findFirstOrThrow({
+      where: {
+        recipientEmail: user.normalizedEmail,
+        templateKey: 'identity.password-reset',
+      },
+    });
+    const payload = await decryptMessage(message);
+    const actionUrl = new URL(payload.resetUrl);
+    const rawToken = actionUrl.searchParams.get('token');
+
+    assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
+    assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
+    assert.equal(actionUrl.pathname, '/reset-password');
+    assert.ok(token.expiresAt > token.createdAt);
+    assert.equal(await prisma.passwordResetToken.count({ where: { userId: passwordless.id } }), 0);
+  });
+
+  it('rolls back the token insert if encrypted outbox enqueue fails', async () => {
+    const user = await createUser();
+    const failingOutbox = {
+      enqueueInTransaction: async () => {
+        throw new Error('forced outbox failure');
+      },
+    };
+    const failingService = new IdentityTokenIssuanceService(prisma, failingOutbox, webBaseUrl);
+
+    await assert.rejects(failingService.issueEmailVerification(user.id), /forced outbox failure/);
+    assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
+  });
+
+  it('rejects insecure public URL configuration', () => {
+    assert.throws(
+      () => new IdentityTokenIssuanceService(prisma, outbox, 'http://public.example.test'),
+      /must be HTTPS/,
+    );
+    const credentialUrl = 'https://credential-user@example.test';
+    assert.throws(
+      () => new IdentityTokenIssuanceService(prisma, outbox, credentialUrl),
+      /must be HTTPS/,
+    );
+  });
+});
