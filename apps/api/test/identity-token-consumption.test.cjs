@@ -1,155 +1,278 @@
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
+const { Argon2idPasswordHasher } = require('../dist/modules/identity/argon2id-password-hasher.js');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
 const {
-  EnvironmentAuthRateLimitKeyProvider,
-} = require('../dist/modules/identity/auth-rate-limit-key-provider.js');
+  IdentityTokenConsumptionService,
+} = require('../dist/modules/identity/identity-token-consumption.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
-const networkIdentifier = '203.0.113.0/24';
 
-describe('Authentication rate limit key configuration', () => {
-  it('requires a versioned 32-byte HMAC key ring', () => {
-    const secret = Buffer.alloc(32, 17).toString('base64');
-    const provider = EnvironmentAuthRateLimitKeyProvider.fromEnvironment({
-      KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION: 'v1',
-      KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS: JSON.stringify({ v1: secret }),
-    });
-
-    assert.equal(provider.getKeys().length, 1);
-    assert.equal(provider.getKeys()[0].version, 'v1');
-    assert.equal(provider.getKeys()[0].secret.length, 32);
-    assert.throws(
-      () => EnvironmentAuthRateLimitKeyProvider.fromEnvironment({}),
-      /key ring is not configured/,
-    );
-    assert.throws(
-      () =>
-        EnvironmentAuthRateLimitKeyProvider.fromEnvironment({
-          KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION: 'v1',
-          KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS: JSON.stringify({ v1: 'too-short' }),
-        }),
-      /canonical base64/,
-    );
-    assert.throws(
-      () =>
-        EnvironmentAuthRateLimitKeyProvider.fromEnvironment({
-          KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION: 'v3',
-          KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS: JSON.stringify({ v1: secret }),
-        }),
-      /must contain the active key/,
-    );
-  });
-});
-
-describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 120000 }, () => {
+describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
-  const firstSecret = Buffer.alloc(32, 29).toString('base64');
-  const secondSecret = Buffer.alloc(32, 31).toString('base64');
-  const firstProvider = EnvironmentAuthRateLimitKeyProvider.fromEnvironment({
-    KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION: 'rate-v1',
-    KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS: JSON.stringify({ 'rate-v1': firstSecret }),
+  const passwordHasher = new Argon2idPasswordHasher();
+  const rateLimit = new AuthRateLimitService(prisma, {
+    getKeys: () => [{ version: 'consumption-test-v1', secret: Buffer.alloc(32, 43) }],
   });
-  const service = new AuthRateLimitService(prisma, firstProvider);
+  const networkIdentifier = '203.0.113.0/24';
+  const service = new IdentityTokenConsumptionService(prisma, passwordHasher, rateLimit);
 
   before(async () => prisma.$connect());
   after(async () => {
-    await prisma.authRateLimitBucket.deleteMany({
-      where: { keyVersion: { in: ['rate-v1', 'rate-v2'] } },
-    });
+    await prisma.authRateLimitBucket.deleteMany({ where: { keyVersion: 'consumption-test-v1' } });
     await prisma.$disconnect();
   });
 
-  it('enforces the per-account reset limit without persisting raw identifiers', async () => {
-    const account = `rate-${randomUUID()}@example.test`;
-    const decisions = [];
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      decisions.push(await service.consume('PASSWORD_RESET_ISSUE', account, networkIdentifier));
-    }
-
-    assert.deepEqual(
-      decisions.map(({ allowed }) => allowed),
-      [true, true, true, false],
-    );
-    assert.ok(decisions[3].retryAfterMs > 0);
-
-    const buckets = await prisma.authRateLimitBucket.findMany({
-      where: { keyVersion: 'rate-v1' },
+  async function createUser() {
+    return prisma.user.create({
+      data: {
+        normalizedEmail: `consume-${randomUUID()}@example.test`,
+        passwordHash: 'old-password-hash',
+      },
     });
-    assert.ok(buckets.length >= 2);
+  }
+
+  async function createCustomerPrincipal() {
+    const user = await createUser();
+    const organization = await prisma.$transaction(async (transaction) => {
+      const tenant = await transaction.organization.create({
+        data: {
+          slug: `consume-${randomUUID()}`,
+          displayName: 'Token Consumption Test',
+        },
+      });
+      await transaction.organizationMembership.create({
+        data: { organizationId: tenant.id, userId: user.id, role: 'OWNER' },
+      });
+      return tenant;
+    });
+    return { user, organization };
+  }
+
+  async function createSession(user, organization) {
+    const now = Date.now();
+    return prisma.browserSession.create({
+      data: {
+        userId: user.id,
+        principalDomain: 'CUSTOMER',
+        organizationId: organization.id,
+        tokenDigest: randomBytes(32).toString('hex'),
+        idleExpiresAt: new Date(now + 30 * 60 * 1000),
+        absoluteExpiresAt: new Date(now + 8 * 60 * 60 * 1000),
+        assuranceLevel: 'PASSWORD',
+      },
+    });
+  }
+
+  async function createToken(model, user, overrides = {}) {
+    const rawToken = randomBytes(32).toString('base64url');
+    const token = await model.create({
+      data: {
+        userId: user.id,
+        normalizedEmail: user.normalizedEmail,
+        tokenDigest: createHash('sha256').update(rawToken).digest('hex'),
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        ...overrides,
+      },
+    });
+    return { rawToken, token };
+  }
+
+  async function cleanup(user, organization) {
+    await prisma.browserSession.deleteMany({ where: { userId: user.id } });
+    if (organization) {
+      await prisma.organization.delete({ where: { id: organization.id } });
+    }
+    await prisma.user.delete({ where: { id: user.id } });
+  }
+
+  it('verifies the current email and consumes every outstanding verification token', async () => {
+    const user = await createUser();
+    const first = await createToken(prisma.emailVerificationToken, user);
+    await createToken(prisma.emailVerificationToken, user);
+
+    await service.consumeEmailVerification(first.rawToken, networkIdentifier);
+
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    assert.ok(updatedUser.emailVerifiedAt);
     assert.equal(
-      buckets.every(
-        ({ bucketKeyDigest }) =>
-          !bucketKeyDigest.includes(account) && !bucketKeyDigest.includes(networkIdentifier),
-      ),
-      true,
-    );
-  });
-
-  it('serializes concurrent hits and admits no more than the configured account limit', async () => {
-    const account = `parallel-${randomUUID()}@example.test`;
-    const decisions = await Promise.all(
-      Array.from({ length: 12 }, () =>
-        service.consume('PASSWORD_RESET_ISSUE', account, networkIdentifier),
-      ),
-    );
-
-    assert.equal(decisions.filter(({ allowed }) => allowed).length, 3);
-    assert.equal(decisions.filter(({ allowed }) => !allowed).length, 9);
-  });
-
-  it('enforces a shared network limit across distinct account identifiers', async () => {
-    const decisions = [];
-    for (let attempt = 0; attempt < 21; attempt += 1) {
-      decisions.push(
-        await service.consume(
-          'EMAIL_VERIFICATION_ISSUE',
-          `network-${attempt}-${randomUUID()}@example.test`,
-          networkIdentifier,
-        ),
-      );
-    }
-
-    assert.equal(decisions.filter(({ allowed }) => allowed).length, 20);
-    assert.equal(decisions[20].allowed, false);
-  });
-
-  it('continues enforcing old buckets while a new HMAC key is active', async () => {
-    const account = `rotation-${randomUUID()}@example.test`;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      assert.equal(
-        (await service.consume('PASSWORD_RESET_ISSUE', account, '198.51.100.0/24')).allowed,
-        true,
-      );
-    }
-
-    const rotatedProvider = EnvironmentAuthRateLimitKeyProvider.fromEnvironment({
-      KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION: 'rate-v2',
-      KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS: JSON.stringify({
-        'rate-v1': firstSecret,
-        'rate-v2': secondSecret,
+      await prisma.emailVerificationToken.count({
+        where: { userId: user.id, consumedAt: null },
       }),
-    });
-    const rotatedService = new AuthRateLimitService(prisma, rotatedProvider);
-    const decision = await rotatedService.consume(
-      'PASSWORD_RESET_ISSUE',
-      account,
-      '198.51.100.0/24',
+      0,
     );
-
-    assert.equal(decision.allowed, false);
-    assert.ok((await prisma.authRateLimitBucket.count({ where: { keyVersion: 'rate-v2' } })) > 0);
+    await cleanup(user);
   });
 
-  it('applies network limits even when a token cannot be mapped to an account', async () => {
-    const decisions = [];
-    for (let attempt = 0; attempt < 31; attempt += 1) {
-      decisions.push(await service.consume('PASSWORD_RESET_CONSUME', null, '198.51.100.0/24'));
+  it('rejects verification tokens after the account email changes', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.emailVerificationToken, user);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { normalizedEmail: `changed-${randomUUID()}@example.test` },
+    });
+
+    await assert.rejects(
+      service.consumeEmailVerification(rawToken, networkIdentifier),
+      /Token is invalid or no longer available/,
+    );
+    assert.equal(
+      (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt,
+      null,
+    );
+    await cleanup(user);
+  });
+
+  it('rejects malformed, expired, and already-consumed verification tokens', async () => {
+    const user = await createUser();
+    const expired = await createToken(prisma.emailVerificationToken, user, {
+      expiresAt: new Date(Date.now() + 100),
+    });
+    const consumed = await createToken(prisma.emailVerificationToken, user, {
+      consumedAt: new Date(Date.now() + 1000),
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await assert.rejects(service.consumeEmailVerification('not-a-token', networkIdentifier));
+    await assert.rejects(service.consumeEmailVerification(expired.rawToken, networkIdentifier));
+    await assert.rejects(service.consumeEmailVerification(consumed.rawToken, networkIdentifier));
+    await cleanup(user);
+  });
+
+  it('resets a password, revokes all active sessions, and consumes outstanding reset tokens', async () => {
+    const { user, organization } = await createCustomerPrincipal();
+    const sessionA = await createSession(user, organization);
+    const sessionB = await createSession(user, organization);
+    const reset = await createToken(prisma.passwordResetToken, user);
+    await createToken(prisma.passwordResetToken, user);
+
+    const result = await service.consumePasswordReset(
+      reset.rawToken,
+      'a-strong-password',
+      networkIdentifier,
+    );
+
+    const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    const sessions = await prisma.browserSession.findMany({ where: { userId: user.id } });
+    assert.match(updatedUser.passwordHash, /^\$argon2id\$/);
+    assert.equal(result.revokedSessionCount, 2);
+    assert.deepEqual(
+      sessions
+        .map(({ id, revocationReason }) => ({ id, revocationReason }))
+        .sort((a, b) => a.id.localeCompare(b.id)),
+      [
+        { id: sessionA.id, revocationReason: 'CREDENTIAL_RESET' },
+        { id: sessionB.id, revocationReason: 'CREDENTIAL_RESET' },
+      ].sort((a, b) => a.id.localeCompare(b.id)),
+    );
+    assert.equal(
+      await prisma.passwordResetToken.count({
+        where: { userId: user.id, consumedAt: null },
+      }),
+      0,
+    );
+    await cleanup(user, organization);
+  });
+
+  it('rejects a reset token after the account email changes', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.passwordResetToken, user);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { normalizedEmail: `changed-${randomUUID()}@example.test` },
+    });
+
+    await assert.rejects(
+      service.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),
+      /Token is invalid or no longer available/,
+    );
+    await cleanup(user);
+  });
+
+  it('rejects expired reset tokens and passwords outside the byte policy', async () => {
+    const user = await createUser();
+    const expired = await createToken(prisma.passwordResetToken, user, {
+      expiresAt: new Date(Date.now() + 100),
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await assert.rejects(
+      service.consumePasswordReset(expired.rawToken, 'a-strong-password', networkIdentifier),
+      /Token is invalid or no longer available/,
+    );
+    await assert.rejects(
+      service.consumePasswordReset(expired.rawToken, 'short', networkIdentifier),
+      /Token is invalid or no longer available/,
+    );
+    await cleanup(user);
+  });
+
+  it('serializes concurrent reset attempts so only one token consumption succeeds', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.passwordResetToken, user);
+
+    const outcomes = await Promise.allSettled([
+      service.consumePasswordReset(rawToken, 'first-strong-password', networkIdentifier),
+      service.consumePasswordReset(rawToken, 'second-strong-password', networkIdentifier),
+    ]);
+
+    assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
+    assert.equal(outcomes.filter(({ status }) => status === 'rejected').length, 1);
+    assert.equal(
+      await prisma.passwordResetToken.count({
+        where: { userId: user.id, consumedAt: null },
+      }),
+      0,
+    );
+    await cleanup(user);
+  });
+
+  it('throttles repeated password-reset consumption attempts before hashing', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.passwordResetToken, user);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await assert.rejects(
+        service.consumePasswordReset(rawToken, 'short', networkIdentifier),
+        /Token is invalid or no longer available/,
+      );
     }
 
-    assert.equal(decisions.filter(({ allowed }) => allowed).length, 30);
-    assert.equal(decisions[30].allowed, false);
+    await assert.rejects(
+      service.consumePasswordReset(rawToken, 'short', networkIdentifier),
+      (error) => error.getStatus() === 429,
+    );
+    assert.equal(
+      (
+        await prisma.passwordResetToken.findFirstOrThrow({
+          where: { userId: user.id },
+        })
+      ).consumedAt,
+      null,
+    );
+    await cleanup(user);
+  });
+
+  it('fails closed when the password hasher does not return an Argon2id encoding', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.passwordResetToken, user);
+    const invalidHasher = { hash: async () => 'plaintext-or-weak-hash' };
+    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher, rateLimit);
+
+    await assert.rejects(
+      invalidService.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),
+      /must return a valid Argon2id encoded hash/,
+    );
+    assert.equal(
+      (
+        await prisma.passwordResetToken.findFirstOrThrow({
+          where: { userId: user.id },
+        })
+      ).consumedAt,
+      null,
+    );
+    await cleanup(user);
   });
 });
