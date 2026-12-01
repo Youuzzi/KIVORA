@@ -2,9 +2,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
-const {
-  AuthRateLimitService,
-} = require('../dist/modules/identity/auth-rate-limit.service.js');
+const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
 const {
   EnvironmentAuthRateLimitKeyProvider,
 } = require('../dist/modules/identity/auth-rate-limit-key-provider.js');
@@ -68,9 +66,7 @@ describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 
     const account = `rate-${randomUUID()}@example.test`;
     const decisions = [];
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      decisions.push(
-        await service.consume('PASSWORD_RESET_ISSUE', account, networkIdentifier),
-      );
+      decisions.push(await service.consume('PASSWORD_RESET_ISSUE', account, networkIdentifier));
     }
 
     assert.deepEqual(
@@ -144,17 +140,13 @@ describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 
     );
 
     assert.equal(decision.allowed, false);
-    assert.ok(
-      await prisma.authRateLimitBucket.count({ where: { keyVersion: 'rate-v2' } }) > 0,
-    );
+    assert.ok((await prisma.authRateLimitBucket.count({ where: { keyVersion: 'rate-v2' } })) > 0);
   });
 
   it('applies network limits even when a token cannot be mapped to an account', async () => {
     const decisions = [];
     for (let attempt = 0; attempt < 31; attempt += 1) {
-      decisions.push(
-        await service.consume('PASSWORD_RESET_CONSUME', null, '198.51.100.0/24'),
-      );
+      decisions.push(await service.consume('PASSWORD_RESET_CONSUME', null, '198.51.100.0/24'));
     }
 
     assert.equal(decisions.filter(({ allowed }) => allowed).length, 30);
