@@ -35,17 +35,11 @@ describe('Stage 2 Argon2id password hashing', () => {
   it('rejects malformed hashes and encoded parameters outside the verification bounds', async () => {
     assert.equal(await hasher.verify('a-strong-password', 'not-an-argon2id-hash'), false);
     assert.equal(
-      await hasher.verify(
-        'a-strong-password',
-        '$argon2id$v=19$m=999999,t=2,p=1$c2FsdA$ZGlnZXN0',
-      ),
+      await hasher.verify('a-strong-password', '$argon2id$v=19$m=999999,t=2,p=1$c2FsdA$ZGlnZXN0'),
       false,
     );
     assert.equal(
-      await hasher.verify(
-        'a-strong-password',
-        '$argon2id$v=19$m=19456,t=99,p=1$c2FsdA$ZGlnZXN0',
-      ),
+      await hasher.verify('a-strong-password', '$argon2id$v=19$m=19456,t=99,p=1$c2FsdA$ZGlnZXN0'),
       false,
     );
   });
