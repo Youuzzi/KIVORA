@@ -1,6 +1,6 @@
 # Authentication Token Persistence
 
-**Status:** Implemented schema proposal; verification pending CI and PostgreSQL migration tests.
+**Status:** Implemented and merged in PR #15; PostgreSQL 16 migration and integration CI passed.
 
 ## Scope
 
