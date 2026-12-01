@@ -84,8 +84,7 @@ export class Argon2idPasswordHasher extends PasswordHasher {
       return false;
     }
 
-    const [memoryText, iterationText, parallelismText, saltEncoded, digestEncoded] =
-      match.slice(1);
+    const [memoryText, iterationText, parallelismText, saltEncoded, digestEncoded] = match.slice(1);
     if (!memoryText || !iterationText || !parallelismText || !saltEncoded || !digestEncoded) {
       return false;
     }
