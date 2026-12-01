@@ -150,6 +150,30 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     assert.equal(await prisma.passwordResetToken.count({ where: { userId: passwordless.id } }), 0);
   });
 
+  it('silently stops repeated reset issuance at the account limit', async () => {
+    const user = await createUser();
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await assert.doesNotReject(
+        service.requestPasswordReset(user.normalizedEmail, networkIdentifier),
+      );
+    }
+
+    assert.equal(
+      await prisma.passwordResetToken.count({ where: { userId: user.id } }),
+      3,
+    );
+    assert.equal(
+      await prisma.emailOutboxMessage.count({
+        where: {
+          recipientEmail: user.normalizedEmail,
+          templateKey: 'identity.password-reset',
+        },
+      }),
+      3,
+    );
+  });
+
   it('rolls back the token insert if encrypted outbox enqueue fails', async () => {
     const user = await createUser();
     const failingOutbox = {
