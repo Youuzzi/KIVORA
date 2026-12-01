@@ -75,7 +75,7 @@ const UPSERT_BUCKET_SQL = `
     $3,
     1,
     NULL,
-    $3 + (make_interval(secs => ($4::double precision + $5::double precision + $6::double precision) / 1000.0)),
+    $3 + make_interval(secs => ($4::double precision + $5::double precision + $6::double precision) / 1000.0),
     $3,
     $3
   )
@@ -99,7 +99,7 @@ const UPSERT_BUCKET_SQL = `
       WHEN "auth_rate_limit_buckets"."window_started_at"
         + make_interval(secs => $4::double precision / 1000.0) <= $3
       THEN NULL
-      WHEN "auth_rate_limit_buckets"."hit_count" + 1 > $7
+      WHEN "auth_rate_limit_buckets"."hit_count" + 1 > $7::integer
       THEN $3 + make_interval(secs => $5::double precision / 1000.0)
       ELSE "auth_rate_limit_buckets"."blocked_until"
     END,
