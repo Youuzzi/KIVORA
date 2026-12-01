@@ -275,3 +275,17 @@ model EmailOutboxMessage {
   @@index([status, lockedAt], map: "email_outbox_lease_idx")
   @@map("email_outbox_messages")
 }
+
+model AuthRateLimitBucket {
+  bucketKeyDigest String   @id @map("bucket_key_digest") @db.Char(64)
+  keyVersion      String   @map("key_version") @db.VarChar(64)
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(3)
+  hitCount        Int      @map("hit_count")
+  blockedUntil    DateTime? @map("blocked_until") @db.Timestamptz(3)
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([expiresAt], map: "auth_rate_limit_buckets_expiry_idx")
+  @@map("auth_rate_limit_buckets")
+}

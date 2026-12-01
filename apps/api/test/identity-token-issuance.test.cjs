@@ -7,6 +7,7 @@ const {
   EnvironmentEmailEncryptionKeyProvider,
 } = require('../dist/modules/email/encryption/email-encryption.js');
 const { EmailOutboxService } = require('../dist/modules/email/email-outbox.service.js');
+const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
 const {
   IdentityTokenIssuanceService,
 } = require('../dist/modules/identity/identity-token-issuance.service.js');
@@ -24,12 +25,17 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     }),
   );
   const outbox = new EmailOutboxService(encryption);
-  const service = new IdentityTokenIssuanceService(prisma, outbox, webBaseUrl);
+  const rateLimit = new AuthRateLimitService(prisma, {
+    getKeys: () => [{ version: 'issuance-test-v1', secret: Buffer.alloc(32, 41) }],
+  });
+  const networkIdentifier = '203.0.113.0/24';
+  const service = new IdentityTokenIssuanceService(prisma, outbox, rateLimit, webBaseUrl);
   const createdUserIds = [];
   const createdEmails = [];
 
   before(async () => prisma.$connect());
   after(async () => {
+    await prisma.authRateLimitBucket.deleteMany({ where: { keyVersion: 'issuance-test-v1' } });
     await prisma.emailOutboxMessage.deleteMany({
       where: { recipientEmail: { in: createdEmails } },
     });
@@ -67,7 +73,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
 
   it('issues a 256-bit email verification token and encrypted outbox row atomically', async () => {
     const user = await createUser();
-    await service.issueEmailVerification(user.id);
+    await service.issueEmailVerification(user.id, networkIdentifier);
 
     const token = await prisma.emailVerificationToken.findFirstOrThrow({
       where: { userId: user.id },
@@ -96,8 +102,8 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     const verified = await createUser({ emailVerifiedAt: new Date() });
     const suspended = await createUser({ status: 'SUSPENDED' });
 
-    await service.issueEmailVerification(verified.id);
-    await service.issueEmailVerification(suspended.id);
+    await service.issueEmailVerification(verified.id, networkIdentifier);
+    await service.issueEmailVerification(suspended.id, networkIdentifier);
 
     assert.equal(
       await prisma.emailVerificationToken.count({
@@ -108,7 +114,9 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
   });
 
   it('returns generically for unknown reset accounts without creating records', async () => {
-    await assert.doesNotReject(service.requestPasswordReset('unknown-account@example.test'));
+    await assert.doesNotReject(
+      service.requestPasswordReset('unknown-account@example.test', networkIdentifier),
+    );
     assert.equal(
       await prisma.passwordResetToken.count({
         where: { normalizedEmail: 'unknown-account@example.test' },
@@ -121,8 +129,8 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     const user = await createUser();
     const passwordless = await createUser({ passwordHash: null });
 
-    await service.requestPasswordReset(user.normalizedEmail);
-    await service.requestPasswordReset(passwordless.normalizedEmail);
+    await service.requestPasswordReset(user.normalizedEmail, networkIdentifier);
+    await service.requestPasswordReset(passwordless.normalizedEmail, networkIdentifier);
 
     const token = await prisma.passwordResetToken.findFirstOrThrow({
       where: { userId: user.id },
@@ -144,6 +152,27 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     assert.equal(await prisma.passwordResetToken.count({ where: { userId: passwordless.id } }), 0);
   });
 
+  it('silently stops repeated reset issuance at the account limit', async () => {
+    const user = await createUser();
+
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      await assert.doesNotReject(
+        service.requestPasswordReset(user.normalizedEmail, networkIdentifier),
+      );
+    }
+
+    assert.equal(await prisma.passwordResetToken.count({ where: { userId: user.id } }), 3);
+    assert.equal(
+      await prisma.emailOutboxMessage.count({
+        where: {
+          recipientEmail: user.normalizedEmail,
+          templateKey: 'identity.password-reset',
+        },
+      }),
+      3,
+    );
+  });
+
   it('rolls back the token insert if encrypted outbox enqueue fails', async () => {
     const user = await createUser();
     const failingOutbox = {
@@ -151,20 +180,29 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
         throw new Error('forced outbox failure');
       },
     };
-    const failingService = new IdentityTokenIssuanceService(prisma, failingOutbox, webBaseUrl);
+    const failingService = new IdentityTokenIssuanceService(
+      prisma,
+      failingOutbox,
+      rateLimit,
+      webBaseUrl,
+    );
 
-    await assert.rejects(failingService.issueEmailVerification(user.id), /forced outbox failure/);
+    await assert.rejects(
+      failingService.issueEmailVerification(user.id, networkIdentifier),
+      /forced outbox failure/,
+    );
     assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
   });
 
   it('rejects insecure public URL configuration', () => {
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, 'http://public.example.test'),
+      () =>
+        new IdentityTokenIssuanceService(prisma, outbox, rateLimit, 'http://public.example.test'),
       /must be HTTPS/,
     );
     const credentialUrl = 'https://credential-user@example.test';
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, credentialUrl),
+      () => new IdentityTokenIssuanceService(prisma, outbox, rateLimit, credentialUrl),
       /must be HTTPS/,
     );
   });

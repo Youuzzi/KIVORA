@@ -3,6 +3,7 @@ const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const { Argon2idPasswordHasher } = require('../dist/modules/identity/argon2id-password-hasher.js');
+const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
 const {
   IdentityTokenConsumptionService,
 } = require('../dist/modules/identity/identity-token-consumption.service.js');
@@ -12,10 +13,17 @@ const databaseUrl = process.env.DATABASE_URL;
 describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
   const passwordHasher = new Argon2idPasswordHasher();
-  const service = new IdentityTokenConsumptionService(prisma, passwordHasher);
+  const rateLimit = new AuthRateLimitService(prisma, {
+    getKeys: () => [{ version: 'consumption-test-v1', secret: Buffer.alloc(32, 43) }],
+  });
+  const networkIdentifier = '203.0.113.0/24';
+  const service = new IdentityTokenConsumptionService(prisma, passwordHasher, rateLimit);
 
   before(async () => prisma.$connect());
-  after(async () => prisma.$disconnect());
+  after(async () => {
+    await prisma.authRateLimitBucket.deleteMany({ where: { keyVersion: 'consumption-test-v1' } });
+    await prisma.$disconnect();
+  });
 
   async function createUser() {
     return prisma.user.create({
@@ -85,7 +93,7 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const first = await createToken(prisma.emailVerificationToken, user);
     await createToken(prisma.emailVerificationToken, user);
 
-    await service.consumeEmailVerification(first.rawToken);
+    await service.consumeEmailVerification(first.rawToken, networkIdentifier);
 
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     assert.ok(updatedUser.emailVerifiedAt);
@@ -107,7 +115,7 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     });
 
     await assert.rejects(
-      service.consumeEmailVerification(rawToken),
+      service.consumeEmailVerification(rawToken, networkIdentifier),
       /Token is invalid or no longer available/,
     );
     assert.equal(
@@ -127,9 +135,9 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     });
 
     await new Promise((resolve) => setTimeout(resolve, 150));
-    await assert.rejects(service.consumeEmailVerification('not-a-token'));
-    await assert.rejects(service.consumeEmailVerification(expired.rawToken));
-    await assert.rejects(service.consumeEmailVerification(consumed.rawToken));
+    await assert.rejects(service.consumeEmailVerification('not-a-token', networkIdentifier));
+    await assert.rejects(service.consumeEmailVerification(expired.rawToken, networkIdentifier));
+    await assert.rejects(service.consumeEmailVerification(consumed.rawToken, networkIdentifier));
     await cleanup(user);
   });
 
@@ -140,7 +148,11 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const reset = await createToken(prisma.passwordResetToken, user);
     await createToken(prisma.passwordResetToken, user);
 
-    const result = await service.consumePasswordReset(reset.rawToken, 'a-strong-password');
+    const result = await service.consumePasswordReset(
+      reset.rawToken,
+      'a-strong-password',
+      networkIdentifier,
+    );
 
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     const sessions = await prisma.browserSession.findMany({ where: { userId: user.id } });
@@ -173,7 +185,7 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     });
 
     await assert.rejects(
-      service.consumePasswordReset(rawToken, 'a-strong-password'),
+      service.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),
       /Token is invalid or no longer available/,
     );
     await cleanup(user);
@@ -187,11 +199,11 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
 
     await new Promise((resolve) => setTimeout(resolve, 150));
     await assert.rejects(
-      service.consumePasswordReset(expired.rawToken, 'a-strong-password'),
+      service.consumePasswordReset(expired.rawToken, 'a-strong-password', networkIdentifier),
       /Token is invalid or no longer available/,
     );
     await assert.rejects(
-      service.consumePasswordReset(expired.rawToken, 'short'),
+      service.consumePasswordReset(expired.rawToken, 'short', networkIdentifier),
       /Token is invalid or no longer available/,
     );
     await cleanup(user);
@@ -202,8 +214,8 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const { rawToken } = await createToken(prisma.passwordResetToken, user);
 
     const outcomes = await Promise.allSettled([
-      service.consumePasswordReset(rawToken, 'first-strong-password'),
-      service.consumePasswordReset(rawToken, 'second-strong-password'),
+      service.consumePasswordReset(rawToken, 'first-strong-password', networkIdentifier),
+      service.consumePasswordReset(rawToken, 'second-strong-password', networkIdentifier),
     ]);
 
     assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
@@ -217,14 +229,40 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     await cleanup(user);
   });
 
+  it('throttles repeated password-reset consumption attempts before hashing', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.passwordResetToken, user);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await assert.rejects(
+        service.consumePasswordReset(rawToken, 'short', networkIdentifier),
+        /Token is invalid or no longer available/,
+      );
+    }
+
+    await assert.rejects(
+      service.consumePasswordReset(rawToken, 'short', networkIdentifier),
+      (error) => error.getStatus() === 429,
+    );
+    assert.equal(
+      (
+        await prisma.passwordResetToken.findFirstOrThrow({
+          where: { userId: user.id },
+        })
+      ).consumedAt,
+      null,
+    );
+    await cleanup(user);
+  });
+
   it('fails closed when the password hasher does not return an Argon2id encoding', async () => {
     const user = await createUser();
     const { rawToken } = await createToken(prisma.passwordResetToken, user);
     const invalidHasher = { hash: async () => 'plaintext-or-weak-hash' };
-    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher);
+    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher, rateLimit);
 
     await assert.rejects(
-      invalidService.consumePasswordReset(rawToken, 'a-strong-password'),
+      invalidService.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),
       /must return a valid Argon2id encoded hash/,
     );
     assert.equal(

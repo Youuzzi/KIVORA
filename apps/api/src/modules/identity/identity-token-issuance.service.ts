@@ -3,6 +3,7 @@ import { isEmail, isUUID } from 'class-validator';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { EmailOutboxService } from '../email/email-outbox.service';
+import { AuthRateLimitService } from './auth-rate-limit.service';
 
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
@@ -22,6 +23,7 @@ export class IdentityTokenIssuanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailOutbox: EmailOutboxService,
+    private readonly rateLimit: AuthRateLimitService,
     publicWebBaseUrl: string,
   ) {
     let parsedUrl: URL;
@@ -48,8 +50,18 @@ export class IdentityTokenIssuanceService {
     this.publicWebBaseUrl = parsedUrl;
   }
 
-  async issueEmailVerification(userId: string): Promise<void> {
+  async issueEmailVerification(userId: string, networkIdentifier: string): Promise<void> {
     if (!isUUID(userId)) {
+      await this.rateLimit.consume('EMAIL_VERIFICATION_ISSUE', null, networkIdentifier);
+      return;
+    }
+
+    const rateLimit = await this.rateLimit.consume(
+      'EMAIL_VERIFICATION_ISSUE',
+      userId,
+      networkIdentifier,
+    );
+    if (!rateLimit.allowed) {
       return;
     }
 
@@ -89,12 +101,23 @@ export class IdentityTokenIssuanceService {
     });
   }
 
-  async requestPasswordReset(email: string): Promise<void> {
+  async requestPasswordReset(email: string, networkIdentifier: string): Promise<void> {
     if (typeof email !== 'string') {
+      await this.rateLimit.consume('PASSWORD_RESET_ISSUE', null, networkIdentifier);
       return;
     }
     const normalizedEmail = email.trim().toLowerCase();
     if (!isEmail(normalizedEmail)) {
+      await this.rateLimit.consume('PASSWORD_RESET_ISSUE', null, networkIdentifier);
+      return;
+    }
+
+    const rateLimit = await this.rateLimit.consume(
+      'PASSWORD_RESET_ISSUE',
+      normalizedEmail,
+      networkIdentifier,
+    );
+    if (!rateLimit.allowed) {
       return;
     }
 

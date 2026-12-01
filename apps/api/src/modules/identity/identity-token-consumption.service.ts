@@ -1,7 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { PasswordHasher } from './password-hasher';
+import { AuthRateLimitService, AuthRateLimitAction } from './auth-rate-limit.service';
 
 interface TokenOwnerRecord {
   user_id: string;
@@ -30,11 +31,21 @@ export class IdentityTokenConsumptionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
+    private readonly rateLimit: AuthRateLimitService,
   ) {}
 
-  async consumeEmailVerification(rawToken: string): Promise<void> {
-    const tokenDigest = this.digestToken(rawToken);
+  async consumeEmailVerification(rawToken: string, networkIdentifier: string): Promise<void> {
+    const tokenDigest = await this.digestTokenWithRateLimit(
+      rawToken,
+      'EMAIL_VERIFICATION_CONSUME',
+      networkIdentifier,
+    );
     const owner = await this.findTokenOwner('email_verification_tokens', tokenDigest);
+    await this.enforceRateLimit(
+      'EMAIL_VERIFICATION_CONSUME',
+      owner?.user_id ?? null,
+      networkIdentifier,
+    );
     if (!owner) {
       throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
     }
@@ -81,18 +92,27 @@ export class IdentityTokenConsumptionService {
   async consumePasswordReset(
     rawToken: string,
     newPassword: string,
+    networkIdentifier: string,
   ): Promise<{ revokedSessionCount: number }> {
-    const tokenDigest = this.digestToken(rawToken);
+    const tokenDigest = await this.digestTokenWithRateLimit(
+      rawToken,
+      'PASSWORD_RESET_CONSUME',
+      networkIdentifier,
+    );
+    const owner = await this.findTokenOwner('password_reset_tokens', tokenDigest);
+    await this.enforceRateLimit(
+      'PASSWORD_RESET_CONSUME',
+      owner?.user_id ?? null,
+      networkIdentifier,
+    );
+    if (!owner) {
+      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+    }
     if (
       typeof newPassword !== 'string' ||
       Buffer.byteLength(newPassword, 'utf8') < MIN_PASSWORD_BYTES ||
       Buffer.byteLength(newPassword, 'utf8') > MAX_PASSWORD_BYTES
     ) {
-      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
-    }
-
-    const owner = await this.findTokenOwner('password_reset_tokens', tokenDigest);
-    if (!owner) {
       throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
     }
 
@@ -161,6 +181,30 @@ export class IdentityTokenConsumptionService {
       tokenDigest,
     );
     return rows[0];
+  }
+
+  private async digestTokenWithRateLimit(
+    rawToken: string,
+    action: AuthRateLimitAction,
+    networkIdentifier: string,
+  ): Promise<string> {
+    try {
+      return this.digestToken(rawToken);
+    } catch {
+      await this.enforceRateLimit(action, null, networkIdentifier);
+      throw new UnauthorizedException(INVALID_TOKEN_MESSAGE);
+    }
+  }
+
+  private async enforceRateLimit(
+    action: AuthRateLimitAction,
+    accountIdentifier: string | null,
+    networkIdentifier: string,
+  ): Promise<void> {
+    const decision = await this.rateLimit.consume(action, accountIdentifier, networkIdentifier);
+    if (!decision.allowed) {
+      throw new HttpException('Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+    }
   }
 
   private digestToken(rawToken: string): string {
