@@ -45,10 +45,6 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Print Prettier-formatted organization service files
-        run: |
-          pnpm exec prettier apps/api/src/modules/organizations/organization-lifecycle.service.ts
-          pnpm exec prettier apps/api/test/organization-lifecycle.service.test.cjs
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
