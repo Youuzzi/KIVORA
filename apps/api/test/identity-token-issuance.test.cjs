@@ -6,9 +6,7 @@ const {
   EmailPayloadEncryptionService,
   EnvironmentEmailEncryptionKeyProvider,
 } = require('../dist/modules/email/encryption/email-encryption.js');
-const {
-  EmailOutboxService,
-} = require('../dist/modules/email/email-outbox.service.js');
+const { EmailOutboxService } = require('../dist/modules/email/email-outbox.service.js');
 const {
   IdentityTokenIssuanceService,
 } = require('../dist/modules/identity/identity-token-issuance.service.js');
@@ -110,9 +108,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
   });
 
   it('returns generically for unknown password-reset accounts without creating records', async () => {
-    await assert.doesNotReject(
-      service.requestPasswordReset('unknown-account@example.test'),
-    );
+    await assert.doesNotReject(service.requestPasswordReset('unknown-account@example.test'));
     assert.equal(
       await prisma.passwordResetToken.count({
         where: { normalizedEmail: 'unknown-account@example.test' },
@@ -145,10 +141,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
     assert.equal(actionUrl.pathname, '/reset-password');
     assert.ok(token.expiresAt > token.createdAt);
-    assert.equal(
-      await prisma.passwordResetToken.count({ where: { userId: passwordless.id } }),
-      0,
-    );
+    assert.equal(await prisma.passwordResetToken.count({ where: { userId: passwordless.id } }), 0);
   });
 
   it('rolls back the token insert if encrypted outbox enqueue fails', async () => {
@@ -158,20 +151,10 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
         throw new Error('forced outbox failure');
       },
     };
-    const failingService = new IdentityTokenIssuanceService(
-      prisma,
-      failingOutbox,
-      webBaseUrl,
-    );
+    const failingService = new IdentityTokenIssuanceService(prisma, failingOutbox, webBaseUrl);
 
-    await assert.rejects(
-      failingService.issueEmailVerification(user.id),
-      /forced outbox failure/,
-    );
-    assert.equal(
-      await prisma.emailVerificationToken.count({ where: { userId: user.id } }),
-      0,
-    );
+    await assert.rejects(failingService.issueEmailVerification(user.id), /forced outbox failure/);
+    assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
   });
 
   it('rejects insecure public URL configuration', () => {
@@ -180,7 +163,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
       /must be HTTPS/,
     );
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, 'https://user:pass@example.test'),
+      () => new IdentityTokenIssuanceService(prisma, outbox, '***example.test'),
       /must be HTTPS/,
     );
   });
