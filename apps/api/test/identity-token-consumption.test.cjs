@@ -225,6 +225,30 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     await cleanup(user);
   });
 
+  it('throttles repeated password-reset consumption attempts before hashing', async () => {
+    const user = await createUser();
+    const { rawToken } = await createToken(prisma.passwordResetToken, user);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await assert.rejects(
+        service.consumePasswordReset(rawToken, 'short', networkIdentifier),
+        /Token is invalid or no longer available/,
+      );
+    }
+
+    await assert.rejects(
+      service.consumePasswordReset(rawToken, 'short', networkIdentifier),
+      (error) => error.getStatus() === 429,
+    );
+    assert.equal(
+      (await prisma.passwordResetToken.findFirstOrThrow({
+        where: { userId: user.id },
+      })).consumedAt,
+      null,
+    );
+    await cleanup(user);
+  });
+
   it('fails closed when the password hasher does not return an Argon2id encoding', async () => {
     const user = await createUser();
     const { rawToken } = await createToken(prisma.passwordResetToken, user);
