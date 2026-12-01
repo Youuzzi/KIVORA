@@ -60,7 +60,7 @@ describe('Stage 2 authentication token persistence', { skip: !databaseUrl }, () 
     await prisma.passwordResetToken.create({ data });
     await assert.rejects(
       prisma.passwordResetToken.create({ data: { ...data, id: randomUUID() } }),
-      /Unique constraint failed on the fields: \\(token_digest\\)/i,
+      /Unique constraint failed on the fields:.*token_digest/i,
     );
     await prisma.user.delete({ where: { id: user.id } });
   });
