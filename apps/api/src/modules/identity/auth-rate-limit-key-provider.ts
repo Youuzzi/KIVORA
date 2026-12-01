@@ -31,6 +31,10 @@ export class EnvironmentAuthRateLimitKeyProvider extends AuthRateLimitKeyProvide
       throw new Error('Authentication rate limit HMAC key ring must be valid JSON.');
     }
 
+    if (!parsedKeys || typeof parsedKeys !== 'object' || Array.isArray(parsedKeys)) {
+      throw new Error('Authentication rate limit HMAC key ring must be a JSON object.');
+    }
+
     const versions = Object.keys(parsedKeys);
     if (versions.length < 1 || versions.length > 2 || !versions.includes(activeVersion)) {
       throw new Error(
@@ -46,6 +50,10 @@ export class EnvironmentAuthRateLimitKeyProvider extends AuthRateLimitKeyProvide
       const encodedSecret = parsedKeys[version];
       if (typeof encodedSecret !== 'string') {
         throw new Error('Authentication rate limit HMAC keys must be base64 strings.');
+      }
+
+      if (!/^[A-Za-z0-9+/]{43}={0,1}$/.test(encodedSecret)) {
+        throw new Error('Authentication rate limit HMAC keys must be canonical base64 strings.');
       }
 
       const secret = Buffer.from(encodedSecret, 'base64');
@@ -67,6 +75,9 @@ export class EnvironmentAuthRateLimitKeyProvider extends AuthRateLimitKeyProvide
   }
 
   getKeys(): readonly AuthRateLimitKey[] {
-    return this.keys;
+    return this.keys.map(({ version, secret }) => ({
+      version,
+      secret: Buffer.from(secret),
+    }));
   }
 }
