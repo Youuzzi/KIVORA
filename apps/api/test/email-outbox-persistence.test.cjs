@@ -36,24 +36,24 @@ describe(
     });
 
     it('rejects invalid recipient, template, and ciphertext inputs', async () => {
-        await assert.rejects(
-          prisma.emailOutboxMessage.create({
-            data: messageData({ recipientEmail: 'Mixed@example.test' }),
-          }),
-          /email_outbox_recipient_canonical_check/i,
-        );
-        await assert.rejects(
-          prisma.emailOutboxMessage.create({
-            data: messageData({ templateKey: '../token' }),
-          }),
-          /email_outbox_template_key_check/i,
-        );
-        await assert.rejects(
-          prisma.emailOutboxMessage.create({
-            data: messageData({ payloadCiphertext: Buffer.alloc(12) }),
-          }),
-          /email_outbox_ciphertext_check/i,
-        );
+      await assert.rejects(
+        prisma.emailOutboxMessage.create({
+          data: messageData({ recipientEmail: 'Mixed@example.test' }),
+        }),
+        /email_outbox_recipient_canonical_check/i,
+      );
+      await assert.rejects(
+        prisma.emailOutboxMessage.create({
+          data: messageData({ templateKey: '../token' }),
+        }),
+        /email_outbox_template_key_check/i,
+      );
+      await assert.rejects(
+        prisma.emailOutboxMessage.create({
+          data: messageData({ payloadCiphertext: Buffer.alloc(12) }),
+        }),
+        /email_outbox_ciphertext_check/i,
+      );
     });
 
     it('requires a lease token and timestamp while processing', async () => {
