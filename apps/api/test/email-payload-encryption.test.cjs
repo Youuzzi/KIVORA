@@ -92,11 +92,7 @@ describe('EmailPayloadEncryptionService', () => {
   it('requires canonical context values', () => {
     const service = new EmailPayloadEncryptionService(provider());
     assert.throws(
-      () =>
-        service.encrypt(
-          { value: 'x' },
-          { ...context, recipientEmail: 'Member@Example.com' },
-        ),
+      () => service.encrypt({ value: 'x' }, { ...context, recipientEmail: 'Member@Example.com' }),
       EmailPayloadEncryptionError,
     );
   });
@@ -151,3 +147,4 @@ describe('EnvironmentEmailEncryptionKeyProvider', () => {
     );
   });
 });
+##[group]
