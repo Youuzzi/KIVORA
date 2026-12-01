@@ -24,7 +24,7 @@ export interface EmailPayloadContext {
 }
 
 export interface EncryptedEmailPayload {
-  ciphertext: Buffer;
+  ciphertext: Uint8Array;
   encryptionKeyVersion: string;
 }
 
@@ -108,12 +108,13 @@ export class EmailPayloadEncryptionService {
 
     const { ciphertext, encryptionKeyVersion } = encryptedPayload;
     if (
-      !Buffer.isBuffer(ciphertext) ||
-      ciphertext.length < 1 + NONCE_BYTES + AUTH_TAG_BYTES + 1 ||
+      !(ciphertext instanceof Uint8Array) ||
+      ciphertext.byteLength < 1 + NONCE_BYTES + AUTH_TAG_BYTES + 1 ||
       ciphertext[0] !== FORMAT_VERSION
     ) {
       throw new EmailPayloadEncryptionError();
     }
+    const envelope = Buffer.from(ciphertext);
 
     const key = this.keyProvider.getKey(encryptionKeyVersion);
     if (!key) {
@@ -125,9 +126,9 @@ export class EmailPayloadEncryptionService {
       const nonceStart = 1;
       const tagStart = nonceStart + NONCE_BYTES;
       const encryptedStart = tagStart + AUTH_TAG_BYTES;
-      const nonce = ciphertext.subarray(nonceStart, tagStart);
-      const authTag = ciphertext.subarray(tagStart, encryptedStart);
-      const encrypted = ciphertext.subarray(encryptedStart);
+      const nonce = envelope.subarray(nonceStart, tagStart);
+      const authTag = envelope.subarray(tagStart, encryptedStart);
+      const encrypted = envelope.subarray(encryptedStart);
       const decipher = createDecipheriv(ALGORITHM, key, nonce);
       decipher.setAAD(associatedData(context, encryptionKeyVersion));
       decipher.setAuthTag(authTag);
