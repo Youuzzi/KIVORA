@@ -118,12 +118,13 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
   it('rejects malformed, expired, and already-consumed verification tokens', async () => {
     const user = await createUser();
     const expired = await createToken(prisma.emailVerificationToken, user, {
-      expiresAt: new Date(Date.now() - 1000),
+      expiresAt: new Date(Date.now() + 100),
     });
     const consumed = await createToken(prisma.emailVerificationToken, user, {
-      consumedAt: new Date(),
+      consumedAt: new Date(Date.now() + 1000),
     });
 
+    await new Promise((resolve) => setTimeout(resolve, 150));
     await assert.rejects(service.consumeEmailVerification('not-a-token'));
     await assert.rejects(service.consumeEmailVerification(expired.rawToken));
     await assert.rejects(service.consumeEmailVerification(consumed.rawToken));
@@ -180,6 +181,7 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
       expiresAt: new Date(Date.now() - 1000),
     });
 
+    await new Promise((resolve) => setTimeout(resolve, 150));
     await assert.rejects(
       service.consumePasswordReset(expired.rawToken, 'a-strong-password'),
       /Token is invalid or no longer available/,
