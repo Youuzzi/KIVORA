@@ -25,9 +25,7 @@ describe(
       };
     }
 
-    it(
-      'persists encrypted payload bytes without a plaintext payload column',
-      async () => {
+    it('persists encrypted payload bytes without a plaintext payload column', async () => {
         const message = await prisma.emailOutboxMessage.create({
           data: messageData(),
         });
