@@ -95,8 +95,39 @@ model User {
   memberships         OrganizationMembership[]
   platformStaffIdentity PlatformStaffIdentity?
   sessions            BrowserSession[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("users")
+}
+
+
+model EmailVerificationToken {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @map("user_id") @db.Uuid
+  normalizedEmail       String   @map("normalized_email") @db.VarChar(320)
+  tokenDigest           String   @unique(map: "email_verification_tokens_token_digest_key") @map("token_digest") @db.Char(64)
+  expiresAt             DateTime @map("expires_at") @db.Timestamptz(3)
+  consumedAt            DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt], map: "email_verification_tokens_user_expiry_idx")
+  @@map("email_verification_tokens")
+}
+
+model PasswordResetToken {
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @map("user_id") @db.Uuid
+  normalizedEmail       String   @map("normalized_email") @db.VarChar(320)
+  tokenDigest           String   @unique(map: "password_reset_tokens_token_digest_key") @map("token_digest") @db.Char(64)
+  expiresAt             DateTime @map("expires_at") @db.Timestamptz(3)
+  consumedAt            DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt], map: "password_reset_tokens_user_expiry_idx")
+  @@map("password_reset_tokens")
 }
 
 model Organization {
