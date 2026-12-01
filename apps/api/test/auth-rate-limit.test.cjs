@@ -124,7 +124,7 @@ describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 
     const account = `rotation-${randomUUID()}@example.test`;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       assert.equal(
-        (await service.consume('PASSWORD_RESET_ISSUE', account, networkIdentifier)).allowed,
+        (await service.consume('PASSWORD_RESET_ISSUE', account, '198.51.100.0/24')).allowed,
         true,
       );
     }
