@@ -8,7 +8,10 @@ import { IdentityTokenConsumptionService } from './identity-token-consumption.se
 import { PasswordHasher } from './password-hasher';
 import { Argon2idPasswordHasher } from './argon2id-password-hasher';
 import { AuthRateLimitService } from './auth-rate-limit.service';
-import { AuthRateLimitKeyProvider, EnvironmentAuthRateLimitKeyProvider } from './auth-rate-limit-key-provider';
+import {
+  AuthRateLimitKeyProvider,
+  EnvironmentAuthRateLimitKeyProvider,
+} from './auth-rate-limit-key-provider';
 
 @Module({
   imports: [DatabaseModule, EmailOutboxModule],
