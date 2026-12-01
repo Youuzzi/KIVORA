@@ -30,14 +30,17 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
 
   async function createCustomerPrincipal() {
     const user = await createUser();
-    const organization = await prisma.organization.create({
-      data: {
-        slug: `consume-${randomUUID()}`,
-        displayName: 'Token Consumption Test',
-      },
-    });
-    await prisma.organizationMembership.create({
-      data: { organizationId: organization.id, userId: user.id, role: 'OWNER' },
+    const organization = await prisma.$transaction(async (transaction) => {
+      const tenant = await transaction.organization.create({
+        data: {
+          slug: `consume-${randomUUID()}`,
+          displayName: 'Token Consumption Test',
+        },
+      });
+      await transaction.organizationMembership.create({
+        data: { organizationId: tenant.id, userId: user.id, role: 'OWNER' },
+      });
+      return tenant;
     });
     return { user, organization };
   }
