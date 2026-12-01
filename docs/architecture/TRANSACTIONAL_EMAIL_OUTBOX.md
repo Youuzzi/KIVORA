@@ -1,6 +1,6 @@
 # Transactional Email Outbox
 
-**Status:** Persistence foundation implemented in the Stage 2 outbox increment; delivery worker and encryption adapter are not implemented by this document.
+**Status:** Persistence foundation and an application-side AES-256-GCM encryption core are implemented. The core is not yet wired to outbox persistence or a delivery worker; production KMS integration remains pending.
 
 ## Purpose
 
@@ -27,11 +27,11 @@ Allowed transitions are PENDING -> PROCESSING -> SENT, PROCESSING -> PENDING for
 
 ## Explicit non-goals in this increment
 
-This migration does not add a worker, SMTP provider, scheduling loop, encryption implementation, template renderer, rate limiter, or public authentication endpoints. These are required before the outbox is used for real messages. The persistence tests validate database invariants and state transitions against PostgreSQL; they do not prove cryptographic correctness or provider delivery.
+This migration does not add a worker, SMTP provider, scheduling loop, template renderer, rate limiter, or public authentication endpoints. The separate encryption core is tested but is not yet wired into persistence. Production KMS integration and secret injection, transactional application-service wiring, and provider delivery remain required before the outbox is used for real messages. The persistence tests validate database invariants and state transitions against PostgreSQL; the encryption tests validate the standalone AEAD core, not end-to-end delivery.
 
 ## Verification required before production use
 
-- AEAD encrypt/decrypt tests, tamper detection, key version rotation, and no plaintext persistence/logging.
+- AEAD encrypt/decrypt tests, tamper detection, key version rotation, and no plaintext persistence/logging (standalone core tests now exist; integration verification remains pending).
 - Concurrent worker claim tests proving one active lease per message and stale-worker completion rejection.
 - Retry/backoff, lease expiry/recovery, max-attempt dead-letter, and provider timeout tests.
 - Transactional integration tests proving workflow mutation and outbox insertion commit or roll back together.
