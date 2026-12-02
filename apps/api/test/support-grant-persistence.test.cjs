@@ -82,13 +82,21 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
   }
 
   async function createGrant(request, approval) {
-    return prisma.supportGrant.create({
+    const grant = await prisma.supportGrant.create({
       data: {
         requestId: request.id,
         approvalId: approval.id,
         expiresAt: request.requestedExpiresAt,
       },
     });
+    await prisma.supportGrantOrganizationMetadataScope.create({
+      data: {
+        grantId: grant.id,
+        requestId: request.id,
+        organizationId: request.organizationId,
+      },
+    });
+    return grant;
   }
 
   testCase('accepts a bounded request from an active PLATFORM_SUPPORT identity', async () => {
