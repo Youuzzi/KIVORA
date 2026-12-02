@@ -239,10 +239,7 @@ export class PlatformSupportGrantService {
         targetType: 'SUPPORT_GRANT_REQUEST',
         targetId: id,
         outcome: 'SUCCEEDED',
-        reasonCode:
-          decision === 'APPROVED'
-            ? 'SUPPORT_GRANT_APPROVED'
-            : 'SUPPORT_GRANT_REJECTED',
+        reasonCode: decision === 'APPROVED' ? 'SUPPORT_GRANT_APPROVED' : 'SUPPORT_GRANT_REJECTED',
         requestId: correlationId,
         metadata: {
           supportGrantScope: SUPPORT_GRANT_SCOPE,
@@ -292,7 +289,9 @@ export class PlatformSupportGrantService {
         throw new NotFoundException('The support grant request was not found.');
       }
       if (request.requester_staff_identity_id !== principal.staffIdentityId) {
-        throw new ForbiddenException('Only the requesting support identity may cancel this request.');
+        throw new ForbiddenException(
+          'Only the requesting support identity may cancel this request.',
+        );
       }
       if (request.status !== 'PENDING') {
         throw new ConflictException('Only a pending support grant request can be cancelled.');
@@ -448,7 +447,9 @@ export class PlatformSupportGrantService {
           'PLATFORM_SUPPORT',
         ]);
         if (role !== 'PLATFORM_SUPPORT') {
-          throw new ForbiddenException('An active requesting PLATFORM_SUPPORT identity is required.');
+          throw new ForbiddenException(
+            'An active requesting PLATFORM_SUPPORT identity is required.',
+          );
         }
 
         const now = await this.databaseNow(transaction);
