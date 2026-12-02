@@ -218,7 +218,7 @@ export class PlatformRoleGovernanceService {
       staffIdentityId,
     );
 
-    if (assignments.length !== 1 || assignments[0].role !== 'PLATFORM_OWNER') {
+    if (assignments.length !== 1 || assignments[0]?.role !== 'PLATFORM_OWNER') {
       throw new ForbiddenException('Only an active PLATFORM_OWNER may govern platform roles.');
     }
   }
