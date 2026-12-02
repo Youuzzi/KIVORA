@@ -624,7 +624,7 @@ export class PlatformWebAuthnService {
 
     try {
       return await this.prisma.$transaction(async (transaction) => {
-        const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
+        await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const rows = await transaction.$queryRaw<LockedChallenge[]>`
           SELECT
             challenge."id"::text AS "id",
@@ -639,7 +639,7 @@ export class PlatformWebAuthnService {
             AND challenge."principal_domain" = 'PLATFORM'
             AND challenge."ceremony" = ${ceremony}::"platform_webauthn_ceremony"
             AND challenge."consumed_at" IS NULL
-            AND challenge."expires_at" > ${context.database_now}
+            AND challenge."expires_at" > clock_timestamp()
           FOR UPDATE
         `;
 
