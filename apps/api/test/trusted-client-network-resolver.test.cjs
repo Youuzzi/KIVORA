@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const { TrustedClientNetworkResolver } = require('../dist/modules/identity/trusted-client-network.resolver.js');
+const {
+  TrustedClientNetworkResolver,
+} = require('../dist/modules/identity/trusted-client-network.resolver.js');
 
 describe('TrustedClientNetworkResolver', () => {
   it('normalizes IPv4 clients to a /24 network', () => {
@@ -21,10 +23,7 @@ describe('TrustedClientNetworkResolver', () => {
   it('normalizes IPv4-mapped IPv6 addresses to their IPv4 network', () => {
     const resolver = new TrustedClientNetworkResolver();
 
-    assert.equal(
-      resolver.resolveClientNetwork('::ffff:203.0.113.45'),
-      '203.0.113.0/24',
-    );
+    assert.equal(resolver.resolveClientNetwork('::ffff:203.0.113.45'), '203.0.113.0/24');
   });
 
   it('rejects missing or malformed client addresses', () => {
@@ -48,13 +47,7 @@ describe('TrustedClientNetworkResolver', () => {
     assert.deepEqual(TrustedClientNetworkResolver.parseTrustedProxyCidrs(undefined), []);
     assert.deepEqual(TrustedClientNetworkResolver.parseTrustedProxyCidrs('  '), []);
 
-    for (const value of [
-      '0.0.0.0/0',
-      '::/0',
-      '10.0.0.1',
-      'not-a-cidr',
-      '10.0.0.0/24,',
-    ]) {
+    for (const value of ['0.0.0.0/0', '::/0', '10.0.0.1', 'not-a-cidr', '10.0.0.0/24,']) {
       assert.throws(
         () => TrustedClientNetworkResolver.parseTrustedProxyCidrs(value),
         /KIVORA_TRUSTED_PROXY_CIDRS|explicit CIDR|universal or invalid/,
@@ -62,3 +55,4 @@ describe('TrustedClientNetworkResolver', () => {
     }
   });
 });
+##[group]
