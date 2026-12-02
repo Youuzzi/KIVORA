@@ -1,0 +1,39 @@
+name: Temporary formatter
+on:
+  push:
+    branches: [feat/management-web-foundation]
+permissions:
+  contents: write
+concurrency:
+  group: kivora-web-format-fix
+  cancel-in-progress: false
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: feat/management-web-foundation
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format changed frontend and product docs
+        run: pnpm exec prettier --write apps/web/app/globals.css apps/web/app/preview/workspace/page.tsx docs/product/MANAGEMENT_EXPERIENCE.md
+      - name: Commit formatting changes
+        run: |
+          if git diff --quiet; then
+            echo "Formatting is already clean."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/app/globals.css apps/web/app/preview/workspace/page.tsx docs/product/MANAGEMENT_EXPERIENCE.md
+          git commit -m "style(web): apply Prettier formatting"
+          git push origin HEAD:feat/management-web-foundation
