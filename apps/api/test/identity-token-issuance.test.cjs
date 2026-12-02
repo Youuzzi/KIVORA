@@ -8,6 +8,7 @@ const {
 } = require('../dist/modules/email/encryption/email-encryption.js');
 const { EmailOutboxService } = require('../dist/modules/email/email-outbox.service.js');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
+const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 const {
   IdentityTokenIssuanceService,
 } = require('../dist/modules/identity/identity-token-issuance.service.js');
@@ -29,7 +30,8 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     getKeys: () => [{ version: 'issuance-test-v1', secret: Buffer.alloc(32, 41) }],
   });
   const networkIdentifier = '203.0.113.0/24';
-  const service = new IdentityTokenIssuanceService(prisma, outbox, rateLimit, webBaseUrl);
+  const audit = new SecurityAuditService();
+  const service = new IdentityTokenIssuanceService(prisma, outbox, rateLimit, audit, webBaseUrl);
   const createdUserIds = [];
   const createdEmails = [];
 
@@ -89,6 +91,12 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     const rawToken = actionUrl.searchParams.get('token');
 
     assert.equal(token.normalizedEmail, user.normalizedEmail);
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.EMAIL_VERIFICATION_TOKEN_ISSUED', targetId: token.id },
+    });
+    assert.equal(auditEvent.actorDomain, 'CUSTOMER');
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
     assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
     assert.equal(actionUrl.origin, 'https://app.example.test');
@@ -146,6 +154,11 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     const rawToken = actionUrl.searchParams.get('token');
 
     assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.PASSWORD_RESET_TOKEN_ISSUED', targetId: token.id },
+    });
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
     assert.equal(actionUrl.pathname, '/reset-password');
     assert.ok(token.expiresAt > token.createdAt);
@@ -184,6 +197,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
       prisma,
       failingOutbox,
       rateLimit,
+      audit,
       webBaseUrl,
     );
 
@@ -194,15 +208,52 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
   });
 
+  it('rolls back token and outbox insertion when the security audit write fails', async () => {
+    const user = await createUser();
+    const failingAudit = {
+      record: async () => {
+        throw new Error('forced audit failure');
+      },
+    };
+    const failingService = new IdentityTokenIssuanceService(
+      prisma,
+      outbox,
+      rateLimit,
+      failingAudit,
+      webBaseUrl,
+    );
+
+    await assert.rejects(
+      failingService.issueEmailVerification(user.id, networkIdentifier),
+      /forced audit failure/,
+    );
+    assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
+    assert.equal(
+      await prisma.emailOutboxMessage.count({
+        where: {
+          recipientEmail: user.normalizedEmail,
+          templateKey: 'identity.email-verification',
+        },
+      }),
+      0,
+    );
+  });
+
   it('rejects insecure public URL configuration', () => {
     assert.throws(
       () =>
-        new IdentityTokenIssuanceService(prisma, outbox, rateLimit, 'http://public.example.test'),
+        new IdentityTokenIssuanceService(
+          prisma,
+          outbox,
+          rateLimit,
+          audit,
+          'http://public.example.test',
+        ),
       /must be HTTPS/,
     );
     const credentialUrl = 'https://credential-user@example.test';
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, rateLimit, credentialUrl),
+      () => new IdentityTokenIssuanceService(prisma, outbox, rateLimit, audit, credentialUrl),
       /must be HTTPS/,
     );
   });

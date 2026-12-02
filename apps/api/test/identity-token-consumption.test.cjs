@@ -4,6 +4,7 @@ const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const { Argon2idPasswordHasher } = require('../dist/modules/identity/argon2id-password-hasher.js');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
+const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 const {
   IdentityTokenConsumptionService,
 } = require('../dist/modules/identity/identity-token-consumption.service.js');
@@ -17,7 +18,8 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     getKeys: () => [{ version: 'consumption-test-v1', secret: Buffer.alloc(32, 43) }],
   });
   const networkIdentifier = '203.0.113.0/24';
-  const service = new IdentityTokenConsumptionService(prisma, passwordHasher, rateLimit);
+  const audit = new SecurityAuditService();
+  const service = new IdentityTokenConsumptionService(prisma, passwordHasher, rateLimit, audit);
 
   before(async () => prisma.$connect());
   after(async () => {
@@ -97,12 +99,45 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
 
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     assert.ok(updatedUser.emailVerifiedAt);
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.EMAIL_VERIFICATION_COMPLETED', targetId: first.token.id },
+    });
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(
       await prisma.emailVerificationToken.count({
         where: { userId: user.id, consumedAt: null },
       }),
       0,
     );
+    await cleanup(user);
+  });
+
+  it('rolls back email verification when its security audit write fails', async () => {
+    const user = await createUser();
+    const { rawToken, token } = await createToken(prisma.emailVerificationToken, user);
+    const failingAudit = {
+      record: async () => {
+        throw new Error('forced audit failure');
+      },
+    };
+    const failingService = new IdentityTokenConsumptionService(
+      prisma,
+      passwordHasher,
+      rateLimit,
+      failingAudit,
+    );
+
+    await assert.rejects(
+      failingService.consumeEmailVerification(rawToken, networkIdentifier),
+      /forced audit failure/,
+    );
+    const unchangedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    const unchangedToken = await prisma.emailVerificationToken.findUniqueOrThrow({
+      where: { id: token.id },
+    });
+    assert.equal(unchangedUser.emailVerifiedAt, null);
+    assert.equal(unchangedToken.consumedAt, null);
     await cleanup(user);
   });
 
@@ -157,6 +192,12 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     const sessions = await prisma.browserSession.findMany({ where: { userId: user.id } });
     assert.match(updatedUser.passwordHash, /^\$argon2id\$/);
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.PASSWORD_RESET_COMPLETED', targetId: reset.token.id },
+    });
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
+    assert.equal(auditEvent.metadata.sessionRevokedCount, 2);
     assert.equal(result.revokedSessionCount, 2);
     assert.deepEqual(
       sessions
@@ -259,7 +300,12 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const user = await createUser();
     const { rawToken } = await createToken(prisma.passwordResetToken, user);
     const invalidHasher = { hash: async () => 'plaintext-or-weak-hash' };
-    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher, rateLimit);
+    const invalidService = new IdentityTokenConsumptionService(
+      prisma,
+      invalidHasher,
+      rateLimit,
+      audit,
+    );
 
     await assert.rejects(
       invalidService.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),

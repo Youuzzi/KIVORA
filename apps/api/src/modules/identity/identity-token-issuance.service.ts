@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { EmailOutboxService } from '../email/email-outbox.service';
 import { AuthRateLimitService } from './auth-rate-limit.service';
+import { SecurityAuditService } from '../audit/security-audit.service';
 
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
@@ -24,6 +25,7 @@ export class IdentityTokenIssuanceService {
     private readonly prisma: PrismaService,
     private readonly emailOutbox: EmailOutboxService,
     private readonly rateLimit: AuthRateLimitService,
+    private readonly audit: SecurityAuditService,
     publicWebBaseUrl: string,
   ) {
     let parsedUrl: URL;
@@ -80,7 +82,7 @@ export class IdentityTokenIssuanceService {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + EMAIL_VERIFICATION_TTL_MS);
 
-      await transaction.emailVerificationToken.create({
+      const token = await transaction.emailVerificationToken.create({
         data: {
           userId: user.id,
           normalizedEmail: user.normalized_email,
@@ -97,6 +99,15 @@ export class IdentityTokenIssuanceService {
           verificationUrl: this.actionUrl('/verify-email', rawToken),
           expiresAt: expiresAt.toISOString(),
         },
+      });
+
+      await this.audit.record(transaction, {
+        actorDomain: 'CUSTOMER',
+        actorUserId: user.id,
+        eventType: 'IDENTITY.EMAIL_VERIFICATION_TOKEN_ISSUED',
+        targetType: 'IDENTITY_TOKEN',
+        targetId: token.id,
+        outcome: 'SUCCEEDED',
       });
     });
   }
@@ -136,7 +147,7 @@ export class IdentityTokenIssuanceService {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
 
-      await transaction.passwordResetToken.create({
+      const token = await transaction.passwordResetToken.create({
         data: {
           userId: user.id,
           normalizedEmail: user.normalized_email,
@@ -153,6 +164,15 @@ export class IdentityTokenIssuanceService {
           resetUrl: this.actionUrl('/reset-password', rawToken),
           expiresAt: expiresAt.toISOString(),
         },
+      });
+
+      await this.audit.record(transaction, {
+        actorDomain: 'CUSTOMER',
+        actorUserId: user.id,
+        eventType: 'IDENTITY.PASSWORD_RESET_TOKEN_ISSUED',
+        targetType: 'IDENTITY_TOKEN',
+        targetId: token.id,
+        outcome: 'SUCCEEDED',
       });
     });
   }

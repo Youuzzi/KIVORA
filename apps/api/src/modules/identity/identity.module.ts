@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module';
+import { SecurityAuditModule } from '../audit/security-audit.module';
+import { SecurityAuditService } from '../audit/security-audit.service';
 import { PrismaService } from '../../database/prisma.service';
 import { EmailOutboxModule } from '../email/email-outbox.module';
 import { EmailOutboxService } from '../email/email-outbox.service';
@@ -15,7 +17,7 @@ import {
 } from './auth-rate-limit-key-provider';
 
 @Module({
-  imports: [DatabaseModule, EmailOutboxModule],
+  imports: [DatabaseModule, EmailOutboxModule, SecurityAuditModule],
   providers: [
     {
       provide: AuthRateLimitKeyProvider,
@@ -32,14 +34,16 @@ import {
         prisma: PrismaService,
         emailOutbox: EmailOutboxService,
         rateLimit: AuthRateLimitService,
+        audit: SecurityAuditService,
       ) =>
         new IdentityTokenIssuanceService(
           prisma,
           emailOutbox,
           rateLimit,
+          audit,
           process.env.KIVORA_WEB_BASE_URL ?? '',
         ),
-      inject: [PrismaService, EmailOutboxService, AuthRateLimitService],
+      inject: [PrismaService, EmailOutboxService, AuthRateLimitService, SecurityAuditService],
     },
   ],
   exports: [
