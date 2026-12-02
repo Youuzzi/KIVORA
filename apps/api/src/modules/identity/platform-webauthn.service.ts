@@ -652,7 +652,10 @@ export class PlatformWebAuthnService {
           targetId: challengeId,
           outcome: 'SUCCEEDED',
           reasonCode: 'WEBAUTHN_CHALLENGE_CONSUMED',
-          metadata: { authMethod: 'WEBAUTHN' },
+          metadata: {
+            authMethod: 'WEBAUTHN',
+            ...(challengeRow.purpose ? { mfaPurpose: challengeRow.purpose } : {}),
+          },
         });
 
         return {
