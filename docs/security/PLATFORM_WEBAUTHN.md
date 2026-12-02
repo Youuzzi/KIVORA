@@ -8,6 +8,8 @@ Platform staff use WebAuthn/passkeys as the primary MFA method. User verificatio
 
 The existing BrowserSession.assuranceLevel = MFA_WEBAUTHN field is persisted session metadata, not proof of a fresh ceremony or purpose-bound authorization evidence. PR #36's internal service requires a currently active PLATFORM session and revalidates the exact session, user, staff identity, and role from PostgreSQL under row locks; it does not issue sessions. No public platform login, enrollment, MFA, recovery, or support-grant route may be exposed based on the current label alone.
 
+The current credential-registration service is an authenticated enrollment path for staff who already have an active PLATFORM session and role. It cannot establish the first PLATFORM_OWNER credential because no PLATFORM session or role exists yet. ADR-0007 therefore requires a separate, one-time bootstrap-bound registration ceremony tied to the verified candidate and bootstrap attempt. That ceremony must reuse the trusted server-side cryptographic verifier without fabricating a PLATFORM session, accepting an assurance label as proof, weakening normal enrollment checks, or creating a reusable bypass. Its operator invocation and independent access logging remain unresolved policy decisions; no such bootstrap flow is implemented.
+
 ## Runtime configuration
 
 The internal verifier requires explicit deployment configuration:
