@@ -179,6 +179,10 @@ describe(
         resolver.resolveCustomer('A'.repeat(43)),
         /session is invalid or no longer available/i,
       );
+      await assert.rejects(
+        resolver.resolveCustomer('A'.repeat(42) + 'B'),
+        /session is invalid or no longer available/i,
+      );
       const token = createToken();
       await assert.rejects(
         resolver.resolveCustomer(token.rawToken),
