@@ -446,7 +446,9 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
   );
 
   testCase('does not convert a successful-access audit outage into a denial', async () => {
-    const { requester, decision } = await createApprovedGrant('support-service-access-audit-failure');
+    const { requester, decision } = await createApprovedGrant(
+      'support-service-access-audit-failure',
+    );
     const failingAudit = {
       async record() {
         throw new Error('audit store unavailable');
