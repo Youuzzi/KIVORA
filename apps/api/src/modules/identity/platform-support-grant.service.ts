@@ -191,6 +191,7 @@ export class PlatformSupportGrantService {
         throw new ConflictException('The requested organization is no longer active.');
       }
 
+      await this.assertActiveSupportRequester(transaction, request.requester_staff_identity_id);
       await this.assertCurrentPlatformRole(transaction, principal, [
         'PLATFORM_ADMIN',
         'PLATFORM_SECURITY_ADMIN',
@@ -545,6 +546,40 @@ export class PlatformSupportGrantService {
     return assignment.role;
   }
 
+  private async assertActiveSupportRequester(
+    transaction: Prisma.TransactionClient,
+    staffIdentityId: string,
+  ): Promise<void> {
+    const identities = await transaction.$queryRawUnsafe<LockedPlatformStaff[]>(
+      'SELECT staff."id", ' +
+        'staff."user_id", ' +
+        'staff."status" AS "staff_status", ' +
+        'account."status" AS "user_status" ' +
+        'FROM "platform_staff_identities" AS staff ' +
+        'INNER JOIN "users" AS account ON account."id" = staff."user_id" ' +
+        'WHERE staff."id" = $1::uuid ' +
+        'FOR UPDATE OF staff, account',
+      staffIdentityId,
+    );
+    const identity = identities[0];
+    if (!identity || identity.staff_status !== 'ACTIVE' || identity.user_status !== 'ACTIVE') {
+      throw new ConflictException('The support grant requester is no longer active.');
+    }
+
+    const assignments = await transaction.$queryRawUnsafe<ActivePlatformRole[]>(
+      'SELECT "role" ' +
+        'FROM "platform_role_assignments" ' +
+        'WHERE "staff_identity_id" = $1::uuid ' +
+        'AND "revoked_at" IS NULL ' +
+        'AND "effective_at" <= clock_timestamp() ' +
+        'FOR UPDATE',
+      staffIdentityId,
+    );
+    if (assignments.length !== 1 || assignments[0]?.role !== 'PLATFORM_SUPPORT') {
+      throw new ConflictException('The support grant requester no longer has PLATFORM_SUPPORT authority.');
+    }
+  }
+
   private async lockOrganization(
     transaction: Prisma.TransactionClient,
     organizationId: string,
@@ -592,6 +627,9 @@ export class PlatformSupportGrantService {
     const [clock] = await transaction.$queryRawUnsafe<DatabaseClock[]>(
       'SELECT clock_timestamp() AS "now"',
     );
+    if (!clock) {
+      throw new Error('Database clock is unavailable.');
+    }
     return clock.now;
   }
 
