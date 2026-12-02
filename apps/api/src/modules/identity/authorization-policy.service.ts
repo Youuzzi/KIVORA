@@ -58,6 +58,8 @@ export type PlatformPermission =
   | 'platform.support.case.manage'
   | 'platform.support.grant.request'
   | 'platform.support.grant.approve'
+  | 'platform.support.grant.use'
+  | 'platform.support.grant.revoke'
   | 'platform.billing.manage'
   | 'platform.security.manage'
   | 'platform.security.incident'
@@ -188,6 +190,7 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.tenant.metadata.read',
     'platform.staff.roles.assign',
     'platform.staff.roles.revoke',
+    'platform.support.grant.revoke',
     'platform.billing.manage',
     'platform.security.manage',
     'platform.security.incident',
@@ -198,16 +201,19 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.tenant.lifecycle',
     'platform.tenant.metadata.read',
     'platform.support.grant.approve',
+    'platform.support.grant.revoke',
   ]),
   PLATFORM_SUPPORT: new Set([
-    'platform.tenant.metadata.read',
     'platform.support.case.manage',
     'platform.support.grant.request',
+    'platform.support.grant.use',
+    'platform.support.grant.revoke',
   ]),
   PLATFORM_BILLING_ADMIN: new Set(['platform.billing.manage']),
   PLATFORM_SECURITY_ADMIN: new Set([
     'platform.tenant.metadata.read',
     'platform.support.grant.approve',
+    'platform.support.grant.revoke',
     'platform.security.manage',
     'platform.security.incident',
     'platform.audit.read',
