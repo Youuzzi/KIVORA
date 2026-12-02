@@ -42,12 +42,27 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
   }
 
   async function createOrganization(label = 'support-grant-org') {
-    return prisma.organization.create({
-      data: {
-        slug: `${label}-${randomUUID().slice(0, 8)}`,
-        displayName: `Support grant test ${label}`,
-        status: 'ACTIVE',
-      },
+    return prisma.$transaction(async (transaction) => {
+      const owner = await transaction.user.create({
+        data: { normalizedEmail: `${label}-owner-${randomUUID()}@example.test` },
+      });
+      const organization = await transaction.organization.create({
+        data: {
+          slug: `${label}-${randomUUID().slice(0, 8)}`,
+          displayName: `Support grant test ${label}`,
+          status: 'ACTIVE',
+        },
+      });
+      await transaction.organizationMembership.create({
+        data: {
+          organizationId: organization.id,
+          userId: owner.id,
+          role: 'OWNER',
+          status: 'ACTIVE',
+          activatedAt: new Date(),
+        },
+      });
+      return organization;
     });
   }
 
