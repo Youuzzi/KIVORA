@@ -32,6 +32,7 @@ interface CustomerSessionRecord extends SessionRecord {
 }
 
 interface PlatformSessionRecord extends SessionRecord {
+  session_id: string;
   staff_status: PlatformStaffStatus;
   assurance_level: string;
   assurance_at: Date | null;
@@ -107,6 +108,7 @@ export class SessionPrincipalResolver {
     const now = new Date();
     const rows = await this.prisma.$queryRawUnsafe<PlatformSessionRecord[]>(
       `SELECT
+         session."id" AS "session_id",
          session."user_id",
          session."principal_domain",
          session."organization_id",
@@ -159,6 +161,7 @@ export class SessionPrincipalResolver {
       sessionPrincipalDomain: 'PLATFORM' as SessionPrincipalDomain,
       userId: session.user_id,
       staffIdentityId: session.platform_staff_identity_id,
+      sessionId: session.session_id,
       role: session.platform_role,
       staffStatus: session.staff_status,
       mfaVerified: true,

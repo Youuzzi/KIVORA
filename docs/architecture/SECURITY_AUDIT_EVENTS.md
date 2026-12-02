@@ -1,6 +1,6 @@
 # Security Audit Events
 
-**Status:** Append-only persistence and transaction-bound writer implemented in PR #28; organization lifecycle audit integrated in PR #29; identity-token issuance and successful consumption integrated in PR #30; reusable authorization decision auditing added in PR #31. Platform role assignment/revocation governance is added in PR #32; support-grant lifecycle and per-request organization-metadata access auditing are implemented in PR #34. Wider business-service adoption and later business mutation audits remain pending.
+**Status:** Append-only persistence and transaction-bound writer implemented in PR #28; organization lifecycle audit integrated in PR #29; identity-token issuance and successful consumption integrated in PR #30; reusable authorization decision auditing added in PR #31. Platform role assignment/revocation governance is added in PR #32; support-grant lifecycle and per-request organization-metadata access auditing are implemented in PR #34; WebAuthn challenge, credential registration, and authentication auditing are implemented in PR #36. Wider business-service adoption and later business mutation audits remain pending.
 **Related:** [ADR-0002](../decisions/ADR-0002-customer-authorization-platform-governance.md), [Authorization and permission model](../security/AUTHORIZATION_PERMISSION_MODEL.md), [Session principal resolution](SESSION_PRINCIPAL_RESOLUTION.md).
 
 ## Purpose
@@ -25,6 +25,12 @@ The persistence layer is append-only. Each event records an actor trust domain, 
 - Metadata is a flat JSON object with scalar values only, a 4 KiB database bound, and an explicit key allowlist.
 - The allowlist covers role/status transitions, session revocation counts, support-grant identifiers/scopes, authentication method, failure category, tenant status, entitlement key, and changed field names.
 - Email-like values, nested objects, unsupported keys, raw tokens, passwords, cookies, authorization headers, and arbitrary payloads are rejected by the service or database trigger.
+
+## WebAuthn event contract
+
+PR #36 records platform WebAuthn registration/authentication challenge creation and consumption, successful credential registration, successful authentication, and rejected/failed ceremonies. Challenge consumption is audited when the one-time challenge is claimed, before cryptographic verification; a separate failure event records an invalid response. Credential creation or counter/last-use updates and their success audit event commit in the same transaction. Authorization decisions include the resolved platform session ID.
+
+WebAuthn audit metadata is restricted to `authMethod` and `failureCategory`. Never record raw challenges, challenge digests, authenticator assertions, attestation objects, credential IDs, public-key bytes, signatures, client data, origin values, or response bodies. Target identifiers refer to internal challenge/credential row UUIDs, not authenticator credential IDs.
 
 ## Transaction and immutability contract
 

@@ -291,6 +291,7 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
         sessionPrincipalDomain: 'PLATFORM',
         userId: principal.user.id,
         staffIdentityId: principal.staff.id,
+        sessionId: token.session.id,
         role: 'PLATFORM_SECURITY_ADMIN',
         staffStatus: 'ACTIVE',
         mfaVerified: true,

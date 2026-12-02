@@ -1,12 +1,22 @@
 # Platform WebAuthn Security
 
-**Status:** Credential and challenge persistence is introduced in PR #35. Server-side WebAuthn verification, purpose-bound step-up, and public authentication endpoints are not implemented. This document describes the persistence boundary, not a claim of complete MFA.
+**Status:** Credential and challenge persistence is merged in PR #35. PR #36 adds internal server-side ceremony verification using the pinned @simplewebauthn/server 14.1.0 package. Purpose-bound step-up and public authentication endpoints remain unimplemented. This document does not claim that the entire MFA release gate is complete.
 
 ## Security boundary
 
 Platform staff use WebAuthn/passkeys as the primary MFA method. User verification is mandatory and must be validated by a trusted server-side verifier. SMS is not an accepted platform MFA method. TOTP is out of scope for this increment and cannot silently satisfy the strongest governance assurance.
 
-The existing BrowserSession.assuranceLevel = MFA_WEBAUTHN field is only persisted session metadata today. Until a trusted WebAuthn verifier issues sessions from a successfully verified ceremony, that value must not be treated as proof of a fresh ceremony or as purpose-bound authorization evidence. No public platform login, enrollment, MFA, recovery, or support-grant route may be exposed based on the current label alone.
+The existing BrowserSession.assuranceLevel = MFA_WEBAUTHN field is persisted session metadata, not proof of a fresh ceremony or purpose-bound authorization evidence. PR #36's internal service requires a currently active PLATFORM session and revalidates the exact session, user, staff identity, and role from PostgreSQL under row locks; it does not issue sessions. No public platform login, enrollment, MFA, recovery, or support-grant route may be exposed based on the current label alone.
+
+## Runtime configuration
+
+The internal verifier requires explicit deployment configuration:
+
+- `KIVORA_WEBAUTHN_RP_ID`: a bare relying-party domain (for example, `platform.example.com`); use `localhost` only for local development.
+- `KIVORA_WEBAUTHN_ALLOWED_ORIGINS`: a comma-separated allowlist of canonical HTTPS origins. HTTP is accepted only for localhost development origins. Each origin must be the RP ID itself or a subdomain of it.
+- `KIVORA_WEBAUTHN_RP_NAME`: optional display name, defaulting to `KIVORA Platform` and limited to 64 characters.
+
+The verifier fails closed when configuration is absent or malformed. It never derives RP ID or allowed origins from request headers. The configuration is read when an internal ceremony is started or completed; missing values do not prevent unrelated application modules from starting.
 
 ## Credential registry
 
@@ -31,9 +41,9 @@ Each challenge is bound to:
 - One platform staff identity.
 - One exact PLATFORM browser session belonging to that staff identity.
 - One ceremony: REGISTRATION or AUTHENTICATION.
-- An expiry no later than five minutes after creation.
+- An expiry no later than five minutes after creation. The current service issues a four-minute challenge to leave clock-skew and transaction margin.
 
-Challenge claims cannot be changed. Consumption is terminal and must occur once, before expiry, while the exact session and staff/user identities remain active. PostgreSQL row locks serialize concurrent consumption. Expired or consumed challenges must be rejected even if cleanup has not run.
+Challenge claims cannot be changed. The internal service claims and audits a challenge in a transaction before attempting cryptographic verification; therefore invalid responses also consume the challenge and cannot be retried. Consumption is terminal and must occur once, before expiry, while the exact session and staff/user identities remain active. PostgreSQL row locks serialize concurrent consumption. Expired or consumed challenges are rejected even if cleanup has not run.
 
 ## Required server-side verification
 
@@ -49,7 +59,7 @@ Before creating a credential or consuming a challenge, the future verifier must 
 8. Active user, active platform staff identity, exact active platform session, and current authorization state.
 9. Atomic challenge consumption and credential mutation with required security audit writes.
 
-The verifier must use a maintained WebAuthn implementation rather than custom CBOR, COSE, or signature parsing. The concrete package/version and its supported Node.js runtime must be reviewed before dependency adoption. RP ID and allowed origins must come from validated deployment configuration, never request headers supplied by an untrusted client.
+The verifier uses the maintained @simplewebauthn/server package pinned to 14.1.0. The package documents support for Node.js LTS 22 and higher, matching the repository runtime. Registration and authentication call the package verification functions with an expected-challenge digest callback, explicit RP ID, allowed origin(s), and requireUserVerification=true. Registration options require user verification and a discoverable credential; attestation is set to none to avoid collecting authenticator identity while still validating credential structure and user-verification flags. The supported credential algorithms are explicitly limited to ES256 and RS256. RP ID and allowed origins come from validated deployment configuration, never request headers supplied by an untrusted client.
 
 ## Purpose-bound step-up is a separate gate
 
