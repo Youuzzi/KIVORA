@@ -195,7 +195,7 @@ export class PlatformWebAuthnService {
 
     try {
       const saved = await this.prisma.$transaction(async (transaction) => {
-        const context = await this.assertCurrentPlatformContext(transaction, principal);
+        const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const duplicate = await transaction.platformWebAuthnCredential.findUnique({
           where: { credentialId: credential.id },
           select: { id: true },
@@ -614,7 +614,7 @@ export class PlatformWebAuthnService {
 
     try {
       return await this.prisma.$transaction(async (transaction) => {
-        const context = await this.assertCurrentPlatformContext(transaction, principal);
+        const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const rows = await transaction.$queryRaw<LockedChallenge[]>`
           SELECT
             challenge."id"::text AS "id",
