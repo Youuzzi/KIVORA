@@ -1,6 +1,6 @@
 # Platform Support Grant Lifecycle
 
-**Status:** Persistence and PostgreSQL invariants are merged in PR #33; the internal lifecycle service and per-request organization-metadata access enforcement are merged in PR #34. Platform WebAuthn credential/challenge persistence is being added in PR #35. Cryptographic verification and purpose-bound fresh step-up remain pending. No support-grant HTTP endpoints or tenant-content access are exposed.
+**Status:** Persistence and PostgreSQL invariants are merged in PR #33; the internal lifecycle service and per-request organization-metadata access enforcement are merged in PR #34. Platform WebAuthn credential/challenge persistence is merged in PR #35. Cryptographic verification is being implemented in PR #36; purpose-bound fresh step-up remains pending. No support-grant HTTP endpoints or tenant-content access are exposed.
 
 ## Security boundary
 
