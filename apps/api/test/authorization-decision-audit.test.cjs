@@ -83,40 +83,30 @@ describe('Authorization decision audit service', () => {
       assert.equal(events[0].organizationId, ORGANIZATION_ID);
       assert.equal(events[0].targetType, 'CUSTOMER_MEMBERSHIP');
       assert.equal(events[0].targetId, MEMBERSHIP_ID);
-      assert.equal(
-        events[0].eventType,
-        'AUTHORIZATION.CUSTOMER_PERMISSION_DECIDED',
-      );
+      assert.equal(events[0].eventType, 'AUTHORIZATION.CUSTOMER_PERMISSION_DECIDED');
       assert.equal(events[0].outcome, 'SUCCEEDED');
       assert.equal(events[0].reasonCode, 'PERMISSION_ORGANIZATION_READ');
       assert.equal(events[0].requestId, 'req-customer-allow-01');
     },
   );
 
-  testCase(
-    'records a denied customer permission and preserves the policy denial',
-    async () => {
-      const { events, service } = harness();
+  testCase('records a denied customer permission and preserves the policy denial', async () => {
+    const { events, service } = harness();
 
-      await assert.rejects(
-        service.authorizeCustomer(
-          customer('AUTHOR'),
-          'member.remove',
-          {
-            organizationId: ORGANIZATION_ID,
-            resourceOrganizationId: ORGANIZATION_ID,
-            targetRole: 'EDITOR',
-          },
-        ),
-        /not authorized/,
-      );
+    await assert.rejects(
+      service.authorizeCustomer(customer('AUTHOR'), 'member.remove', {
+        organizationId: ORGANIZATION_ID,
+        resourceOrganizationId: ORGANIZATION_ID,
+        targetRole: 'EDITOR',
+      }),
+      /not authorized/,
+    );
 
-      assert.equal(events.length, 1);
-      assert.equal(events[0].outcome, 'DENIED');
-      assert.equal(events[0].reasonCode, 'PERMISSION_MEMBER_REMOVE');
-      assert.equal(events[0].actorDomain, 'CUSTOMER');
-    },
-  );
+    assert.equal(events.length, 1);
+    assert.equal(events[0].outcome, 'DENIED');
+    assert.equal(events[0].reasonCode, 'PERMISSION_MEMBER_REMOVE');
+    assert.equal(events[0].actorDomain, 'CUSTOMER');
+  });
 
   testCase(
     'records platform authorization denials without crossing into customer context',
@@ -124,10 +114,7 @@ describe('Authorization decision audit service', () => {
       const { events, service } = harness();
 
       await assert.rejects(
-        service.authorizePlatform(
-          platform('PLATFORM_SUPPORT'),
-          'platform.billing.manage',
-        ),
+        service.authorizePlatform(platform('PLATFORM_SUPPORT'), 'platform.billing.manage'),
         /not authorized/,
       );
 
@@ -138,10 +125,7 @@ describe('Authorization decision audit service', () => {
       assert.equal(events[0].targetType, 'PLATFORM_STAFF_IDENTITY');
       assert.equal(events[0].targetId, STAFF_ID);
       assert.equal(events[0].outcome, 'DENIED');
-      assert.equal(
-        events[0].reasonCode,
-        'PERMISSION_PLATFORM_BILLING_MANAGE',
-      );
+      assert.equal(events[0].reasonCode, 'PERMISSION_PLATFORM_BILLING_MANAGE');
     },
   );
 
@@ -172,42 +156,36 @@ describe('Authorization decision audit service', () => {
     },
   );
 
-  testCase(
-    'fails closed when the audit writer cannot persist an allowed decision',
-    async () => {
-      const { service } = harness({
-        auditError: new Error('audit store unavailable'),
-      });
+  testCase('fails closed when the audit writer cannot persist an allowed decision', async () => {
+    const { service } = harness({
+      auditError: new Error('audit store unavailable'),
+    });
 
-      await assert.rejects(
-        service.authorizeCustomer(customer(), 'organization.read', {
-          organizationId: ORGANIZATION_ID,
-        }),
-        /audit store unavailable/,
-      );
-    },
-  );
+    await assert.rejects(
+      service.authorizeCustomer(customer(), 'organization.read', {
+        organizationId: ORGANIZATION_ID,
+      }),
+      /audit store unavailable/,
+    );
+  });
 
-  testCase(
-    'records unexpected policy evaluation errors as failed decisions',
-    async () => {
-      const policy = {
-        authorizeCustomer() {
-          throw new Error('unexpected policy failure');
-        },
-      };
-      const { events, service } = harness({ policy });
+  testCase('records unexpected policy evaluation errors as failed decisions', async () => {
+    const policy = {
+      authorizeCustomer() {
+        throw new Error('unexpected policy failure');
+      },
+    };
+    const { events, service } = harness({ policy });
 
-      await assert.rejects(
-        service.authorizeCustomer(customer(), 'organization.read', {
-          organizationId: ORGANIZATION_ID,
-        }),
-        /unexpected policy failure/,
-      );
+    await assert.rejects(
+      service.authorizeCustomer(customer(), 'organization.read', {
+        organizationId: ORGANIZATION_ID,
+      }),
+      /unexpected policy failure/,
+    );
 
-      assert.equal(events.length, 1);
-      assert.equal(events[0].outcome, 'FAILED');
-      assert.equal(events[0].reasonCode, 'POLICY_EVALUATION_ERROR');
-    },
-  );
+    assert.equal(events.length, 1);
+    assert.equal(events[0].outcome, 'FAILED');
+    assert.equal(events[0].reasonCode, 'POLICY_EVALUATION_ERROR');
+  });
 });
