@@ -118,23 +118,44 @@ export function normalizePlatformMfaStepUpAction(
 
 export function digestPlatformMfaStepUpAction(action: PlatformMfaStepUpAction): string {
   const normalized = normalizePlatformMfaStepUpAction(action);
-  const canonicalValues =
-    normalized.purpose === 'SUPPORT_GRANT_REQUEST'
-      ? [
-          normalized.purpose,
-          normalized.organizationId,
-          normalized.caseReference,
-          normalized.reason,
-          normalized.durationMinutes,
-        ]
-      : normalized.purpose === 'SUPPORT_GRANT_APPROVE' ||
-          normalized.purpose === 'SUPPORT_GRANT_REJECT'
-        ? [normalized.purpose, normalized.requestId, normalized.decisionReason]
-        : normalized.purpose === 'SUPPORT_GRANT_CANCEL'
-          ? [normalized.purpose, normalized.requestId, normalized.cancellationReason]
-          : normalized.purpose === 'SUPPORT_GRANT_REVOKE'
-            ? [normalized.purpose, normalized.grantId, normalized.revocationReason]
-            : [normalized.purpose, normalized.grantId];
+  let canonicalValues: (string | number)[];
+
+  switch (normalized.purpose) {
+    case 'SUPPORT_GRANT_REQUEST':
+      canonicalValues = [
+        normalized.purpose,
+        normalized.organizationId,
+        normalized.caseReference,
+        normalized.reason,
+        normalized.durationMinutes,
+      ];
+      break;
+    case 'SUPPORT_GRANT_APPROVE':
+    case 'SUPPORT_GRANT_REJECT':
+      canonicalValues = [
+        normalized.purpose,
+        normalized.requestId,
+        normalized.decisionReason,
+      ];
+      break;
+    case 'SUPPORT_GRANT_CANCEL':
+      canonicalValues = [
+        normalized.purpose,
+        normalized.requestId,
+        normalized.cancellationReason,
+      ];
+      break;
+    case 'SUPPORT_GRANT_REVOKE':
+      canonicalValues = [
+        normalized.purpose,
+        normalized.grantId,
+        normalized.revocationReason,
+      ];
+      break;
+    case 'SUPPORT_GRANT_METADATA_READ':
+      canonicalValues = [normalized.purpose, normalized.grantId];
+      break;
+  }
 
   return createHash('sha256')
     .update('KIVORA:PLATFORM:MFA:STEP_UP_ACTION:v1\0')
