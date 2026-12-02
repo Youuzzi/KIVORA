@@ -130,7 +130,7 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
       createRequest(requester, organization, {
         requestedExpiresAt: new Date(Date.now() + 61 * 60 * 1000),
       }),
-      /support_grant_requests_expiry_check/i,
+      /must expire within 60 minutes/i,
     );
   });
 
@@ -310,6 +310,26 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
     },
   );
 
+  testCase('allows an active PLATFORM_SECURITY_ADMIN to revoke another support grant', async () => {
+    const requester = await createStaff('grant-admin-revoke-requester', 'PLATFORM_SUPPORT');
+    const approver = await createStaff('grant-admin-revoke-approver', 'PLATFORM_ADMIN');
+    const securityAdmin = await createStaff('grant-admin-revoke-security', 'PLATFORM_SECURITY_ADMIN');
+    const organization = await createOrganization('grant-admin-revoke');
+    const request = await createRequest(requester, organization);
+    const { approval } = await approveRequest(request, approver);
+    const grant = await createGrant(request, approval);
+
+    const revoked = await prisma.supportGrant.update({
+      where: { id: grant.id },
+      data: {
+        revokedAt: new Date(),
+        revokedByStaffIdentityId: securityAdmin.staff.id,
+        revocationReason: 'Security review ended the support session',
+      },
+    });
+    assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
+  });
+
   testCase(
     'records access only for the approved requester, tenant, scope, and active grant',
     async () => {
@@ -333,6 +353,14 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
       });
       assert.equal(accessEvent.grantId, grant.id);
       assert.equal(accessEvent.organizationId, organization.id);
+
+      await assert.rejects(
+        prisma.supportGrantOrganizationMetadataScope.update({
+          where: { grantId: grant.id },
+          data: { organizationId: otherOrganization.id },
+        }),
+        /resource scopes are immutable/i,
+      );
 
       await assert.rejects(
         prisma.supportGrantAccessEvent.create({
@@ -367,6 +395,26 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
       await assert.rejects(
         prisma.supportGrantAccessEvent.delete({ where: { id: accessEvent.id } }),
         /append-only/i,
+      );
+
+      await prisma.supportGrant.update({
+        where: { id: grant.id },
+        data: {
+          revokedAt: new Date(),
+          revokedByStaffIdentityId: requester.staff.id,
+          revocationReason: 'Support case resolved before the next access',
+        },
+      });
+      await assert.rejects(
+        prisma.supportGrantAccessEvent.create({
+          data: {
+            grantId: grant.id,
+            organizationId: organization.id,
+            actorStaffIdentityId: requester.staff.id,
+            scope: 'ORGANIZATION_METADATA_READ',
+          },
+        }),
+        /not currently effective/i,
       );
     },
   );
