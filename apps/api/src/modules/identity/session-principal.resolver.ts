@@ -72,11 +72,10 @@ export class SessionPrincipalResolver {
       tokenDigest,
     );
 
-    if (rows.length !== 1) {
+    const session = rows[0];
+    if (rows.length !== 1 || !session) {
       throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
     }
-
-    const session = rows[0];
     const now = new Date();
     if (
       session.principal_domain !== 'CUSTOMER' ||
