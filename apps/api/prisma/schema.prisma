@@ -321,6 +321,7 @@ model PlatformMfaStepUpEvidence {
   id               String                   @id @default(uuid()) @db.Uuid
   staffIdentityId  String                   @map("staff_identity_id") @db.Uuid
   browserSessionId String                   @map("browser_session_id") @db.Uuid
+  challengeId      String                   @unique(map: "platform_mfa_step_up_evidence_challenge_id_key") @map("challenge_id") @db.Uuid
   purpose          PlatformMfaStepUpPurpose
   actionDigest     String                   @map("action_digest") @db.Char(64)
   tokenDigest      String                   @unique(map: "platform_mfa_step_up_evidence_token_digest_key") @map("token_digest") @db.Char(64)
@@ -330,6 +331,7 @@ model PlatformMfaStepUpEvidence {
   createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   staffIdentity    PlatformStaffIdentity    @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
   browserSession   BrowserSession           @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
+  challenge        PlatformWebAuthnChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict)
 
   @@index([staffIdentityId, expiresAt], map: "platform_mfa_step_up_evidence_staff_expiry_idx")
   @@index([browserSessionId, expiresAt], map: "platform_mfa_step_up_evidence_session_expiry_idx")
