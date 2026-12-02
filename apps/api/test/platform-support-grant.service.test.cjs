@@ -625,7 +625,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       purpose: 'SUPPORT_GRANT_METADATA_READ',
       grantId: decision.grantId,
     };
-    const token = await issueStepUp(requester, 'PLATFORM_SUPPORT', action);
+    const token = await issueStepUp(requester, action);
     await assert.rejects(
       serviceWithFailingAudit.readOrganizationMetadata(
         principal(requester, 'PLATFORM_SUPPORT'),
