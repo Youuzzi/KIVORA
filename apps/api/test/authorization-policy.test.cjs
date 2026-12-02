@@ -418,7 +418,10 @@ describe('Platform authorization policy', () => {
       policy.authorizePlatform(platform('PLATFORM_ADMIN'), 'platform.support.grant.revoke'),
     );
     assert.doesNotThrow(() =>
-      policy.authorizePlatform(platform('PLATFORM_SECURITY_ADMIN'), 'platform.support.grant.revoke'),
+      policy.authorizePlatform(
+        platform('PLATFORM_SECURITY_ADMIN'),
+        'platform.support.grant.revoke',
+      ),
     );
   });
 
