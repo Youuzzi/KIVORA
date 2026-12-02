@@ -1,7 +1,7 @@
 # Stage 2 Authorization and Permission Model
 
 **Status:** Accepted — Stage 2 authorization policy baseline; implementation contract must preserve these boundaries.
-**Implementation status:** PR #26 adds the internal fail-closed customer/platform role evaluator and its unit tests. PR #27 adds read-only customer/platform session principal resolution with live session, membership/staff, organization, role-assignment, expiry, revocation, and platform WebAuthn assurance checks. Neither increment adds HTTP guards/controllers or wires authorization into every business service/repository. Support-grant evaluation, live entitlement integration, audit writes, and request ingress remain separate implementation gates.  
+**Implementation status:** PR #26 adds the internal fail-closed customer/platform role evaluator; PR #27 adds live session-principal resolution; PRs #28–#31 add append-only audit persistence, lifecycle/authorization decision auditing; PR #32 adds platform role governance; PR #33 adds support-grant persistence; PR #34 is implementing the internal support-grant lifecycle service and per-request organization-metadata access enforcement. No public HTTP authentication or support-grant endpoints are exposed. Fresh MFA step-up, live entitlement integration, and adoption by all business services remain separate implementation gates.  
 **Date:** 2026-11-30  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [Product vision](../product/PRODUCT_VISION.md), [Security baseline](SECURITY_BASELINE.md)
 
@@ -108,9 +108,11 @@ Platform role assignment itself is a privileged operation and must be protected 
 
 Support access is a separate, explicit grant, not a permission bundled into `PLATFORM_SUPPORT`.
 
-A grant must include at minimum: requesting staff principal, approving principal (different person), target organization, case/reason, exact capability/resource scope, creation time, expiry, revocation state, and audit correlation ID. It must be time-limited, revocable, and checked at each access. Self-approval is denied. No grant means no tenant content access.
+A grant must include at minimum: requesting staff principal, approving principal (different person), target organization, case/reason, exact capability/resource scope, creation time, expiry, revocation state, and audit correlation ID. It must be time-limited, revocable, and checked at each access. Self-approval is denied. `PLATFORM_SUPPORT` has no direct `platform.tenant.metadata.read` permission; it may read organization metadata only through `platform.support.grant.use` and a valid grant. No grant means no tenant-specific data access.
 
 **Initial-release policy:** support grants are read-only, limited to explicitly selected resources and capabilities, and expire after no more than 60 minutes. The requester and approver must be different platform staff members; approval must be recorded before access. Every read is attributable to the actual staff principal and audited. Grants are revocable immediately and revalidated on every access. No write access, silent impersonation, self-approval, standing access, or break-glass bypass is permitted in the initial release. Any later exception requires a separate security ADR and approval.
+
+The first supported scope is `ORGANIZATION_METADATA_READ` for one active organization. The service returns only `id`, `slug`, `displayName`, `status`, `createdAt`, and `updatedAt`; it must never return the full Organization record. A different active `PLATFORM_ADMIN` or `PLATFORM_SECURITY_ADMIN` approves; `PLATFORM_OWNER` does not approve. The requester may revoke their own grant; `PLATFORM_OWNER`, `PLATFORM_ADMIN`, and `PLATFORM_SECURITY_ADMIN` may revoke any grant. `PLATFORM_SUPPORT` may request, use, and revoke only its own grant.
 
 ## 7. Separation from entitlements
 
