@@ -105,8 +105,7 @@ export class SecurityAuditService {
 
     for (const [key, value] of Object.entries(metadata)) {
       if (
-        (key === 'mfaPurpose' &&
-          (typeof value !== 'string' || !ALLOWED_MFA_PURPOSES.has(value))) ||
+        (key === 'mfaPurpose' && (typeof value !== 'string' || !ALLOWED_MFA_PURPOSES.has(value))) ||
         !ALLOWED_METADATA_KEYS.has(key) ||
         !(
           value === null ||

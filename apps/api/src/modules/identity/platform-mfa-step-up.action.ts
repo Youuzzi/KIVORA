@@ -34,10 +34,7 @@ export type PlatformMfaStepUpAction =
       grantId: string;
     };
 
-const PURPOSE_PERMISSION: Record<
-  PlatformMfaStepUpAction['purpose'],
-  PlatformPermission
-> = {
+const PURPOSE_PERMISSION: Record<PlatformMfaStepUpAction['purpose'], PlatformPermission> = {
   SUPPORT_GRANT_REQUEST: 'platform.support.grant.request',
   SUPPORT_GRANT_APPROVE: 'platform.support.grant.approve',
   SUPPORT_GRANT_REJECT: 'platform.support.grant.approve',
@@ -71,18 +68,12 @@ export function normalizePlatformMfaStepUpAction(
   switch (action.purpose) {
     case 'SUPPORT_GRANT_REQUEST': {
       const caseReference =
-        typeof action.caseReference === 'string'
-          ? action.caseReference.trim()
-          : '';
+        typeof action.caseReference === 'string' ? action.caseReference.trim() : '';
       if (!CASE_REFERENCE_PATTERN.test(caseReference)) {
         throw new BadRequestException('A valid support case reference is required.');
       }
       const durationMinutes = action.durationMinutes;
-      if (
-        !Number.isInteger(durationMinutes) ||
-        durationMinutes < 1 ||
-        durationMinutes > 60
-      ) {
+      if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 60) {
         throw new BadRequestException('Support grant duration must be between 1 and 60 minutes.');
       }
       return {
@@ -98,10 +89,7 @@ export function normalizePlatformMfaStepUpAction(
       return {
         purpose: action.purpose,
         requestId: normalizeUuid(action.requestId, 'Support grant request ID'),
-        decisionReason: normalizeText(
-          action.decisionReason,
-          'Support grant decision reason',
-        ),
+        decisionReason: normalizeText(action.decisionReason, 'Support grant decision reason'),
       };
     case 'SUPPORT_GRANT_CANCEL':
       return {
@@ -116,10 +104,7 @@ export function normalizePlatformMfaStepUpAction(
       return {
         purpose: action.purpose,
         grantId: normalizeUuid(action.grantId, 'Support grant ID'),
-        revocationReason: normalizeText(
-          action.revocationReason,
-          'Support grant revocation reason',
-        ),
+        revocationReason: normalizeText(action.revocationReason, 'Support grant revocation reason'),
       };
     case 'SUPPORT_GRANT_METADATA_READ':
       return {
@@ -131,9 +116,7 @@ export function normalizePlatformMfaStepUpAction(
   }
 }
 
-export function digestPlatformMfaStepUpAction(
-  action: PlatformMfaStepUpAction,
-): string {
+export function digestPlatformMfaStepUpAction(action: PlatformMfaStepUpAction): string {
   const normalized = normalizePlatformMfaStepUpAction(action);
   const canonicalValues =
     normalized.purpose === 'SUPPORT_GRANT_REQUEST'
@@ -148,17 +131,9 @@ export function digestPlatformMfaStepUpAction(
           normalized.purpose === 'SUPPORT_GRANT_REJECT'
         ? [normalized.purpose, normalized.requestId, normalized.decisionReason]
         : normalized.purpose === 'SUPPORT_GRANT_CANCEL'
-          ? [
-              normalized.purpose,
-              normalized.requestId,
-              normalized.cancellationReason,
-            ]
+          ? [normalized.purpose, normalized.requestId, normalized.cancellationReason]
           : normalized.purpose === 'SUPPORT_GRANT_REVOKE'
-            ? [
-                normalized.purpose,
-                normalized.grantId,
-                normalized.revocationReason,
-              ]
+            ? [normalized.purpose, normalized.grantId, normalized.revocationReason]
             : [normalized.purpose, normalized.grantId];
 
   return createHash('sha256')
