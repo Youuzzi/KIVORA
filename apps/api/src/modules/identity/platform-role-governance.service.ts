@@ -58,7 +58,9 @@ export class PlatformRoleGovernanceService {
           select: { id: true },
         });
         if (existingAssignment) {
-          throw new ConflictException('The target staff identity already has an active platform role.');
+          throw new ConflictException(
+            'The target staff identity already has an active platform role.',
+          );
         }
 
         const assignment = await transaction.platformRoleAssignment.create({
@@ -92,7 +94,9 @@ export class PlatformRoleGovernanceService {
         'code' in error &&
         error.code === 'P2002'
       ) {
-        throw new ConflictException('The target staff identity already has an active platform role.');
+        throw new ConflictException(
+          'The target staff identity already has an active platform role.',
+        );
       }
       throw error;
     }
@@ -228,7 +232,9 @@ export class PlatformRoleGovernanceService {
   private validateReason(reason: string): string {
     const normalized = typeof reason === 'string' ? reason.trim() : '';
     if (normalized.length === 0 || normalized.length > 500) {
-      throw new ForbiddenException('A platform role change reason of 1 to 500 characters is required.');
+      throw new ForbiddenException(
+        'A platform role change reason of 1 to 500 characters is required.',
+      );
     }
     return normalized;
   }
