@@ -5,7 +5,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
   type AuthenticationResponseJSON,
-  type AuthenticatorTransportFuture,
+  type AuthenticatorTransport,
   type RegistrationResponseJSON,
   type WebAuthnCredential,
 } from '@simplewebauthn/server';
@@ -111,7 +111,7 @@ export class PlatformWebAuthnService {
         excludeCredentials: existingCredentials.map((credential) => ({
           id: credential.credentialId,
           ...(credential.transports.length > 0
-            ? { transports: credential.transports as AuthenticatorTransportFuture[] }
+            ? { transports: credential.transports as AuthenticatorTransport[] }
             : {}),
         })),
       });
@@ -489,7 +489,7 @@ export class PlatformWebAuthnService {
         });
 
         return {
-          [verifiedPlatformWebAuthnAssertionBrand]: true,
+          [verifiedPlatformWebAuthnAssertionBrand]: true as const,
           staffIdentityId: principal.staffIdentityId,
           sessionId: principal.sessionId!,
           challengeId,
@@ -687,12 +687,13 @@ export class PlatformWebAuthnService {
   }
 
   private webAuthnUserId(staffIdentityId: string): Uint8Array {
-    return new Uint8Array(
-      createHash('sha256')
-        .update('KIVORA:PLATFORM:WEBAUTHN:USER:')
-        .update(staffIdentityId)
-        .digest(),
-    );
+    const digest = createHash('sha256')
+      .update('KIVORA:PLATFORM:WEBAUTHN:USER:')
+      .update(staffIdentityId)
+      .digest();
+    const userId = new Uint8Array(32);
+    userId.set(digest);
+    return userId;
   }
 
   private digestChallenge(challenge: string): string {
