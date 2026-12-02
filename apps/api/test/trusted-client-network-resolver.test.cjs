@@ -55,4 +55,3 @@ describe('TrustedClientNetworkResolver', () => {
     }
   });
 });
-##[group]
