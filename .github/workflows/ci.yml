@@ -45,10 +45,6 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Diagnose support grant test formatting
-        run: |
-          pnpm exec prettier apps/api/test/support-grant-persistence.test.cjs > /tmp/support-grant-persistence.formatted.cjs
-          diff -u apps/api/test/support-grant-persistence.test.cjs /tmp/support-grant-persistence.formatted.cjs || true
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
