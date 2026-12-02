@@ -160,7 +160,10 @@ describe(
       assert.equal(accepted.role, 'EDITOR');
       assert.ok(storedInvitation.acceptedAt);
       const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
-        where: { eventType: 'ORGANIZATION.INVITATION_ACCEPTED', targetId: accepted.membershipId },
+        where: {
+          eventType: 'ORGANIZATION.INVITATION_ACCEPTED',
+          targetId: accepted.membershipId,
+        },
       });
       assert.equal(auditEvent.actorUserId, recipient.id);
       assert.equal(auditEvent.organizationId, organizationId);
@@ -298,7 +301,11 @@ describe(
       await prisma.organizationMembership.create({
         data: { organizationId, userId: active.id, role: 'AUTHOR' },
       });
-      const activeInvite = await createInvitation(organizationId, owner.id, active.normalizedEmail);
+      const activeInvite = await createInvitation(
+        organizationId,
+        owner.id,
+        active.normalizedEmail,
+      );
       await assert.rejects(
         service.acceptInvitation({ userId: active.id, token: activeInvite.token }),
         /existing active or suspended membership/i,
