@@ -74,7 +74,7 @@ describe('Customer authorization policy', () => {
       policy.authorizeCustomer(
         admin,
         'role.assign',
-        customerContext({ targetRole: 'OWNER', stepUpVerified: true }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'OWNER', stepUpVerified: true }),
       ),
     );
     denied(() =>
@@ -88,21 +88,21 @@ describe('Customer authorization policy', () => {
       policy.authorizeCustomer(
         admin,
         'role.assign',
-        customerContext({ targetRole: 'EDITOR', stepUpVerified: true }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'EDITOR', stepUpVerified: true }),
       ),
     );
     assert.doesNotThrow(() =>
       policy.authorizeCustomer(
         admin,
         'member.invite',
-        customerContext({ targetRole: 'AUTHOR' }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'AUTHOR' }),
       ),
     );
     denied(() =>
       policy.authorizeCustomer(
         admin,
         'member.invite',
-        customerContext({ targetRole: 'ADMIN' }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'ADMIN' }),
       ),
     );
   });
@@ -110,20 +110,20 @@ describe('Customer authorization policy', () => {
   it('requires explicit target roles for invitations and member lifecycle operations', () => {
     const owner = customer('OWNER');
 
-    denied(() => policy.authorizeCustomer(owner, 'member.invite', customerContext()));
-    denied(() => policy.authorizeCustomer(owner, 'member.update', customerContext()));
+    denied(() => policy.authorizeCustomer(owner, 'member.invite', customerContext({ resourceOrganizationId: 'org-1' })));
+    denied(() => policy.authorizeCustomer(owner, 'member.update', customerContext({ resourceOrganizationId: 'org-1' })));
     denied(() =>
       policy.authorizeCustomer(
         owner,
         'member.remove',
-        customerContext({ targetRole: 'EDITOR', stepUpVerified: false }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'EDITOR', stepUpVerified: false }),
       ),
     );
     assert.doesNotThrow(() =>
       policy.authorizeCustomer(
         owner,
         'member.remove',
-        customerContext({ targetRole: 'EDITOR', stepUpVerified: true }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'EDITOR', stepUpVerified: true }),
       ),
     );
   });
@@ -139,7 +139,7 @@ describe('Customer authorization policy', () => {
       policy.authorizeCustomer(editor, 'content.publish', resource),
     );
     denied(() =>
-      policy.authorizeCustomer(editor, 'member.invite', customerContext({ targetRole: 'AUTHOR' })),
+      policy.authorizeCustomer(editor, 'member.invite', customerContext({ resourceOrganizationId: 'org-1', targetRole: 'AUTHOR' })),
     );
     denied(() => policy.authorizeCustomer(editor, 'credential.rotate', {
       ...resource,
