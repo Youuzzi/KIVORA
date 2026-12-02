@@ -571,8 +571,18 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       stepUp,
     );
 
+    const action = {
+      purpose: 'SUPPORT_GRANT_METADATA_READ',
+      grantId: decision.grantId,
+    };
+    const token = await issueStepUp(requester, 'PLATFORM_SUPPORT', action);
     await assert.rejects(
-      readOrganizationMetadata(requester, 'PLATFORM_SUPPORT', decision.grantId, 'support-access-audit-failure-01'),
+      serviceWithFailingAudit.readOrganizationMetadata(
+        principal(requester, 'PLATFORM_SUPPORT'),
+        decision.grantId,
+        token,
+        'support-access-audit-failure-01',
+      ),
       /audit store unavailable/i,
     );
 
@@ -604,6 +614,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       prisma,
       authorization,
       failingAudit,
+      stepUp,
     );
 
     await assert.rejects(
