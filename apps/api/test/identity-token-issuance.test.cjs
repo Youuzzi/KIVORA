@@ -8,6 +8,7 @@ const {
 } = require('../dist/modules/email/encryption/email-encryption.js');
 const { EmailOutboxService } = require('../dist/modules/email/email-outbox.service.js');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
+const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 const {
   IdentityTokenIssuanceService,
 } = require('../dist/modules/identity/identity-token-issuance.service.js');
@@ -29,7 +30,8 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     getKeys: () => [{ version: 'issuance-test-v1', secret: Buffer.alloc(32, 41) }],
   });
   const networkIdentifier = '203.0.113.0/24';
-  const service = new IdentityTokenIssuanceService(prisma, outbox, rateLimit, webBaseUrl);
+  const audit = new SecurityAuditService();
+  const service = new IdentityTokenIssuanceService(prisma, outbox, rateLimit, audit, webBaseUrl);
   const createdUserIds = [];
   const createdEmails = [];
 
@@ -89,7 +91,18 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     const rawToken = actionUrl.searchParams.get('token');
 
     assert.equal(token.normalizedEmail, user.normalizedEmail);
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.EMAIL_VERIFICATION_TOKEN_ISSUED', targetId: token.id },
+    });
+    assert.equal(auditEvent.actorDomain, 'CUSTOMER');
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.PASSWORD_RESET_TOKEN_ISSUED', targetId: token.id },
+    });
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
     assert.equal(actionUrl.origin, 'https://app.example.test');
     assert.equal(actionUrl.pathname, '/verify-email');
@@ -184,6 +197,7 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
       prisma,
       failingOutbox,
       rateLimit,
+      audit,
       webBaseUrl,
     );
 
