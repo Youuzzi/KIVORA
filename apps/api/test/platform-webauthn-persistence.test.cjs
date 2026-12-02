@@ -203,6 +203,25 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
     await cleanup([principal]);
   });
 
+  test('rejects consumption after the challenge has expired', async () => {
+    const principal = await createPrincipal();
+    const challenge = await prisma.platformWebAuthnChallenge.create({
+      data: challengeData(principal, {
+        expiresAt: new Date(Date.now() + 300),
+      }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    await assert.rejects(
+      prisma.platformWebAuthnChallenge.update({
+        where: { id: challenge.id },
+        data: { consumedAt: new Date() },
+      }),
+      /consume once while valid/i,
+    );
+    await cleanup([principal]);
+  });
+
   test('rejects a challenge whose staff identity differs from its session', async () => {
     const first = await createPrincipal('webauthn-session-owner');
     const second = await createPrincipal('webauthn-other-staff');
