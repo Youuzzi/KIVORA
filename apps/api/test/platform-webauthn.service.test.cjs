@@ -588,7 +588,7 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       const first = await service.beginAuthentication(principal.principal);
       const second = await service.beginAuthentication(principal.principal);
       const firstResponse = makeAuthenticationResponse(first.options, registered, { counter: 1 });
-      const secondResponse = makeAuthenticationResponse(second.options, registered, { counter: 2 });
+      const secondResponse = makeAuthenticationResponse(second.options, registered, { counter: 1 });
 
       const outcomes = await Promise.allSettled([
         service.completeAuthentication(principal.principal, first.challengeId, firstResponse),
@@ -600,7 +600,7 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
         where: { id: registered.credentialRecordId },
       });
-      assert.ok(stored.signCount === 1n || stored.signCount === 2n);
+      assert.equal(stored.signCount, 1n);
     },
   );
 });
