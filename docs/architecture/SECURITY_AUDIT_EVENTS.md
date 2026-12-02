@@ -1,0 +1,39 @@
+# Security Audit Events
+
+**Status:** Append-only persistence and transaction-bound writer implemented in PR #28; business-service integration remains pending.
+**Related:** [ADR-0002](../decisions/ADR-0002-customer-authorization-platform-governance.md), [Authorization and permission model](../security/AUTHORIZATION_PERMISSION_MODEL.md), [Session principal resolution](SESSION_PRINCIPAL_RESOLUTION.md).
+
+## Purpose
+
+Security audit events are durable evidence of security-relevant actions and outcomes. They are separate from application logs and must not contain credentials, bearer tokens, email addresses, request bodies, or raw network addresses.
+
+The persistence layer is append-only. Each event records an actor trust domain, immutable actor identifiers, optional tenant/session context, a namespaced event type, target identity, outcome, bounded reason/request identifiers, allowlisted metadata, and a database-generated occurrence timestamp.
+
+## Actor domains
+
+- CUSTOMER events require an actor user ID and prohibit a platform staff identity ID.
+- PLATFORM events require both the global actor user ID and platform staff identity ID.
+- SYSTEM events prohibit user and staff actor IDs.
+- Actor and target identifiers are stored as immutable UUID/string snapshots without cascading foreign keys, so deleting or anonymizing a user, tenant, session, or staff identity does not erase historical evidence.
+- Tenant context is optional at the storage layer because identity and platform events may occur outside a tenant. Customer business services must supply the organization ID.
+
+## Safe event payloads
+
+- Event types are namespaced uppercase identifiers, for example ORGANIZATION.MEMBERSHIP_ROLE_CHANGED.
+- Outcomes are SUCCEEDED, DENIED, or FAILED.
+- Reason codes and request IDs are bounded machine-readable values, not free-form narratives.
+- Metadata is a flat JSON object with scalar values only, a 4 KiB database bound, and an explicit key allowlist.
+- The allowlist covers role/status transitions, session revocation counts, support-grant identifiers/scopes, authentication method, failure category, tenant status, entitlement key, and changed field names.
+- Email-like values, nested objects, unsupported keys, raw tokens, passwords, cookies, authorization headers, and arbitrary payloads are rejected by the service or database trigger.
+
+## Transaction and immutability contract
+
+- SecurityAuditService.record requires a caller-owned Prisma transaction. It never starts a separate transaction.
+- A business mutation and its audit event must commit or roll back together.
+- Database constraints enforce actor-domain consistency and stable event shapes.
+- A database trigger rejects UPDATE, DELETE, and TRUNCATE. The application service also exposes no update/delete methods.
+- Indexes support organization, actor, event type, and request-correlation timelines.
+
+## Integration gates
+
+PR #28 supplies the persistence model and writer only. It does not automatically audit existing services. Before public routes or high-risk business operations are enabled, each mutation path must call SecurityAuditService.record in the same transaction and tests must prove both success and rollback evidence. Audit reads must be separately authorized and tenant-scoped; retention, export, and operational alerting require a later policy decision.
