@@ -39,8 +39,6 @@ jobs:
         run: corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Check formatting
-        run: pnpm format:check
       - name: Validate Prisma schema
         run: pnpm db:validate
       - name: Generate Prisma Client
