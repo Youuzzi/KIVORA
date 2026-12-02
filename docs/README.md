@@ -22,14 +22,12 @@ ADR-0007 is proposed and defines the review boundary for initial platform trust-
 
 ## Document status vocabulary
 
-| Status      | Meaning                                                 |
-| ----------- | ------------------------------------------------------- |
-| Proposed    | Under discussion; not an implementation contract yet.  |
-| Accepted    | Direction agreed; implementation may still be pending. |
-| Planned     | Sequenced work; not implemented.                        |
-| Implemented | Code exists; verification may still be pending.         |
-| Verified    | Evidence-backed tests or operational checks passed.    |
-| Deprecated  | Superseded; retained for history.                       |
+- **Proposed** — Under discussion; not an implementation contract yet.
+- **Accepted** — Direction agreed; implementation may still be pending.
+- **Planned** — Sequenced work; not implemented.
+- **Implemented** — Code exists; verification may still be pending.
+- **Verified** — Evidence-backed tests or operational checks passed.
+- **Deprecated** — Superseded; retained for history.
 
 A target-state document is not proof that the described capability exists.
 
