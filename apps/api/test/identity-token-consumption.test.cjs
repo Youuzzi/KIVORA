@@ -116,7 +116,11 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
   it('rolls back email verification when its security audit write fails', async () => {
     const user = await createUser();
     const { rawToken, token } = await createToken(prisma.emailVerificationToken, user);
-    const failingAudit = { record: async () => { throw new Error('forced audit failure'); } };
+    const failingAudit = {
+      record: async () => {
+        throw new Error('forced audit failure');
+      },
+    };
     const failingService = new IdentityTokenConsumptionService(
       prisma,
       passwordHasher,
@@ -296,7 +300,12 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const user = await createUser();
     const { rawToken } = await createToken(prisma.passwordResetToken, user);
     const invalidHasher = { hash: async () => 'plaintext-or-weak-hash' };
-    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher, rateLimit, audit);
+    const invalidService = new IdentityTokenConsumptionService(
+      prisma,
+      invalidHasher,
+      rateLimit,
+      audit,
+    );
 
     await assert.rejects(
       invalidService.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),
