@@ -35,6 +35,16 @@ Adopt exactly six platform role identifiers:
 
 Platform roles are assigned to platform staff identities, never to customer memberships. No platform role grants tenant content access by itself. Platform role assignment is restricted to the platform trust-root governance workflow and is always audited.
 
+#### Platform role assignment and revocation governance
+
+- Only a currently active `PLATFORM_OWNER` may assign or revoke a platform role. The actor's current staff status, user status, and effective active role assignment are re-read under database row locks; a stale session principal is not sufficient authority.
+- The assigning/revoking staff identity and target staff identity must be different, and both identities and their user accounts must be active.
+- A staff identity may hold at most one active platform role. Role changes are explicit revoke-and-grant transitions; assignment history is immutable and revocation is terminal.
+- A `PLATFORM_OWNER` may delegate another `PLATFORM_OWNER`, but cannot revoke their own role. The governance service prevents removal of the final active trust root.
+- The role mutation and its `PLATFORM.STAFF_ROLE_ASSIGNED` or `PLATFORM.STAFF_ROLE_REVOKED` audit event commit or roll back together. The authorization decision itself is separately audited and is not evidence that the mutation succeeded.
+- The internal governance service requires an MFA-authenticated platform principal. Fresh step-up authentication is still a release gate and must be enforced by the trusted authentication boundary before any role-governance endpoint or high-risk caller is exposed.
+- Initial trust-root bootstrap is a separate controlled operator procedure. The application governance service does not permit self-assignment or bootstrap an initial `PLATFORM_OWNER`; no public bootstrap endpoint exists.
+
 ### Support grants
 
 - Support access is requested by a PLATFORM_SUPPORT staff member and approved by a different authorized PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN.
