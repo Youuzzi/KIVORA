@@ -49,7 +49,6 @@ export class SessionPrincipalResolver {
     const tokenDigest = this.digestToken(rawToken);
     const rows = await this.prisma.$queryRawUnsafe<CustomerSessionRecord[]>(
       `SELECT
-         session."id" AS "session_id",
          session."user_id",
          session."principal_domain",
          session."organization_id",
@@ -109,6 +108,7 @@ export class SessionPrincipalResolver {
     const now = new Date();
     const rows = await this.prisma.$queryRawUnsafe<PlatformSessionRecord[]>(
       `SELECT
+         session."id" AS "session_id",
          session."user_id",
          session."principal_domain",
          session."organization_id",
