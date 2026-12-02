@@ -214,6 +214,8 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
 };
 
 const RESOURCE_SCOPED_PREFIXES = [
+  'member.',
+  'role.',
   'project.',
   'domain.',
   'content_model.',
