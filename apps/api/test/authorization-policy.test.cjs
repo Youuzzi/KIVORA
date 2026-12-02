@@ -391,6 +391,9 @@ describe('Platform authorization policy', () => {
 
     assert.doesNotThrow(() => policy.authorizePlatform(support, 'platform.support.grant.request'));
     assert.doesNotThrow(() => policy.authorizePlatform(support, 'platform.support.case.manage'));
+    assert.doesNotThrow(() => policy.authorizePlatform(support, 'platform.support.grant.use'));
+    assert.doesNotThrow(() => policy.authorizePlatform(support, 'platform.support.grant.revoke'));
+    denied(() => policy.authorizePlatform(support, 'platform.tenant.metadata.read'));
     denied(() => policy.authorizePlatform(support, 'platform.support.grant.approve'));
     denied(() => policy.authorizePlatform(support, 'platform.billing.manage'));
   });
@@ -407,6 +410,15 @@ describe('Platform authorization policy', () => {
     );
     denied(() =>
       policy.authorizePlatform(platform('PLATFORM_OWNER'), 'platform.support.grant.approve'),
+    );
+    assert.doesNotThrow(() =>
+      policy.authorizePlatform(platform('PLATFORM_OWNER'), 'platform.support.grant.revoke'),
+    );
+    assert.doesNotThrow(() =>
+      policy.authorizePlatform(platform('PLATFORM_ADMIN'), 'platform.support.grant.revoke'),
+    );
+    assert.doesNotThrow(() =>
+      policy.authorizePlatform(platform('PLATFORM_SECURITY_ADMIN'), 'platform.support.grant.revoke'),
     );
   });
 
