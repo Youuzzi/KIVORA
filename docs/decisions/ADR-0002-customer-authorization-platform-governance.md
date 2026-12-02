@@ -49,6 +49,7 @@ Platform roles are assigned to platform staff identities, never to customer memb
 
 - Support access is requested by a PLATFORM_SUPPORT staff member and approved by a different authorized PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN.
 - The initial release supports read-only, resource-scoped grants only. No write, silent impersonation, or standing access.
+- The first supported resource scope is limited to read-only organization metadata. Content, schema, media, and project scopes remain unavailable until their typed scope tables, tenant-safe foreign keys, and field-redaction policies are implemented.
 - Every grant binds a tenant, case/reason, exact resources/capabilities, requester, approver, expiry, and audit correlation.
 - Default expiry is 30 minutes; maximum expiry is 60 minutes. Access is checked on every request and immediately stops on revocation or expiry.
 - Requester self-approval is denied. Both request and approval require MFA-authenticated platform sessions.
