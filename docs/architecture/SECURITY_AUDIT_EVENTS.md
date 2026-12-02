@@ -23,14 +23,14 @@ The persistence layer is append-only. Each event records an actor trust domain, 
 - Outcomes are SUCCEEDED, DENIED, or FAILED.
 - Reason codes and request IDs are bounded machine-readable values, not free-form narratives.
 - Metadata is a flat JSON object with scalar values only, a 4 KiB database bound, and an explicit key allowlist.
-- The allowlist covers role/status transitions, session revocation counts, support-grant identifiers/scopes, authentication method, failure category, tenant status, entitlement key, and changed field names.
+- The allowlist covers role/status transitions, session revocation counts, support-grant identifiers/scopes, authentication method, failure category, the closed MFA purpose enum, tenant status, entitlement key, and changed field names.
 - Email-like values, nested objects, unsupported keys, raw tokens, passwords, cookies, authorization headers, and arbitrary payloads are rejected by the service or database trigger.
 
 ## WebAuthn event contract
 
 PR #36 records platform WebAuthn registration/authentication challenge creation and consumption, successful credential registration, successful authentication, and rejected/failed ceremonies. PR #37 records `PLATFORM.MFA_STEP_UP_ISSUED`, `PLATFORM.MFA_STEP_UP_CONSUMED`, and `PLATFORM.MFA_STEP_UP_DENIED`; the scalar `mfaPurpose` metadata value is restricted to the six closed support-grant purposes. Challenge consumption is audited when the one-time challenge is claimed, before cryptographic verification; a separate failure event records an invalid response. Step-up issuance and consumption events include only `authMethod` and the closed `mfaPurpose` value; evidence tokens, token digests, action digests, reasons, and request bodies are excluded. Credential creation or counter/last-use updates and their success audit event commit in the same transaction. Authorization decisions include the resolved platform session ID.
 
-WebAuthn audit metadata is restricted to `authMethod` and `failureCategory`. Never record raw challenges, challenge digests, authenticator assertions, attestation objects, credential IDs, public-key bytes, signatures, client data, origin values, or response bodies. Target identifiers refer to internal challenge/credential row UUIDs, not authenticator credential IDs.
+WebAuthn audit metadata is restricted to `authMethod`, `failureCategory`, and the closed `mfaPurpose` enum on purpose-bound authentication/step-up events. Never record raw challenges, challenge digests, authenticator assertions, attestation objects, credential IDs, public-key bytes, signatures, client data, origin values, or response bodies. Target identifiers refer to internal challenge/credential row UUIDs, not authenticator credential IDs.
 
 ## Transaction and immutability contract
 
