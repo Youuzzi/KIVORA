@@ -139,8 +139,6 @@ CREATE TABLE "platform_mfa_step_up_evidence" (
       "consumed_at" IS NULL
       OR ("consumed_at" >= "verified_at" AND "consumed_at" <= "expires_at")
     ),
-  CONSTRAINT "platform_mfa_step_up_evidence_verified_at_check"
-    CHECK ("verified_at" <= "created_at" + INTERVAL '5 seconds'),
   CONSTRAINT "platform_mfa_step_up_evidence_staff_fkey"
     FOREIGN KEY ("staff_identity_id")
     REFERENCES "platform_staff_identities"("id")
