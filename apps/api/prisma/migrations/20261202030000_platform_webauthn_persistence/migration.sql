@@ -163,6 +163,21 @@ BEFORE UPDATE ON "platform_webauthn_credentials"
 FOR EACH ROW
 EXECUTE FUNCTION "protect_platform_webauthn_credential_update"();
 
+CREATE FUNCTION "reject_platform_webauthn_credential_delete"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+BEGIN
+  RAISE EXCEPTION 'Platform WebAuthn credentials are retained; revoke instead of deleting';
+  RETURN NULL;
+END;
+$;
+
+CREATE TRIGGER "platform_webauthn_credentials_no_delete"
+BEFORE DELETE ON "platform_webauthn_credentials"
+FOR EACH ROW
+EXECUTE FUNCTION "reject_platform_webauthn_credential_delete"();
+
 CREATE FUNCTION "validate_platform_webauthn_challenge_insert"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -258,7 +273,8 @@ BEGIN
     RAISE EXCEPTION 'WebAuthn challenge consumption is terminal';
   END IF;
 
-  IF NEW."consumed_at" IS NULL OR NEW."consumed_at" < OLD."created_at"
+  IF NEW."consumed_at" IS NULL OR OLD."expires_at" <= clock_timestamp()
+     OR NEW."consumed_at" < OLD."created_at"
      OR NEW."consumed_at" > OLD."expires_at"
      OR NEW."consumed_at" > clock_timestamp() + INTERVAL '5 seconds' THEN
     RAISE EXCEPTION 'WebAuthn challenge may only be consumed once while valid';
