@@ -37,7 +37,11 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     audit,
     new AuthorizationPolicyService(),
   );
-  const stepUp = new PlatformMfaStepUpService(audit, new PlatformSessionContextService());
+  const stepUp = new PlatformMfaStepUpService(
+    audit,
+    new PlatformSessionContextService(),
+    new AuthorizationPolicyService(),
+  );
   const service = new PlatformSupportGrantService(prisma, authorization, audit, stepUp);
   let bootstrapActor;
 
