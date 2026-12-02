@@ -1,0 +1,70 @@
+# KIVORA Management Experience
+
+**Status:** Accepted product/UI direction; implementation is incremental.  
+**Scope:** Tenant Workspace, Platform Console, and the shared management-web foundation.
+
+## 1. Product experience boundaries
+
+KIVORA has three distinct web experiences:
+
+1. **Public website** — product information and customer acquisition; no management capabilities.
+2. **Tenant Workspace** — organization members manage projects, content, media, integrations, and organization settings.
+3. **Platform Console** — authorized ZiroCraft staff operate platform governance, support grants, billing operations, security controls, and audit review.
+
+Tenant Workspace and Platform Console are separate security contexts. They may share low-level visual primitives, but must not share authorization assumptions, navigation models, session context, or data-fetching shortcuts. A platform role never implies tenant membership or unrestricted tenant-content access. A customer role never implies platform access.
+
+## 2. Tenant Workspace
+
+Primary navigation: Overview; Content (Entries, Collections/Content types, Reviews and publishing queue); Media; Projects (Websites and applications, Domains, Delivery credentials); Integrations; Team and access; Organization settings; Plan and usage.
+
+Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. The frontend must not infer permissions from role names alone. It consumes effective capabilities from the authenticated backend contract and handles explicit denial responses. Navigation visibility is a usability aid only; every action and resource must still be authorized by the backend for the active tenant and resource scope.
+
+## 3. Platform Console
+
+The Platform Console is a distinct application surface under a separate platform session context.
+
+| Platform role | Primary console area |
+| --- | --- |
+| PLATFORM_OWNER | Platform governance and owner succession controls |
+| PLATFORM_ADMIN | Platform operations and tenant lifecycle coordination |
+| PLATFORM_SUPPORT | Approved, time-limited support grants and scoped support work |
+| PLATFORM_BILLING_ADMIN | Plans, subscriptions, invoices, and future payment operations |
+| PLATFORM_SECURITY_ADMIN | Security policy, incidents, credential containment, and abuse controls |
+| PLATFORM_AUDITOR | Read-only audit and compliance evidence |
+
+The UI must not provide direct tenant-content browsing as a general platform feature. Support access is available only through an approved, scoped, time-limited grant and backend-enforced projection. Navigation is permission-filtered, but backend authorization remains authoritative.
+
+## 4. Shared interaction and visual system
+
+- Use a restrained, light-first administrative interface with neutral surfaces, strong typography, and a single KIVORA accent color.
+- Prioritize information hierarchy, readable tables, clear status labels, predictable forms, and useful empty/error/loading states over decoration.
+- Keep navigation persistent on desktop and compact/collapsible on smaller screens.
+- Support keyboard navigation, visible focus, semantic landmarks, accessible labels, sufficient contrast, and reduced-motion preferences.
+- Make tables usable on narrow screens through deliberate column prioritization or responsive card presentation.
+- Establish consistent spacing, radii, typography, borders, and status semantics through CSS tokens before adding a component library.
+- Avoid adding UI dependencies until component needs and design-system choice are reviewed.
+
+## 5. Frontend/backend parallel delivery contract
+
+Each feature must agree on resource identity and tenant ownership; request/response schemas and API versioning; authentication context and session requirements; effective capabilities and resource-level authorization; validation, conflict, rate-limit, and generic error behavior; pagination/filtering/sorting/concurrency semantics; loading/empty/success/partial/denied UI states; and audit/privacy requirements.
+
+Frontend prototypes may use clearly labeled fixtures while the API is under development. Fixtures must not be presented as live tenant or platform data. Replace them with a typed API adapter only after the corresponding contract is agreed and implemented. Do not add fake authentication, local role switching, or client-side authorization as a substitute for backend controls.
+
+## 6. Route and session boundaries
+
+- `/` remains the public product landing page.
+- `/workspace/**` is reserved for the authenticated Tenant Workspace.
+- `/platform/**` is reserved for the authenticated Platform Console.
+- `/preview/**` may contain static, clearly labeled design previews and must never display real account or tenant data.
+
+Before protected routes are enabled, implement server-side session resolution and route protection consistent with the backend CUSTOMER/PLATFORM domain boundary. Do not rely on middleware-only UI hiding or client-side role checks.
+
+## 7. Delivery sequence
+
+1. Establish design tokens, responsive application shell, navigation primitives, and accessibility baseline.
+2. Complete backend session/principal and effective-permission contracts.
+3. Integrate Tenant Workspace and Platform Console shells with real session context.
+4. Deliver projects, content, media, team, and platform operations feature-by-feature with matching API contracts.
+5. Add end-to-end tests for domain separation, tenant isolation, denied access, responsive behavior, and critical workflows.
+
+A preview page is not a production workspace. A completed screen is not a completed feature until backend integration, authorization, tests, documentation, and CI evidence are present.
