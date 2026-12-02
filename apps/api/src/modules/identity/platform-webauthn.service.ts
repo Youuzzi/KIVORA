@@ -63,12 +63,12 @@ const verifiedPlatformWebAuthnAssertionBrand: unique symbol = Symbol(
 
 export interface VerifiedPlatformWebAuthnAssertion {
   readonly [verifiedPlatformWebAuthnAssertionBrand]: true;
-  staffIdentityId: string;
-  sessionId: string;
-  challengeId: string;
-  credentialRecordId: string;
-  verifiedAt: Date;
-  userVerified: true;
+  readonly staffIdentityId: string;
+  readonly sessionId: string;
+  readonly challengeId: string;
+  readonly credentialRecordId: string;
+  readonly verifiedAt: number;
+  readonly userVerified: true;
 }
 
 @Injectable()
@@ -488,15 +488,15 @@ export class PlatformWebAuthnService {
           metadata: { authMethod: 'WEBAUTHN' },
         });
 
-        return {
+        return Object.freeze({
           [verifiedPlatformWebAuthnAssertionBrand]: true as const,
           staffIdentityId: principal.staffIdentityId,
           sessionId: principal.sessionId!,
           challengeId,
           credentialRecordId: credential.id,
-          verifiedAt: context.database_now,
+          verifiedAt: context.database_now.getTime(),
           userVerified: true as const,
-        };
+        });
       });
 
       if (!updated) {
