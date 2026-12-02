@@ -155,6 +155,7 @@ Audit records should capture actor, actor domain (customer/platform), organizati
 - MFA is mandatory for every platform staff account, covering all six platform roles. Platform staff must complete MFA before receiving an authenticated platform session.
 - Tenant OWNER and ADMIN must complete step-up authentication for high-risk operations, including ownership transfer, role elevation, credential rotation/revocation, member suspension/removal, and sensitive security-setting changes.
 - Session creation, privilege changes, recovery, and step-up completion must be audited. Session and recovery controls remain governed by ADR-0001.
+- Service boundaries must use the audited AuthorizationDecisionService rather than calling the policy evaluator directly when making an access decision. Allowed and denied customer/platform decisions are recorded with actor domain, tenant (for customer), membership/staff target, permission reason code, outcome, and optional request correlation. Audit persistence failure denies the operation. Decision evidence is distinct from evidence that a subsequent business mutation succeeded.
 - MFA does not replace authorization: a strongly authenticated actor without the required permission, tenant scope, support grant, or entitlement is denied.
 
 ## 12. Ratified initial-release decisions
