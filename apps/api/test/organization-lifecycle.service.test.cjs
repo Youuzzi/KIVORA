@@ -95,7 +95,6 @@ describe(
       await cleanupTenant(owner, created.organizationId);
     });
 
-
     testCase('rolls back organization bootstrap when its audit write fails', async () => {
       const owner = await createUser('audit-failure-owner');
       const slug = 'audit-failure-' + randomUUID();
