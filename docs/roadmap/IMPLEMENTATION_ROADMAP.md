@@ -50,7 +50,7 @@
    - Eighth increment: PostgreSQL-backed HMAC account/network rate limits for identity token issuance and consumption, atomic fixed-window counters, key rotation overlap, and concurrency tests (PR #23 merged 2026-12-01; post-merge CI green).
    - Ninth increment: explicit trusted-proxy CIDR configuration, canonical IPv4 /24 and IPv6 /64 client-network resolution, and bounded opportunistic expiry cleanup with SKIP LOCKED concurrency (PR #24 merged 2026-12-02; pre-merge and post-merge CI green). The resolver is exported for future HTTP adapters but is not yet wired to public request handlers.
    - Pending: KMS adapter, outbox worker/provider, public authentication endpoints, request-IP adapter integration, and full abuse monitoring.
-9. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests.
+9. Enforce authorization at service and persistence boundaries; add cross-tenant and entitlement-separation tests. First increment: internal customer/platform role policy evaluator with fail-closed domain, active-membership, tenant/resource, step-up, author-ownership, entitlement-denial, and platform-MFA checks (PR #26 in review; session principal resolution, repository predicates, support-grant enforcement, and live entitlement integration remain pending).
 10. Verify operational controls, recovery, revocation, and audit evidence.
 
 **Exit criteria:** Positive and negative auth/RBAC tests; cross-tenant access tests; session/recovery/rate-limit and MFA policies verified; support grants independently approved, scoped, expiring, revocable, and audited; no platform staff implicit unrestricted content access. Do not mark Stage 2 complete until implementation evidence covers every role and tenant boundary.
