@@ -2,16 +2,32 @@ import { Injectable } from '@nestjs/common';
 
 interface IpAddress {
   kind(): 'ipv4' | 'ipv6';
-  mask(prefix: number, set: number): IpAddress;
+  toByteArray(): number[];
   toString(): string;
 }
 
 interface IpAddressModule {
   process(input: string): IpAddress;
   parseCIDR(input: string): [IpAddress, number];
+  fromByteArray(bytes: number[]): IpAddress;
 }
 
 const ipaddr = require('ipaddr.js') as IpAddressModule;
+
+function maskAddress(address: IpAddress, prefix: number): string {
+  const maskedBytes = address.toByteArray().map((byte, index) => {
+    const remainingBits = prefix - index * 8;
+    if (remainingBits >= 8) {
+      return byte;
+    }
+    if (remainingBits <= 0) {
+      return 0;
+    }
+    return byte & (0xff << (8 - remainingBits));
+  });
+
+  return ipaddr.fromByteArray(maskedBytes).toString();
+}
 
 @Injectable()
 export class TrustedClientNetworkResolver {
@@ -43,7 +59,7 @@ export class TrustedClientNetworkResolver {
         throw new Error('Trusted proxy CIDRs must not include universal or invalid networks.');
       }
 
-      return `${address.mask(prefix, 0).toString()}/${prefix}`;
+      return `${maskAddress(address, prefix)}/${prefix}`;
     });
 
     return [...new Set(normalized)];
@@ -62,6 +78,6 @@ export class TrustedClientNetworkResolver {
     }
 
     const prefix = address.kind() === 'ipv4' ? 24 : 64;
-    return `${address.mask(prefix, 0).toString()}/${prefix}`;
+    return `${maskAddress(address, prefix)}/${prefix}`;
   }
 }
