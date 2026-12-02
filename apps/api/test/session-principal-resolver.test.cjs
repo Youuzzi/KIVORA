@@ -42,7 +42,7 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
       data: {
         organizationId: organization.id,
         userId: user.id,
-        role: 'AUTHOR',
+        role: 'OWNER',
         status: 'ACTIVE',
       },
     });
@@ -161,7 +161,7 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
       userId: principal.user.id,
       organizationId: principal.organization.id,
       membershipId: principal.membership.id,
-      role: 'AUTHOR',
+      role: 'OWNER',
       membershipStatus: 'ACTIVE',
     });
     await cleanupCustomer(principal);
@@ -316,6 +316,7 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
     await prisma.platformRoleAssignment.update({
       where: { id: principal.assignment.id },
       data: {
+        revokedByStaffIdentityId: principal.actorStaff.id,
         revokedAt: new Date(),
         revocationReason: 'Test role revocation',
       },
