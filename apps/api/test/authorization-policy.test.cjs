@@ -81,7 +81,7 @@ describe('Customer authorization policy', () => {
       policy.authorizeCustomer(
         admin,
         'member.remove',
-        customerContext({ targetRole: 'OWNER', stepUpVerified: true }),
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'OWNER', stepUpVerified: true }),
       ),
     );
     assert.doesNotThrow(() =>
