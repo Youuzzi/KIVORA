@@ -39,7 +39,9 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     };
   }
 
-  testCase('records customer, platform, and system audit events in caller transactions', async () => {
+  testCase(
+    'records customer, platform, and system audit events in caller transactions',
+    async () => {
     const customer = await prisma.$transaction((transaction) =>
       service.record(transaction, customerEvent()),
     );
@@ -93,7 +95,9 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     );
   });
 
-  testCase('rejects invalid actor-domain combinations and malformed event metadata', async () => {
+  testCase(
+    'rejects invalid actor-domain combinations and malformed event metadata',
+    async () => {
     await assert.rejects(
       prisma.$transaction((transaction) =>
         service.record(
@@ -144,7 +148,9 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     );
   });
 
-  testCase('enforces actor and metadata constraints even when the service is bypassed', async () => {
+  testCase(
+    'enforces actor and metadata constraints even when the service is bypassed',
+    async () => {
     await assert.rejects(
       prisma.securityAuditEvent.create({
         data: {
@@ -172,7 +178,9 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     );
   });
 
-  testCase('rejects update, delete, and truncate mutations on the append-only table', async () => {
+  testCase(
+    'rejects update, delete, and truncate mutations on the append-only table',
+    async () => {
     const event = await prisma.$transaction((transaction) =>
       service.record(transaction, customerEvent()),
     );
