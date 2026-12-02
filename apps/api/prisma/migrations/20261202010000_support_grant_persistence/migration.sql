@@ -266,9 +266,8 @@ BEGIN
       FROM "support_grant_approvals"
      WHERE "request_id" = OLD."id";
 
-    IF approval_decision IS DISTINCT FROM
-       CASE WHEN NEW."status" = 'APPROVED' THEN 'APPROVED'::"support_grant_decision"
-            ELSE 'REJECTED'::"support_grant_decision" END THEN
+    IF (NEW."status" = 'APPROVED' AND approval_decision IS DISTINCT FROM 'APPROVED')
+       OR (NEW."status" = 'REJECTED' AND approval_decision IS DISTINCT FROM 'REJECTED') THEN
       RAISE EXCEPTION 'Support grant request status must match its immutable approval decision';
     END IF;
   ELSE
