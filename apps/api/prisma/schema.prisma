@@ -257,7 +257,6 @@ model BrowserSession {
   rotatedTo              BrowserSession?          @relation("BrowserSessionRotation")
   webAuthnChallenges     PlatformWebAuthnChallenge[]
 
-  @@unique([id, platformStaffIdentityId, principalDomain], map: "browser_sessions_id_staff_domain_key")
   @@index([userId, principalDomain, revokedAt], map: "browser_sessions_user_domain_revoked_idx")
   @@index([organizationId, idleExpiresAt], map: "browser_sessions_org_idle_expiry_idx")
   @@index([principalDomain, absoluteExpiresAt], map: "browser_sessions_domain_absolute_expiry_idx")
@@ -295,7 +294,7 @@ model PlatformWebAuthnChallenge {
   consumedAt        DateTime?               @map("consumed_at") @db.Timestamptz(3)
   createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   staffIdentity     PlatformStaffIdentity   @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
-  browserSession    BrowserSession          @relation(fields: [browserSessionId, staffIdentityId, principalDomain], references: [id, platformStaffIdentityId, principalDomain], onDelete: Restrict)
+  browserSession    BrowserSession          @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
 
   @@index([staffIdentityId, expiresAt], map: "platform_webauthn_challenges_staff_expiry_idx")
   @@index([browserSessionId, expiresAt], map: "platform_webauthn_challenges_session_expiry_idx")
