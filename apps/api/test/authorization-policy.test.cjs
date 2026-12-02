@@ -128,6 +128,32 @@ describe('Customer authorization policy', () => {
     );
   });
 
+  it('rejects unknown runtime role values instead of trusting caller-supplied casts', () => {
+    const owner = customer('OWNER');
+
+    denied(() =>
+      policy.authorizeCustomer(
+        owner,
+        'role.assign',
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'PLATFORM_OWNER',
+          stepUpVerified: true,
+        }),
+      ),
+    );
+    denied(() =>
+      policy.authorizeCustomer(
+        owner,
+        'member.update',
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'PLATFORM_OWNER',
+        }),
+      ),
+    );
+  });
+
   it('allows EDITOR editorial work but denies tenant administration and credentials', () => {
     const editor = customer('EDITOR');
     const resource = customerContext({ resourceOrganizationId: 'org-1' });
