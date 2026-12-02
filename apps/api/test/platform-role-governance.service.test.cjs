@@ -265,7 +265,7 @@ describe('Platform role governance service', { skip: !databaseUrl, timeout: 1200
     assert.deepEqual(event.metadata, { previousRole: 'PLATFORM_SUPPORT' });
   });
 
-  it('prevents revocation of the last active PLATFORM_OWNER', async () => {
+  it('preserves a final trust root and prevents an owner from revoking their own role', async () => {
     const owner = await createPlatformOwner('last-owner');
     const target = await createStaff('last-owner-target');
     await service.assignRole(
@@ -275,21 +275,11 @@ describe('Platform role governance service', { skip: !databaseUrl, timeout: 1200
       'Second trust-root owner',
     );
 
-    await service.revokeRole(ownerPrincipal(owner), target.staff.id, 'Attempt final owner removal');
+    await service.revokeRole(ownerPrincipal(owner), target.staff.id, 'Remove second trust root');
 
     await assert.rejects(
-      service.revokeRole(ownerPrincipal(owner), target.staff.id, 'Attempt last owner removal'),
-      /last active PLATFORM_OWNER/i,
-    );
-    assert.equal(
-      await prisma.platformRoleAssignment.count({
-        where: {
-          staffIdentityId: target.staff.id,
-          role: 'PLATFORM_OWNER',
-          revokedAt: null,
-        },
-      }),
-      0,
+      service.revokeRole(ownerPrincipal(owner), owner.staff.id, 'Attempt self-revocation'),
+      /own role/i,
     );
     assert.equal(
       await prisma.platformRoleAssignment.count({
@@ -300,6 +290,16 @@ describe('Platform role governance service', { skip: !databaseUrl, timeout: 1200
         },
       }),
       1,
+    );
+    assert.equal(
+      await prisma.platformRoleAssignment.count({
+        where: {
+          staffIdentityId: target.staff.id,
+          role: 'PLATFORM_OWNER',
+          revokedAt: null,
+        },
+      }),
+      0,
     );
   });
 
