@@ -188,6 +188,12 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     const sessions = await prisma.browserSession.findMany({ where: { userId: user.id } });
     assert.match(updatedUser.passwordHash, /^\$argon2id\$/);
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.PASSWORD_RESET_COMPLETED', targetId: reset.token.id },
+    });
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
+    assert.equal(auditEvent.metadata.sessionRevokedCount, 2);
     assert.equal(result.revokedSessionCount, 2);
     assert.deepEqual(
       sessions
@@ -290,7 +296,7 @@ describe('Stage 2 identity token consumption', { skip: !databaseUrl, timeout: 12
     const user = await createUser();
     const { rawToken } = await createToken(prisma.passwordResetToken, user);
     const invalidHasher = { hash: async () => 'plaintext-or-weak-hash' };
-    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher, rateLimit);
+    const invalidService = new IdentityTokenConsumptionService(prisma, invalidHasher, rateLimit, audit);
 
     await assert.rejects(
       invalidService.consumePasswordReset(rawToken, 'a-strong-password', networkIdentifier),
