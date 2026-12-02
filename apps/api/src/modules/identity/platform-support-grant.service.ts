@@ -16,6 +16,8 @@ import type {
 import { PrismaService } from '../../database/prisma.service';
 import { SecurityAuditService } from '../audit/security-audit.service';
 import { AuthorizationDecisionService } from './authorization-decision.service';
+import { PlatformMfaStepUpService } from './platform-mfa-step-up.service';
+import type { PlatformMfaStepUpAction } from './platform-mfa-step-up.action';
 import type { PlatformAuthorizationPrincipal } from './authorization-policy.service';
 
 interface LockedPlatformStaff {
@@ -100,11 +102,13 @@ export class PlatformSupportGrantService {
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationDecisionService,
     private readonly audit: SecurityAuditService,
+    private readonly stepUp: PlatformMfaStepUpService,
   ) {}
 
   async requestGrant(
     principal: PlatformAuthorizationPrincipal,
     input: RequestSupportGrantInput,
+    stepUpToken: string,
   ): Promise<{ requestId: string; status: 'PENDING'; requestedExpiresAt: Date }> {
     const requestId = this.validateRequestId(input.requestId);
     await this.authorization.authorizePlatform(principal, 'platform.support.grant.request', {
@@ -116,10 +120,21 @@ export class PlatformSupportGrantService {
     const reason = this.validateReason(input.reason, 'A support case reason');
     const durationMinutes = this.validateDuration(input.durationMinutes);
 
-    return this.prisma.$transaction(async (transaction) => {
+    const result = await this.prisma.$transaction(async (transaction) => {
       const organization = await this.lockOrganization(transaction, organizationId);
       if (!organization || organization.status !== 'ACTIVE') {
         throw new NotFoundException('The requested organization is unavailable.');
+      }
+
+      const action: PlatformMfaStepUpAction = {
+        purpose: 'SUPPORT_GRANT_REQUEST',
+        organizationId,
+        caseReference,
+        reason,
+        durationMinutes,
+      };
+      if (!(await this.stepUp.consume(transaction, principal, stepUpToken, action))) {
+        return { denied: true as const };
       }
 
       await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
@@ -151,11 +166,19 @@ export class PlatformSupportGrantService {
       });
 
       return {
-        requestId: request.id,
-        status: 'PENDING',
-        requestedExpiresAt: request.requestedExpiresAt,
+        denied: false as const,
+        value: {
+          requestId: request.id,
+          status: 'PENDING' as const,
+          requestedExpiresAt: request.requestedExpiresAt,
+        },
       };
     });
+
+    if (result.denied) {
+      throw new ForbiddenException('Fresh purpose-bound MFA step-up is required.');
+    }
+    return result.value;
   }
 
   async decideRequest(
@@ -163,6 +186,7 @@ export class PlatformSupportGrantService {
     requestId: string,
     decision: SupportGrantDecision,
     decisionReason: string,
+    stepUpToken: string,
     requestCorrelationId?: string,
   ): Promise<{ requestId: string; status: 'APPROVED' | 'REJECTED'; grantId: string | null }> {
     const correlationId = this.validateRequestId(requestCorrelationId);
@@ -176,7 +200,7 @@ export class PlatformSupportGrantService {
       throw new BadRequestException('A support grant decision must be APPROVED or REJECTED.');
     }
 
-    return this.prisma.$transaction(async (transaction) => {
+    const result = await this.prisma.$transaction(async (transaction) => {
       const request = await this.lockSupportGrantRequest(transaction, id);
       if (!request) {
         throw new NotFoundException('The support grant request was not found.');
@@ -192,13 +216,23 @@ export class PlatformSupportGrantService {
       }
 
       await this.assertActiveSupportRequester(transaction, request.requester_staff_identity_id);
+      if (request.requester_staff_identity_id === principal.staffIdentityId) {
+        throw new ForbiddenException('A support grant requester cannot approve their own request.');
+      }
+
+      const action: PlatformMfaStepUpAction = {
+        purpose: decision === 'APPROVED' ? 'SUPPORT_GRANT_APPROVE' : 'SUPPORT_GRANT_REJECT',
+        requestId: id,
+        decisionReason: reason,
+      };
+      if (!(await this.stepUp.consume(transaction, principal, stepUpToken, action))) {
+        return { denied: true as const };
+      }
+
       await this.assertCurrentPlatformRole(transaction, principal, [
         'PLATFORM_ADMIN',
         'PLATFORM_SECURITY_ADMIN',
       ]);
-      if (request.requester_staff_identity_id === principal.staffIdentityId) {
-        throw new ForbiddenException('A support grant requester cannot approve their own request.');
-      }
 
       const approval = await transaction.supportGrantApproval.create({
         data: {
@@ -263,17 +297,26 @@ export class PlatformSupportGrantService {
       }
 
       return {
-        requestId: id,
-        status: decision,
-        grantId,
+        denied: false as const,
+        value: {
+          requestId: id,
+          status: decision,
+          grantId,
+        },
       };
     });
+
+    if (result.denied) {
+      throw new ForbiddenException('Fresh purpose-bound MFA step-up is required.');
+    }
+    return result.value;
   }
 
   async cancelRequest(
     principal: PlatformAuthorizationPrincipal,
     requestId: string,
     cancellationReason: string,
+    stepUpToken: string,
     requestCorrelationId?: string,
   ): Promise<void> {
     const correlationId = this.validateRequestId(requestCorrelationId);
@@ -284,7 +327,7 @@ export class PlatformSupportGrantService {
     const id = this.validateUuid(requestId, 'requestId');
     const reason = this.validateReason(cancellationReason, 'A support grant cancellation reason');
 
-    await this.prisma.$transaction(async (transaction) => {
+    const denied = await this.prisma.$transaction(async (transaction) => {
       const request = await this.lockSupportGrantRequest(transaction, id);
       if (!request) {
         throw new NotFoundException('The support grant request was not found.');
@@ -298,12 +341,21 @@ export class PlatformSupportGrantService {
         throw new ConflictException('Only a pending support grant request can be cancelled.');
       }
 
-      await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
       const now = await this.databaseNow(transaction);
       if (request.requested_expires_at <= now) {
         throw new ConflictException('An expired support grant request cannot be cancelled.');
       }
 
+      const action: PlatformMfaStepUpAction = {
+        purpose: 'SUPPORT_GRANT_CANCEL',
+        requestId: id,
+        cancellationReason: reason,
+      };
+      if (!(await this.stepUp.consume(transaction, principal, stepUpToken, action))) {
+        return true;
+      }
+
+      await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
       await transaction.supportGrantRequest.update({
         where: { id },
         data: {
@@ -325,13 +377,19 @@ export class PlatformSupportGrantService {
         requestId: correlationId,
         metadata: { supportGrantScope: SUPPORT_GRANT_SCOPE },
       });
+      return false;
     });
+
+    if (denied) {
+      throw new ForbiddenException('Fresh purpose-bound MFA step-up is required.');
+    }
   }
 
   async revokeGrant(
     principal: PlatformAuthorizationPrincipal,
     grantId: string,
     revocationReason: string,
+    stepUpToken: string,
     requestCorrelationId?: string,
   ): Promise<void> {
     const correlationId = this.validateRequestId(requestCorrelationId);
@@ -342,13 +400,22 @@ export class PlatformSupportGrantService {
     const id = this.validateUuid(grantId, 'grantId');
     const reason = this.validateReason(revocationReason, 'A support grant revocation reason');
 
-    await this.prisma.$transaction(async (transaction) => {
+    const denied = await this.prisma.$transaction(async (transaction) => {
       const grant = await this.lockSupportGrant(transaction, id);
       if (!grant) {
         throw new NotFoundException('The support grant was not found.');
       }
       if (grant.revoked_at) {
         throw new ConflictException('The support grant has already been revoked.');
+      }
+
+      const action: PlatformMfaStepUpAction = {
+        purpose: 'SUPPORT_GRANT_REVOKE',
+        grantId: id,
+        revocationReason: reason,
+      };
+      if (!(await this.stepUp.consume(transaction, principal, stepUpToken, action))) {
+        return true;
       }
 
       const role = await this.assertCurrentPlatformRole(transaction, principal, [
@@ -385,12 +452,18 @@ export class PlatformSupportGrantService {
         requestId: correlationId,
         metadata: { supportGrantId: id, supportGrantScope: grant.scope },
       });
+      return false;
     });
+
+    if (denied) {
+      throw new ForbiddenException('Fresh purpose-bound MFA step-up is required.');
+    }
   }
 
   async readOrganizationMetadata(
     principal: PlatformAuthorizationPrincipal,
     grantId: string,
+    stepUpToken: string,
     requestCorrelationId?: string,
   ): Promise<SupportGrantOrganizationMetadata> {
     const correlationId = this.validateRequestId(requestCorrelationId);
@@ -400,8 +473,9 @@ export class PlatformSupportGrantService {
 
     const id = this.validateUuid(grantId, 'grantId');
 
+    let result: { denied: true } | { denied: false; metadata: SupportGrantOrganizationMetadata };
     try {
-      return await this.prisma.$transaction(async (transaction) => {
+      result = await this.prisma.$transaction(async (transaction) => {
         const rows = await transaction.$queryRawUnsafe<SupportGrantAccessRow[]>(
           'SELECT support_grant."id" AS "grant_id", ' +
             'request."id" AS "request_id", ' +
@@ -444,20 +518,20 @@ export class PlatformSupportGrantService {
           throw new ForbiddenException('The support grant does not authorize this access.');
         }
 
-        const role = await this.assertCurrentPlatformRole(transaction, principal, [
-          'PLATFORM_SUPPORT',
-        ]);
-        if (role !== 'PLATFORM_SUPPORT') {
-          throw new ForbiddenException(
-            'An active requesting PLATFORM_SUPPORT identity is required.',
-          );
-        }
-
         const now = await this.databaseNow(transaction);
         if (access.effective_at > now || access.expires_at <= now) {
           throw new ForbiddenException('The support grant is not currently effective.');
         }
 
+        const action: PlatformMfaStepUpAction = {
+          purpose: 'SUPPORT_GRANT_METADATA_READ',
+          grantId: id,
+        };
+        if (!(await this.stepUp.consume(transaction, principal, stepUpToken, action))) {
+          return { denied: true as const };
+        }
+
+        await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
         await transaction.supportGrantAccessEvent.create({
           data: {
             grantId: id,
@@ -481,12 +555,15 @@ export class PlatformSupportGrantService {
         });
 
         return {
-          id: access.organization_id,
-          slug: access.organization_slug,
-          displayName: access.organization_display_name,
-          status: access.organization_status,
-          createdAt: access.organization_created_at,
-          updatedAt: access.organization_updated_at,
+          denied: false as const,
+          metadata: {
+            id: access.organization_id,
+            slug: access.organization_slug,
+            displayName: access.organization_display_name,
+            status: access.organization_status,
+            createdAt: access.organization_created_at,
+            updatedAt: access.organization_updated_at,
+          },
         };
       });
     } catch (error) {
@@ -495,6 +572,12 @@ export class PlatformSupportGrantService {
       }
       throw error;
     }
+
+    if (result.denied) {
+      await this.recordDeniedAccess(principal, id, correlationId ?? null);
+      throw new ForbiddenException('Fresh purpose-bound MFA step-up is required.');
+    }
+    return result.metadata;
   }
 
   private async assertCurrentPlatformRole(
@@ -639,6 +722,7 @@ export class PlatformSupportGrantService {
       actorDomain: 'PLATFORM' as const,
       actorUserId: principal.userId,
       actorStaffIdentityId: principal.staffIdentityId,
+      sessionId: principal.sessionId ?? null,
     };
   }
 
