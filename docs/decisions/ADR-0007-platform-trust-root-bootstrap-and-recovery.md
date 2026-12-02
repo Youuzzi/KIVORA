@@ -1,6 +1,6 @@
 # ADR-0007: Platform Trust-Root Bootstrap and Recovery
 
-**Status:** Proposed  
+**Status:** Accepted  
 **Date:** 2026-12-03  
 **Decision owners:** KIVORA product owner and designated platform security owner  
 **Scope:** Initial `PLATFORM_OWNER` establishment, platform credential lifecycle, and trust-root recovery.  
@@ -14,7 +14,7 @@ The system does not yet define a verified operational process for establishing t
 
 Credential enrollment, revocation, and recovery also need an explicit lifecycle policy. A lost or compromised authenticator must not silently result in a weaker MFA path, an unreviewed replacement, or permanent loss of platform governance.
 
-This ADR proposes the policy and operational boundaries only. It does not authorize creating a real platform staff account, credential, recovery secret, or production key.
+This ADR records the accepted policy and operational boundaries only. It does not authorize creating a real platform staff account, credential, recovery secret, or production key.
 
 ## 2. Decision drivers
 
@@ -43,7 +43,7 @@ Bootstrap is eligible only when all of the following are true:
 
 1. The state is `UNINITIALIZED`.
 2. The selected global `User` already exists, is active, and has a verified canonical email address.
-3. The user has been verified through an independently approved out-of-band identity-proofing process documented in an operator runbook.
+3. The user has been verified through the accepted out-of-band process: an official government identity document plus a supervised in-person or supervised live-video presence check, performed and independently reviewed by designated humans. Email possession or a document upload alone is insufficient.
 4. A distinct `PlatformStaffIdentity` can be created or resolved for that same user without crossing the CUSTOMER/PLATFORM session boundary.
 5. A fresh WebAuthn registration ceremony completes successfully using the configured RP ID and exact allowed origin, mandatory user verification, and the existing server-side verifier.
 6. The credential is persisted as public-key material only and is associated with that exact staff identity.
@@ -53,16 +53,16 @@ No default email, username, password, seed account, credential ID, public key, c
 
 ### 3.2 Out-of-band bootstrap ceremony
 
-The first-owner bootstrap must be an operator-run, one-time procedure with no HTTP route, public CLI listener, unauthenticated setup page, or customer-facing API.
+The first-owner bootstrap must be an operator-run, one-time procedure with no HTTP route, public CLI listener, unauthenticated setup page, or customer-facing API. The operator invocation is a one-shot command executed only in a controlled deployment environment, with a separately recorded approval and independent audit logging.
 
-The proposed ceremony is:
+The accepted ceremony is:
 
 1. An authorized deployment operator places the application into a controlled maintenance window and verifies the expected deployment, database, backup, and audit sink.
-2. A second authorized reviewer independently verifies the candidate's identity and eligibility using the approved out-of-band identity-proofing procedure. The operator and reviewer must be distinct people.
+2. Two independent human reviewers, designated before the bootstrap event, verify the candidate's identity and eligibility. Both reviewers must be distinct from the candidate and from each other; reviewer eligibility comes from documented organizational appointment and separation-of-duties controls, not application roles.
 3. The candidate authenticates through a controlled administrative channel and proves control of the selected verified global user. The process must not accept an email address alone as identity proof.
 4. The candidate completes WebAuthn registration through a trusted, configured platform origin with required user verification. Raw challenge and attestation/assertion data are transient and must not be logged.
 
-This first-owner ceremony must use a dedicated bootstrap-bound WebAuthn flow, not the ordinary credential-enrollment service. The current enrollment flow requires an already active PLATFORM session and role, which cannot exist before the first trust root is established. The bootstrap flow must bind its one-time challenge to the exact eligible global user, unique bootstrap attempt, configured RP ID/origin, and short expiry; if a staff identity already exists, the attempt must also bind to that exact identity; it must verify the registration with the existing server-side WebAuthn verifier and consume the challenge once. Because ordinary WebAuthn challenges are bound to an existing PLATFORM browser session, bootstrap challenge persistence must explicitly bind the candidate global user and unique bootstrap attempt (and any already-resolved staff identity) without weakening or making optional the ordinary session binding. It must not fabricate a PLATFORM session, trust a persisted MFA assurance label, weaken the ordinary session/role checks, or expose a reusable enrollment bypass. The exact restricted operator invocation and independent access logging remain open decisions.
+This first-owner ceremony must use a dedicated bootstrap-bound WebAuthn flow, not the ordinary credential-enrollment service. The current enrollment flow requires an already active PLATFORM session and role, which cannot exist before the first trust root is established. The bootstrap flow must bind its one-time challenge to the exact eligible global user, unique bootstrap attempt, configured RP ID/origin, and short expiry; if a staff identity already exists, the attempt must also bind to that exact identity; it must verify the registration with the existing server-side WebAuthn verifier and consume the challenge once. Because ordinary WebAuthn challenges are bound to an existing PLATFORM browser session, bootstrap challenge persistence must explicitly bind the candidate global user and unique bootstrap attempt (and any already-resolved staff identity) without weakening or making optional the ordinary session binding. It must not fabricate a PLATFORM session, trust a persisted MFA assurance label, weaken the ordinary session/role checks, or expose a reusable enrollment bypass. The operator invocation is a one-shot command executed only in a controlled deployment environment. Invocation requires a separately recorded approval; operator identity, approval identity, target user reference, attempt identifier, outcome, and timestamps must be written to an audit sink independent of the application database. The command must not listen on a network port, expose a public endpoint, accept reusable bypass flags, or print secrets.
 
 5. An internal bootstrap coordinator starts one database transaction, locks the singleton bootstrap-state row, and rechecks every eligibility condition against current database state.
 6. In that same transaction, it creates/resolves the platform staff identity, persists the first credential, creates the `PLATFORM_OWNER` role assignment, writes the required security/governance audit event, and transitions bootstrap state to `COMPLETED`.
@@ -102,21 +102,21 @@ Platform WebAuthn credentials are individually owned by one `PlatformStaffIdenti
 
 Recovery is a distinct, exceptional operational process, not ordinary role governance and not a support grant.
 
-Proposed requirements:
+Accepted requirements:
 
 1. Recovery may be initiated only through a documented incident/ticket with a reason, evidence, and named incident owner.
-2. The candidate's identity must be re-established out-of-band by at least two independent authorized human reviewers. Neither reviewer may be the candidate. The evidence standard and accepted identity-proofing methods must be approved before production use.
-3. Recovery must use a pre-established, separately protected recovery mechanism (for example, a sealed offline recovery package or equivalent controlled infrastructure credential). Its secret material must not be stored in the application database, source repository, CI, or ordinary staff password manager shared with support operators.
+2. The candidate's identity must be re-established out-of-band by at least two independent human reviewers designated before the bootstrap/recovery event; neither reviewer may be the candidate. Reviewer eligibility is established by documented organizational appointment and separation-of-duties controls, not by application roles that may not yet exist. Identity proofing requires an official government identity document plus a supervised in-person or supervised live-video presence check. Email possession alone, uploaded document alone, or approval by the candidate is insufficient. Retain only a case reference, proofing method/type, verifier identities, timestamps, and outcome; do not retain identity-document images indefinitely unless a separately approved legal obligation requires it.
+3. Recovery material must be held outside the application and its database, source repository, CI, and ordinary support-operator password managers. Custody uses a 2-of-3 quorum with three separately designated custodians; no single custodian can access or activate the complete recovery material. Custodians must be independent of the candidate and reviewers. Access, use, verification, rotation, and retirement are recorded in an independent audit system.
 4. The recovery mechanism may authorize only the narrowly scoped recovery transaction. It must not create a general-purpose platform session, impersonate the candidate, or bypass WebAuthn for routine operations.
 5. Recovery must re-establish a valid credential for the verified candidate, revoke compromised/lost credentials and affected sessions as appropriate, and restore governance continuity through an explicitly authorized role transition.
 6. Recovery actions require dual control, transaction-bound audit events, post-action verification, notification to designated security stakeholders, and immediate retirement/rotation of any one-time recovery material.
 7. If no approved recovery material or sufficient independent evidence exists, fail closed and escalate to the documented infrastructure/database disaster-recovery authority. Do not invent an application-level bypass.
 
-Recovery must not silently replace the original trust root or remove the last active `PLATFORM_OWNER`. Any owner succession or last-owner exception requires an explicit, separately approved governance transition with a complete audit trail. The exact recovery credential format, custody model, reviewer roles, and succession policy remain open decisions until an operational threat model and runbook are approved.
+Multiple simultaneous `PLATFORM_OWNER` assignments remain permitted as defined by ADR-0002; no global singleton-owner constraint is introduced. The last active `PLATFORM_OWNER` cannot be revoked through ordinary governance. If all active owners are unavailable, continuity must use the separately controlled dual-control recovery procedure, not an automatic fallback role or ordinary support grant. Owner succession and recovery actions require an explicit case, dual independent approval, transaction-bound application audit, and independent operational audit.
 
 ### 3.7 Rate limits and WebAuthn abuse protection
 
-Before any public authentication or credential lifecycle endpoint is exposed, implement and verify WebAuthn-specific abuse controls. These must cover at least:
+Before any public authentication or credential lifecycle endpoint is exposed, implement and verify WebAuthn-specific abuse controls. Apply atomic counters and bounded concurrency limits across identity, session, and canonical client-network dimensions; fail closed when security state cannot be read or updated. Exact numeric thresholds and retention windows are deliberately deferred until threat modeling and load/abuse testing. Controls must cover at least:
 
 - Registration and authentication challenge issuance by staff identity, session, and canonical client network.
 - Challenge completion attempts, including invalid signatures, malformed payloads, expired challenges, and purpose/action mismatches.
@@ -166,7 +166,7 @@ This proposal may require a singleton bootstrap-state persistence model, databas
 
 The bootstrap state must be initialized as `UNINITIALIZED` by schema migration without creating a user, staff identity, role assignment, credential, or secret. A migration rollback must never silently reopen bootstrap after a completed owner assignment. Production rollback after completion requires a forward-only, explicitly reviewed recovery plan.
 
-No production bootstrap should occur until the operational runbook, identity-proofing procedure, dual-control assignments, recovery custody, incident handling, and post-bootstrap verification checklist are approved and rehearsed in a non-production environment.
+No production bootstrap should occur until the operational runbook, identity-proofing procedure, pre-designated dual-control reviewers, 2-of-3 recovery custody, independent audit sink, incident handling, and post-bootstrap verification checklist are approved and rehearsed in a non-production environment.
 
 ## 7. Verification evidence required
 
@@ -183,17 +183,18 @@ No production bootstrap should occur until the operational runbook, identity-pro
 - No public HTTP route or universal seeded owner exists.
 - Runbook rehearsal verifies custody, approvals, audit correlation, and post-action cleanup without using production identities or secrets.
 
-## 8. Open decisions before acceptance
+## 8. Deferred implementation parameters
 
-1. Exact out-of-band identity-proofing standard and acceptable evidence.
-2. Which operational roles may serve as the two bootstrap/recovery reviewers, and how reviewer eligibility is established before the first PLATFORM_OWNER exists.
-3. Recovery material format, custody, access quorum, rotation, and disaster-recovery ownership.
-4. The exact last-owner succession and emergency continuity procedure, including the case where all active `PLATFORM_OWNER` identities are unavailable. Multiple simultaneous `PLATFORM_OWNER` assignments are already permitted by accepted ADR-0002 and are not reopened by this proposal.
-5. The approved restricted operator invocation mechanism and how its access is logged independently of the application audit database.
-6. WebAuthn rate-limit thresholds, canonical network keying, and retention windows based on threat modeling and expected operational traffic.
+The policy decisions in this ADR are accepted. The following engineering and operational parameters remain implementation gates and must be resolved through threat modeling, runbooks, and verification before production use:
 
-These decisions must be resolved before implementation is treated as production-operational. Until then, bootstrap and recovery remain unavailable.
+1. Exact rate-limit thresholds, counter windows, and retention periods based on threat modeling and expected traffic.
+2. Canonical network-key implementation and trusted-proxy configuration for WebAuthn adapters.
+3. Recovery package format, cryptographic wrapping, offline storage medium, custodian rotation, and disaster-recovery exercise details consistent with the accepted 2-of-3 custody rule.
+4. Deployment-specific command packaging, approval capture, independent audit-sink integration, and non-production rehearsal.
+5. Accepted identity-document verification procedures, privacy/legal retention constraints, and the supervised in-person/video proofing operating checklist.
+
+No endpoint, command, credential, or recovery material may be used in production until the corresponding implementation and operational controls pass review and rehearsal.
 
 ## 9. Implementation boundary
 
-This ADR is **Proposed** and records a policy direction for review. It does not implement schema, migrations, coordinator services, operator tooling, credential lifecycle endpoints, recovery material, rate limits, public APIs, or a real PLATFORM_OWNER account. No production account or credential may be created under this proposal until the ADR is accepted and the operational controls are separately approved and verified.
+This ADR is **Accepted** as a policy decision. Acceptance does not implement schema, migrations, coordinator services, operator tooling, credential lifecycle endpoints, recovery material, rate limits, public APIs, or a real PLATFORM_OWNER account. It does not implement schema, migrations, coordinator services, operator tooling, credential lifecycle endpoints, recovery material, rate limits, public APIs, or a real PLATFORM_OWNER account. No production account or credential may be created under this proposal until the ADR is accepted and the operational controls are separately approved and verified.
