@@ -339,6 +339,7 @@ model SupportGrant {
   revokedBy                PlatformStaffIdentity? @relation("SupportGrantRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
   accessEvents             SupportGrantAccessEvent[]
 
+  @@unique([approvalId, requestId], map: "support_grants_approval_request_key")
   @@index([expiresAt, revokedAt], map: "support_grants_expiry_revocation_idx")
   @@map("support_grants")
 }
