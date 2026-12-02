@@ -39,9 +39,8 @@ export class PlatformMfaStepUpService {
     const actionDigest = digestPlatformMfaStepUpAction(normalizedAction);
     const tokenDigest = digestPlatformMfaStepUpToken(token);
 
-    let context;
     try {
-      context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
+      await this.sessionContext.lockActivePlatformSession(transaction, principal);
     } catch (error) {
       if (!(error instanceof UnauthorizedException)) {
         throw error;
