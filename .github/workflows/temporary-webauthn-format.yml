@@ -1,0 +1,34 @@
+name: Temporary WebAuthn formatting
+
+on:
+  push:
+    branches: [feat/stage-2-platform-webauthn-verifier]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format changed files
+        run: pnpm exec prettier --write apps/api/src/modules/identity/authorization-policy.service.ts apps/api/src/modules/identity/platform-webauthn.configuration.ts apps/api/src/modules/identity/platform-webauthn.service.ts apps/api/test/platform-webauthn.service.test.cjs docs/security/AUTHORIZATION_PERMISSION_MODEL.md
+      - name: Commit formatting
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/api/src/modules/identity/authorization-policy.service.ts apps/api/src/modules/identity/platform-webauthn.configuration.ts apps/api/src/modules/identity/platform-webauthn.service.ts apps/api/test/platform-webauthn.service.test.cjs docs/security/AUTHORIZATION_PERMISSION_MODEL.md
+            git commit -m "style(identity): format WebAuthn implementation"
+            git push origin HEAD:refs/heads/feat/stage-2-platform-webauthn-verifier
+          fi
