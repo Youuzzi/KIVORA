@@ -566,6 +566,12 @@ export class PlatformWebAuthnService {
       return issued;
     } catch (error) {
       if (error instanceof UnauthorizedException) {
+        await this.recordFailure(
+          principal,
+          'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+          'SESSION_REVALIDATION_FAILED',
+          normalizedAction.purpose,
+        );
         throw error;
       }
       await this.recordFailure(
