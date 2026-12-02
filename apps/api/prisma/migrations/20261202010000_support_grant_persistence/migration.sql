@@ -586,6 +586,21 @@ BEFORE INSERT ON "support_grant_organization_metadata_scopes"
 FOR EACH ROW
 EXECUTE FUNCTION "validate_support_grant_organization_metadata_scope_insert"();
 
+CREATE FUNCTION "reject_support_grant_scope_mutation"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+BEGIN
+  RAISE EXCEPTION 'Support grant resource scopes are immutable';
+  RETURN NULL;
+END;
+$;
+
+CREATE TRIGGER "support_grant_organization_metadata_scopes_immutable"
+BEFORE UPDATE OR DELETE ON "support_grant_organization_metadata_scopes"
+FOR EACH ROW
+EXECUTE FUNCTION "reject_support_grant_scope_mutation"();
+
 CREATE FUNCTION "validate_support_grant_access_event"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
