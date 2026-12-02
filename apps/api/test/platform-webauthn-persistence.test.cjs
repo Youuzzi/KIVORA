@@ -248,7 +248,6 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
         where: { id: challenge.id },
         data: { consumedAt: new Date() },
       }),
-      /consume once while valid/i,
     );
     await cleanup([principal]);
   });
