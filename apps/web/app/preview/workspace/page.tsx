@@ -124,9 +124,9 @@ export default function WorkspacePreviewPage() {
           </div>
           <section className="welcome-row">
             <div>
-              <p className="section-eyebrow">MONDAY, DECEMBER 7, 2026</p>
+              <p className="section-eyebrow">YOUR WORKSPACE, AT A GLANCE</p>
               <h1>
-                Good morning, there <span>✳</span>
+                Your content workspace <span>✳</span>
               </h1>
               <p className="welcome-copy">Here’s what’s happening across your content workspace.</p>
             </div>
