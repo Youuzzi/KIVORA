@@ -118,6 +118,6 @@ export class AuthorizationDecisionService {
   }
 
   private permissionReason(permission: string): string {
-    return `PERMISSION_${permission.replace(/\\./g, '_').toUpperCase()}`;
+    return `PERMISSION_${permission.replace(/\./g, '_').toUpperCase()}`;
   }
 }
