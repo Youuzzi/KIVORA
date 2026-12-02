@@ -252,8 +252,9 @@ BEGIN
   END IF;
 
   IF NEW."status" = 'CANCELLED' THEN
-    IF NEW."cancelled_by_staff_identity_id" <> OLD."requester_staff_identity_id"
+    IF NEW."cancelled_by_staff_identity_id" IS DISTINCT FROM OLD."requester_staff_identity_id"
        OR NEW."cancelled_at" IS NULL
+       OR NEW."cancelled_at" < OLD."created_at"
        OR NEW."cancelled_at" > clock_timestamp() + INTERVAL '5 seconds'
        OR NEW."cancellation_reason" IS NULL
        OR length(btrim(NEW."cancellation_reason")) = 0 THEN
@@ -340,6 +341,7 @@ BEGIN
 
   IF approver_state IS DISTINCT FROM 'ACTIVE'
      OR approver_user_state IS DISTINCT FROM 'ACTIVE'
+     OR approver_role IS NULL
      OR approver_role NOT IN ('PLATFORM_ADMIN', 'PLATFORM_SECURITY_ADMIN') THEN
     RAISE EXCEPTION 'Support grant approval requires an active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN';
   END IF;
@@ -483,8 +485,12 @@ BEGIN
     RAISE EXCEPTION 'Support grant revocation requires an active platform staff identity';
   END IF;
 
-  IF NEW."revoked_by_staff_identity_id" <> requester_id
-     AND revoker_role NOT IN ('PLATFORM_OWNER', 'PLATFORM_ADMIN', 'PLATFORM_SECURITY_ADMIN') THEN
+  IF NEW."revoked_by_staff_identity_id" = requester_id THEN
+    IF revoker_role IS DISTINCT FROM 'PLATFORM_SUPPORT' THEN
+      RAISE EXCEPTION 'The requesting PLATFORM_SUPPORT identity must remain active to revoke its support grant';
+    END IF;
+  ELSIF revoker_role IS NULL
+     OR revoker_role NOT IN ('PLATFORM_OWNER', 'PLATFORM_ADMIN', 'PLATFORM_SECURITY_ADMIN') THEN
     RAISE EXCEPTION 'Only the requester or an authorized platform administrator may revoke a support grant';
   END IF;
 
@@ -564,6 +570,10 @@ BEGIN
      AND "revoked_at" IS NULL
      AND "effective_at" <= clock_timestamp()
    FOR UPDATE;
+
+  IF NEW."occurred_at" > clock_timestamp() + INTERVAL '5 seconds' THEN
+    RAISE EXCEPTION 'Support grant access event timestamp cannot be in the future';
+  END IF;
 
   IF request_organization IS DISTINCT FROM NEW."organization_id"
      OR request_scope IS DISTINCT FROM NEW."scope"
