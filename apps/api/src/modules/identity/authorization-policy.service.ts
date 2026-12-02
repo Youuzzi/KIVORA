@@ -281,7 +281,7 @@ export class AuthorizationPolicyService {
       deny();
     }
 
-    if (permission === 'role.assign') {
+    if (permission === 'role.assign' || permission === 'member.invite') {
       if (!context.targetRole || context.targetRole === 'OWNER') {
         deny();
       }
@@ -296,7 +296,7 @@ export class AuthorizationPolicyService {
 
     if (
       ['member.update', 'member.suspend', 'member.remove'].includes(permission) &&
-      context.targetRole === 'OWNER'
+      (!context.targetRole || context.targetRole === 'OWNER')
     ) {
       deny();
     }
