@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { SecurityAuditService } from '../audit/security-audit.service';
 import {
@@ -45,7 +49,10 @@ export class PlatformMfaStepUpService {
     const tokenDigest = digestPlatformMfaStepUpToken(token);
 
     try {
-      await this.sessionContext.lockActivePlatformSession(transaction, principal);
+      await this.sessionContext.lockActivePlatformSession(
+        transaction,
+        principal,
+      );
     } catch (error) {
       if (!(error instanceof UnauthorizedException)) {
         throw error;
@@ -115,13 +122,20 @@ export class PlatformMfaStepUpService {
     } else if (
       evidence.expires_at <= evidence.database_now ||
       evidence.verified_at > evidence.database_now ||
-      evidence.verified_at.getTime() < evidence.database_now.getTime() - 2 * 60 * 1000
+      evidence.verified_at.getTime() <
+        evidence.database_now.getTime() - 2 * 60 * 1000
     ) {
       failureCategory = 'EVIDENCE_EXPIRED';
     }
 
     if (failureCategory) {
-      await this.recordDenied(transaction, principal, normalizedAction, failureCategory, evidence?.id);
+      await this.recordDenied(
+        transaction,
+        principal,
+        normalizedAction,
+        failureCategory,
+        evidence?.id,
+      );
       return false;
     }
 
@@ -162,7 +176,9 @@ export class PlatformMfaStepUpService {
       actorStaffIdentityId: principal.staffIdentityId,
       sessionId: principal.sessionId ?? null,
       eventType: 'PLATFORM.MFA_STEP_UP_DENIED',
-      targetType: evidenceId ? 'PLATFORM_MFA_STEP_UP_EVIDENCE' : 'PLATFORM_STAFF_IDENTITY',
+      targetType: evidenceId
+        ? 'PLATFORM_MFA_STEP_UP_EVIDENCE'
+        : 'PLATFORM_STAFF_IDENTITY',
       targetId: evidenceId ?? principal.staffIdentityId,
       outcome: 'DENIED',
       reasonCode: 'MFA_STEP_UP_DENIED',
