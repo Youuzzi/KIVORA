@@ -63,7 +63,8 @@ export type PlatformPermission =
   | 'platform.billing.manage'
   | 'platform.security.manage'
   | 'platform.security.incident'
-  | 'platform.audit.read';
+  | 'platform.audit.read'
+  | 'platform.mfa.credential.manage';
 
 export interface CustomerAuthorizationPrincipal {
   domain: 'CUSTOMER';
@@ -80,6 +81,7 @@ export interface PlatformAuthorizationPrincipal {
   sessionPrincipalDomain: SessionPrincipalDomain;
   userId: string;
   staffIdentityId: string;
+  sessionId?: string;
   role: PlatformRole;
   staffStatus: PlatformStaffStatus;
   mfaVerified: boolean;
@@ -185,6 +187,7 @@ const CUSTOMER_PERMISSION_MATRIX: Record<MembershipRole, ReadonlySet<CustomerPer
 
 const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermission>> = {
   PLATFORM_OWNER: new Set([
+    'platform.mfa.credential.manage',
     'platform.configuration.manage',
     'platform.tenant.lifecycle',
     'platform.tenant.metadata.read',
@@ -197,6 +200,7 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.audit.read',
   ]),
   PLATFORM_ADMIN: new Set([
+    'platform.mfa.credential.manage',
     'platform.configuration.manage',
     'platform.tenant.lifecycle',
     'platform.tenant.metadata.read',
@@ -204,13 +208,15 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.support.grant.revoke',
   ]),
   PLATFORM_SUPPORT: new Set([
+    'platform.mfa.credential.manage',
     'platform.support.case.manage',
     'platform.support.grant.request',
     'platform.support.grant.use',
     'platform.support.grant.revoke',
   ]),
-  PLATFORM_BILLING_ADMIN: new Set(['platform.billing.manage']),
+  PLATFORM_BILLING_ADMIN: new Set(['platform.mfa.credential.manage', 'platform.billing.manage']),
   PLATFORM_SECURITY_ADMIN: new Set([
+    'platform.mfa.credential.manage',
     'platform.tenant.metadata.read',
     'platform.support.grant.approve',
     'platform.support.grant.revoke',
@@ -218,7 +224,7 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.security.incident',
     'platform.audit.read',
   ]),
-  PLATFORM_AUDITOR: new Set(['platform.tenant.metadata.read', 'platform.audit.read']),
+  PLATFORM_AUDITOR: new Set(['platform.mfa.credential.manage', 'platform.tenant.metadata.read', 'platform.audit.read']),
 };
 
 const RESOURCE_SCOPED_PREFIXES = [
