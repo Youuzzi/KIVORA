@@ -157,10 +157,7 @@ describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 
     });
 
     assert.equal(await service.cleanupExpiredBuckets(10), 1);
-    assert.equal(
-      await prisma.authRateLimitBucket.findUnique({ where: { bucketKeyDigest } }),
-      null,
-    );
+    assert.equal(await prisma.authRateLimitBucket.findUnique({ where: { bucketKeyDigest } }), null);
     await assert.rejects(service.cleanupExpiredBuckets(0), /between 1 and 1000/);
     await assert.rejects(service.cleanupExpiredBuckets(1001), /between 1 and 1000/);
   });
