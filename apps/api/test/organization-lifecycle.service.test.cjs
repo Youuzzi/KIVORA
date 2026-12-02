@@ -6,6 +6,7 @@ const { PrismaClient } = require('@prisma/client');
 const {
   OrganizationLifecycleService,
 } = require('../dist/modules/organizations/organization-lifecycle.service');
+const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service');
 
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
@@ -15,7 +16,7 @@ describe(
   { skip: !databaseUrl, timeout: 120000 },
   () => {
     const prisma = new PrismaClient();
-    const service = new OrganizationLifecycleService(prisma);
+    const service = new OrganizationLifecycleService(prisma, new SecurityAuditService());
 
     before(async () => {
       await prisma.$connect();
@@ -84,8 +85,42 @@ describe(
       assert.equal(membership.userId, owner.id);
       assert.equal(membership.role, 'OWNER');
       assert.equal(membership.status, 'ACTIVE');
+      const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+        where: { eventType: 'ORGANIZATION.CREATED', targetId: created.organizationId },
+      });
+      assert.equal(auditEvent.actorUserId, owner.id);
+      assert.equal(auditEvent.organizationId, created.organizationId);
+      assert.equal(auditEvent.metadata.newRole, 'OWNER');
 
       await cleanupTenant(owner, created.organizationId);
+    });
+
+
+    testCase('rolls back organization bootstrap when its audit write fails', async () => {
+      const owner = await createUser('audit-failure-owner');
+      const slug = 'audit-failure-' + randomUUID();
+      const failingAudit = {
+        record: async () => {
+          throw new Error('audit persistence unavailable');
+        },
+      };
+      const failingService = new OrganizationLifecycleService(prisma, failingAudit);
+
+      await assert.rejects(
+        failingService.createOrganizationWithOwner({
+          ownerUserId: owner.id,
+          slug,
+          displayName: 'Must Roll Back',
+        }),
+        /audit persistence unavailable/,
+      );
+
+      assert.equal(await prisma.organization.findUnique({ where: { slug } }), null);
+      assert.equal(
+        await prisma.organizationMembership.count({ where: { userId: owner.id } }),
+        0,
+      );
+      await prisma.user.delete({ where: { id: owner.id } });
     });
 
     testCase('rejects organization bootstrap for an unverified account', async () => {
@@ -125,6 +160,13 @@ describe(
       assert.equal(accepted.organizationId, organizationId);
       assert.equal(accepted.role, 'EDITOR');
       assert.ok(storedInvitation.acceptedAt);
+      const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+        where: { eventType: 'ORGANIZATION.INVITATION_ACCEPTED', targetId: accepted.membershipId },
+      });
+      assert.equal(auditEvent.actorUserId, recipient.id);
+      assert.equal(auditEvent.organizationId, organizationId);
+      assert.equal(auditEvent.metadata.newRole, 'EDITOR');
+      assert.equal(auditEvent.metadata.membershipStatus, 'ACTIVE');
       assert.equal(
         await prisma.organizationMembership.count({
           where: { organizationId, userId: recipient.id, status: 'ACTIVE', role: 'EDITOR' },
