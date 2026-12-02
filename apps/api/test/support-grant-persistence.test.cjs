@@ -310,7 +310,9 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
     },
   );
 
-  testCase('allows an active PLATFORM_SECURITY_ADMIN to revoke another support grant', async () => {
+  testCase(
+    'allows an active PLATFORM_SECURITY_ADMIN to revoke another support grant',
+    async () => {
     const requester = await createStaff('grant-admin-revoke-requester', 'PLATFORM_SUPPORT');
     const approver = await createStaff('grant-admin-revoke-approver', 'PLATFORM_ADMIN');
     const securityAdmin = await createStaff('grant-admin-revoke-security', 'PLATFORM_SECURITY_ADMIN');
@@ -327,8 +329,9 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
         revocationReason: 'Security review ended the support session',
       },
     });
-    assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
-  });
+      assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
+    },
+  );
 
   testCase(
     'records access only for the approved requester, tenant, scope, and active grant',
