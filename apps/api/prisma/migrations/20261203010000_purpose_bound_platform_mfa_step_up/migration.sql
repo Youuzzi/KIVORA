@@ -30,6 +30,7 @@ ALTER TABLE "platform_webauthn_challenges"
       AND "action_digest" IS NOT NULL
       AND char_length("action_digest") = 64
       AND "action_digest" !~ '[^0-9a-f]'
+    )
   );
 
 CREATE OR REPLACE FUNCTION "protect_platform_webauthn_challenge_update"()
