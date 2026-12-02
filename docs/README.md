@@ -6,20 +6,19 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 
 1. [Product vision](product/PRODUCT_VISION.md) — scope, users, use cases, and non-goals.
 2. [Management experience](product/MANAGEMENT_EXPERIENCE.md) — Tenant Workspace and Platform Console boundaries, navigation, frontend/backend delivery contract, and UI delivery sequence.
-3. [Architecture blueprint](architecture/ARCHITECTURE_BLUEPRINT.md) — system boundaries, modules, data ownership, and integration model.
-4. [Security baseline](security/SECURITY_BASELINE.md) — threat assumptions, controls, and verification expectations.
-5. [Authorization and permission model](security/AUTHORIZATION_PERMISSION_MODEL.md) — accepted customer-role grants, platform boundaries, support access, and enforcement contract.
-6. [Stage 2 persistence model](architecture/STAGE_2_PERSISTENCE_MODEL.md) — accepted identity, tenant, session, MFA, support-grant, and audit persistence contract; implementation is staged.
-7. [Stage 2 persistence review](architecture/STAGE_2_PERSISTENCE_REVIEW.md) — accepted session-domain, role governance, ownership concurrency, support scope, MFA key protection, and audit separation refinements.
-8. [Stage 2.4 schema translation](architecture/STAGE_2_4_SCHEMA_TRANSLATION.md) — accepted relational entities, cardinalities, tenant-safe keys, constraints, transaction protocols, and verification matrix; implementation contract.
-9. [Stage 2 schema decision review](architecture/STAGE_2_SCHEMA_DECISION_REVIEW.md) — accepted Stage 2 defaults for invitation/membership lifecycle, sessions, platform roles, owner invariants, support-scope integrity, MFA, audit, RLS, and Prisma ORM v6 migrations.
-10. [Authentication token persistence](architecture/AUTHENTICATION_TOKEN_PERSISTENCE.md) — implemented schema proposal for digest-only, single-use email verification and password reset tokens; application workflows remain pending.
-11. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
-12. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
-13. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
-14. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
-
-ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
+3. [Platform Console foundation](product/PLATFORM_CONSOLE_FOUNDATION.md) — platform console information architecture, staff-role boundaries, support-access guardrails, and static preview scope.
+4. [Architecture blueprint](architecture/ARCHITECTURE_BLUEPRINT.md) — system boundaries, modules, data ownership, and integration model.
+5. [Security baseline](security/SECURITY_BASELINE.md) — threat assumptions, controls, and verification expectations.
+6. [Authorization and permission model](security/AUTHORIZATION_PERMISSION_MODEL.md) — accepted customer-role grants, platform boundaries, support access, and enforcement contract.
+7. [Stage 2 persistence model](architecture/STAGE_2_PERSISTENCE_MODEL.md) — accepted identity, tenant, session, MFA, support-grant, and audit persistence contract; implementation is staged.
+8. [Stage 2 persistence review](architecture/STAGE_2_PERSISTENCE_REVIEW.md) — accepted session-domain, role governance, ownership concurrency, support scope, MFA key protection, and audit separation refinements.
+9. [Stage 2.4 schema translation](architecture/STAGE_2_4_SCHEMA_TRANSLATION.md) — accepted relational entities, cardinalities, tenant-safe keys, constraints, transaction protocols, and verification matrix; implementation contract.
+10. [Stage 2 schema decision review](architecture/STAGE_2_SCHEMA_DECISION_REVIEW.md) — accepted Stage 2 defaults for invitation/membership lifecycle, sessions, platform roles, owner invariants, support-scope integrity, MFA, audit, RLS, and Prisma ORM v6 migrations.
+11. [Authentication token persistence](architecture/AUTHENTICATION_TOKEN_PERSISTENCE.md) — implemented schema proposal for digest-only, single-use email verification and password reset tokens; application workflows remain pending.
+12. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
+13. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
+14. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
+15. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
 
