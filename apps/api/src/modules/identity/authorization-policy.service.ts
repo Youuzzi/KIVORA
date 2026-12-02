@@ -224,7 +224,11 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.security.incident',
     'platform.audit.read',
   ]),
-  PLATFORM_AUDITOR: new Set(['platform.mfa.credential.manage', 'platform.tenant.metadata.read', 'platform.audit.read']),
+  PLATFORM_AUDITOR: new Set([
+    'platform.mfa.credential.manage',
+    'platform.tenant.metadata.read',
+    'platform.audit.read',
+  ]),
 };
 
 const RESOURCE_SCOPED_PREFIXES = [

@@ -44,9 +44,7 @@ function encodeCbor(value) {
     return Buffer.concat([encodeCborLength(3, bytes.length), bytes]);
   }
   if (typeof value === 'number' && Number.isInteger(value)) {
-    return value >= 0
-      ? encodeCborLength(0, value)
-      : encodeCborLength(1, -1 - value);
+    return value >= 0 ? encodeCborLength(0, value) : encodeCborLength(1, -1 - value);
   }
   if (value instanceof Map) {
     const entries = [...value.entries()].flatMap(([key, item]) => [
@@ -72,13 +70,7 @@ function makeAuthenticatorData(rpId, flags, counter, credentialId, cosePublicKey
 
   const credentialLength = Buffer.alloc(2);
   credentialLength.writeUInt16BE(credentialId.length);
-  return Buffer.concat([
-    prefix,
-    Buffer.alloc(16),
-    credentialLength,
-    credentialId,
-    cosePublicKey,
-  ]);
+  return Buffer.concat([prefix, Buffer.alloc(16), credentialLength, credentialId, cosePublicKey]);
 }
 
 function makeRegistrationResponse(options, overrides = {}) {
@@ -138,11 +130,7 @@ function makeRegistrationResponse(options, overrides = {}) {
 
 function makeAuthenticationResponse(options, registered, overrides = {}) {
   const counter = overrides.counter ?? 1;
-  const authData = makeAuthenticatorData(
-    overrides.rpId ?? RP_ID,
-    overrides.flags ?? 0x05,
-    counter,
-  );
+  const authData = makeAuthenticatorData(overrides.rpId ?? RP_ID, overrides.flags ?? 0x05, counter);
   const clientDataJSON = Buffer.from(
     JSON.stringify({
       type: 'webauthn.get',
@@ -202,7 +190,8 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     else process.env.KIVORA_WEBAUTHN_RP_ID = originalEnvironment.rpId;
     if (originalEnvironment.rpName === undefined) delete process.env.KIVORA_WEBAUTHN_RP_NAME;
     else process.env.KIVORA_WEBAUTHN_RP_NAME = originalEnvironment.rpName;
-    if (originalEnvironment.origins === undefined) delete process.env.KIVORA_WEBAUTHN_ALLOWED_ORIGINS;
+    if (originalEnvironment.origins === undefined)
+      delete process.env.KIVORA_WEBAUTHN_ALLOWED_ORIGINS;
     else process.env.KIVORA_WEBAUTHN_ALLOWED_ORIGINS = originalEnvironment.origins;
   });
 
@@ -281,127 +270,144 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     return { ...generated, ...registered };
   }
 
-  testCase('grants only self-service MFA credential management to every platform role', async () => {
-    const policy = new AuthorizationPolicyService();
-    for (const role of [
-      'PLATFORM_OWNER',
-      'PLATFORM_ADMIN',
-      'PLATFORM_SUPPORT',
-      'PLATFORM_BILLING_ADMIN',
-      'PLATFORM_SECURITY_ADMIN',
-      'PLATFORM_AUDITOR',
-    ]) {
-      assert.doesNotThrow(() =>
-        policy.authorizePlatform(
-          {
-            domain: 'PLATFORM',
-            sessionPrincipalDomain: 'PLATFORM',
-            userId: randomUUID(),
-            staffIdentityId: randomUUID(),
-            role,
-            staffStatus: 'ACTIVE',
-            mfaVerified: true,
-          },
-          'platform.mfa.credential.manage',
-        ),
-      );
-    }
-  });
+  testCase(
+    'grants only self-service MFA credential management to every platform role',
+    async () => {
+      const policy = new AuthorizationPolicyService();
+      for (const role of [
+        'PLATFORM_OWNER',
+        'PLATFORM_ADMIN',
+        'PLATFORM_SUPPORT',
+        'PLATFORM_BILLING_ADMIN',
+        'PLATFORM_SECURITY_ADMIN',
+        'PLATFORM_AUDITOR',
+      ]) {
+        assert.doesNotThrow(() =>
+          policy.authorizePlatform(
+            {
+              domain: 'PLATFORM',
+              sessionPrincipalDomain: 'PLATFORM',
+              userId: randomUUID(),
+              staffIdentityId: randomUUID(),
+              role,
+              staffStatus: 'ACTIVE',
+              mfaVerified: true,
+            },
+            'platform.mfa.credential.manage',
+          ),
+        );
+      }
+    },
+  );
 
   testCase('requires a valid RP ID and origin allowlist from explicit configuration', async () => {
-    assert.deepEqual(configuration.getSettings({
-      KIVORA_WEBAUTHN_RP_ID: RP_ID,
-      KIVORA_WEBAUTHN_RP_NAME: 'KIVORA Platform',
-      KIVORA_WEBAUTHN_ALLOWED_ORIGINS: ORIGIN,
-    }), {
-      rpName: 'KIVORA Platform',
-      rpId: RP_ID,
-      allowedOrigins: [ORIGIN],
-    });
-
-    assert.throws(
-      () => configuration.getSettings({
-        KIVORA_WEBAUTHN_RP_ID: 'https://platform.kivora.test',
+    assert.deepEqual(
+      configuration.getSettings({
+        KIVORA_WEBAUTHN_RP_ID: RP_ID,
+        KIVORA_WEBAUTHN_RP_NAME: 'KIVORA Platform',
         KIVORA_WEBAUTHN_ALLOWED_ORIGINS: ORIGIN,
       }),
+      {
+        rpName: 'KIVORA Platform',
+        rpId: RP_ID,
+        allowedOrigins: [ORIGIN],
+      },
+    );
+
+    assert.throws(
+      () =>
+        configuration.getSettings({
+          KIVORA_WEBAUTHN_RP_ID: 'https://platform.kivora.test',
+          KIVORA_WEBAUTHN_ALLOWED_ORIGINS: ORIGIN,
+        }),
       /configuration is invalid/i,
     );
     assert.throws(
-      () => configuration.getSettings({
-        KIVORA_WEBAUTHN_RP_ID: RP_ID,
-        KIVORA_WEBAUTHN_ALLOWED_ORIGINS: 'https://evil.example/path',
-      }),
+      () =>
+        configuration.getSettings({
+          KIVORA_WEBAUTHN_RP_ID: RP_ID,
+          KIVORA_WEBAUTHN_ALLOWED_ORIGINS: 'https://evil.example/path',
+        }),
       /configuration is invalid/i,
     );
   });
 
-  testCase('creates registration options with required user verification and stores only a challenge digest', async () => {
-    const principal = await createPrincipal('webauthn-register-options');
-    const started = await service.beginRegistration(principal.principal);
-    const challenge = await prisma.platformWebAuthnChallenge.findUniqueOrThrow({
-      where: { id: started.challengeId },
-    });
+  testCase(
+    'creates registration options with required user verification and stores only a challenge digest',
+    async () => {
+      const principal = await createPrincipal('webauthn-register-options');
+      const started = await service.beginRegistration(principal.principal);
+      const challenge = await prisma.platformWebAuthnChallenge.findUniqueOrThrow({
+        where: { id: started.challengeId },
+      });
 
-    assert.equal(started.options.rp.id, RP_ID);
-    assert.equal(started.options.authenticatorSelection.userVerification, 'required');
-    assert.equal(started.options.authenticatorSelection.residentKey, 'required');
-    assert.equal(challenge.ceremony, 'REGISTRATION');
-    assert.equal(challenge.browserSessionId, principal.session.id);
-    assert.equal(challenge.staffIdentityId, principal.staff.id);
-    assert.match(challenge.challengeDigest, /^[0-9a-f]{64}$/);
-    assert.ok(challenge.expiresAt.getTime() - Date.now() <= 4 * 60 * 1000);
-  });
+      assert.equal(started.options.rp.id, RP_ID);
+      assert.equal(started.options.authenticatorSelection.userVerification, 'required');
+      assert.equal(started.options.authenticatorSelection.residentKey, 'required');
+      assert.equal(challenge.ceremony, 'REGISTRATION');
+      assert.equal(challenge.browserSessionId, principal.session.id);
+      assert.equal(challenge.staffIdentityId, principal.staff.id);
+      assert.match(challenge.challengeDigest, /^[0-9a-f]{64}$/);
+      assert.ok(challenge.expiresAt.getTime() - Date.now() <= 4 * 60 * 1000);
+    },
+  );
 
-  testCase('verifies a real ES256 registration response and stores public-key material only', async () => {
-    const principal = await createPrincipal('webauthn-valid-registration');
-    const started = await service.beginRegistration(principal.principal);
-    const generated = makeRegistrationResponse(started.options);
-    const result = await service.completeRegistration(
-      principal.principal,
-      started.challengeId,
-      generated.response,
-    );
-    const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
-      where: { id: result.credentialRecordId },
-    });
-    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
-      where: {
-        eventType: 'PLATFORM.WEBAUTHN_CREDENTIAL_REGISTERED',
-        targetId: stored.id,
-      },
-    });
+  testCase(
+    'verifies a real ES256 registration response and stores public-key material only',
+    async () => {
+      const principal = await createPrincipal('webauthn-valid-registration');
+      const started = await service.beginRegistration(principal.principal);
+      const generated = makeRegistrationResponse(started.options);
+      const result = await service.completeRegistration(
+        principal.principal,
+        started.challengeId,
+        generated.response,
+      );
+      const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
+        where: { id: result.credentialRecordId },
+      });
+      const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+        where: {
+          eventType: 'PLATFORM.WEBAUTHN_CREDENTIAL_REGISTERED',
+          targetId: stored.id,
+        },
+      });
 
-    assert.equal(stored.staffIdentityId, principal.staff.id);
-    assert.equal(stored.credentialId, generated.credentialId);
-    assert.ok(stored.publicKey instanceof Uint8Array);
-    assert.equal(stored.signCount, 0n);
-    assert.equal(stored.backedUp, false);
-    assert.equal(stored.revokedAt, null);
-    assert.deepEqual(auditEvent.metadata, { authMethod: 'WEBAUTHN' });
-    assert.equal(auditEvent.sessionId, principal.session.id);
-  });
+      assert.equal(stored.staffIdentityId, principal.staff.id);
+      assert.equal(stored.credentialId, generated.credentialId);
+      assert.ok(stored.publicKey instanceof Uint8Array);
+      assert.equal(stored.signCount, 0n);
+      assert.equal(stored.backedUp, false);
+      assert.equal(stored.revokedAt, null);
+      assert.deepEqual(auditEvent.metadata, { authMethod: 'WEBAUTHN' });
+      assert.equal(auditEvent.sessionId, principal.session.id);
+    },
+  );
 
-  testCase('rejects registration without the user-verification flag and consumes the challenge', async () => {
-    const principal = await createPrincipal('webauthn-no-user-verification');
-    const started = await service.beginRegistration(principal.principal);
-    const generated = makeRegistrationResponse(started.options, { flags: 0x41 });
+  testCase(
+    'rejects registration without the user-verification flag and consumes the challenge',
+    async () => {
+      const principal = await createPrincipal('webauthn-no-user-verification');
+      const started = await service.beginRegistration(principal.principal);
+      const generated = makeRegistrationResponse(started.options, { flags: 0x41 });
 
-    await assert.rejects(
-      service.completeRegistration(principal.principal, started.challengeId, generated.response),
-      /could not be verified/i,
-    );
+      await assert.rejects(
+        service.completeRegistration(principal.principal, started.challengeId, generated.response),
+        /could not be verified/i,
+      );
 
-    const challenge = await prisma.platformWebAuthnChallenge.findUniqueOrThrow({
-      where: { id: started.challengeId },
-    });
-    assert.ok(challenge.consumedAt);
-    assert.equal(
-      await prisma.platformWebAuthnCredential.count({
-        where: { staffIdentityId: principal.staff.id },
-      }),
-      0,
-    );
-  });
+      const challenge = await prisma.platformWebAuthnChallenge.findUniqueOrThrow({
+        where: { id: started.challengeId },
+      });
+      assert.ok(challenge.consumedAt);
+      assert.equal(
+        await prisma.platformWebAuthnCredential.count({
+          where: { staffIdentityId: principal.staff.id },
+        }),
+        0,
+      );
+    },
+  );
 
   testCase('rejects registration responses with an unapproved origin or RP ID', async () => {
     const wrongOriginPrincipal = await createPrincipal('webauthn-wrong-origin');
@@ -424,7 +430,11 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       rpId: 'evil.kivora.test',
     });
     await assert.rejects(
-      service.completeRegistration(wrongRpPrincipal.principal, wrongRpStart.challengeId, wrongRp.response),
+      service.completeRegistration(
+        wrongRpPrincipal.principal,
+        wrongRpStart.challengeId,
+        wrongRp.response,
+      ),
       /could not be verified/i,
     );
   });
@@ -452,7 +462,11 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     const principal = await createPrincipal('webauthn-replay');
     const started = await service.beginRegistration(principal.principal);
     const generated = makeRegistrationResponse(started.options);
-    await service.completeRegistration(principal.principal, started.challengeId, generated.response);
+    await service.completeRegistration(
+      principal.principal,
+      started.challengeId,
+      generated.response,
+    );
 
     await assert.rejects(
       service.completeRegistration(principal.principal, started.challengeId, generated.response),
@@ -461,34 +475,41 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
 
     const otherPrincipal = await createPrincipal('webauthn-cross-session');
     await assert.rejects(
-      service.completeRegistration(otherPrincipal.principal, started.challengeId, generated.response),
+      service.completeRegistration(
+        otherPrincipal.principal,
+        started.challengeId,
+        generated.response,
+      ),
       /invalid or no longer available/i,
     );
   });
 
-  testCase('verifies a real ES256 authentication signature and updates the credential counter atomically', async () => {
-    const principal = await createPrincipal('webauthn-valid-authentication');
-    const registered = await registerCredential(principal);
-    const started = await service.beginAuthentication(principal.principal);
-    assert.equal(started.options.userVerification, 'required');
-    assert.equal(started.options.allowCredentials.length, 1);
+  testCase(
+    'verifies a real ES256 authentication signature and updates the credential counter atomically',
+    async () => {
+      const principal = await createPrincipal('webauthn-valid-authentication');
+      const registered = await registerCredential(principal);
+      const started = await service.beginAuthentication(principal.principal);
+      assert.equal(started.options.userVerification, 'required');
+      assert.equal(started.options.allowCredentials.length, 1);
 
-    const response = makeAuthenticationResponse(started.options, registered);
-    const verified = await service.completeAuthentication(
-      principal.principal,
-      started.challengeId,
-      response,
-    );
-    const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
-      where: { id: registered.credentialRecordId },
-    });
+      const response = makeAuthenticationResponse(started.options, registered);
+      const verified = await service.completeAuthentication(
+        principal.principal,
+        started.challengeId,
+        response,
+      );
+      const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
+        where: { id: registered.credentialRecordId },
+      });
 
-    assert.equal(verified.userVerified, true);
-    assert.equal(verified.staffIdentityId, principal.staff.id);
-    assert.equal(verified.sessionId, principal.session.id);
-    assert.equal(stored.signCount, 1n);
-    assert.ok(stored.lastUsedAt);
-  });
+      assert.equal(verified.userVerified, true);
+      assert.equal(verified.staffIdentityId, principal.staff.id);
+      assert.equal(verified.sessionId, principal.session.id);
+      assert.equal(stored.signCount, 1n);
+      assert.ok(stored.lastUsedAt);
+    },
+  );
 
   testCase('rejects invalid authentication signatures and missing user verification', async () => {
     const principal = await createPrincipal('webauthn-invalid-assertion');
@@ -558,24 +579,27 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     );
   });
 
-  testCase('serializes concurrent authentications against the same credential snapshot', async () => {
-    const principal = await createPrincipal('webauthn-concurrent-authentication');
-    const registered = await registerCredential(principal);
-    const first = await service.beginAuthentication(principal.principal);
-    const second = await service.beginAuthentication(principal.principal);
-    const firstResponse = makeAuthenticationResponse(first.options, registered, { counter: 1 });
-    const secondResponse = makeAuthenticationResponse(second.options, registered, { counter: 2 });
+  testCase(
+    'serializes concurrent authentications against the same credential snapshot',
+    async () => {
+      const principal = await createPrincipal('webauthn-concurrent-authentication');
+      const registered = await registerCredential(principal);
+      const first = await service.beginAuthentication(principal.principal);
+      const second = await service.beginAuthentication(principal.principal);
+      const firstResponse = makeAuthenticationResponse(first.options, registered, { counter: 1 });
+      const secondResponse = makeAuthenticationResponse(second.options, registered, { counter: 2 });
 
-    const outcomes = await Promise.allSettled([
-      service.completeAuthentication(principal.principal, first.challengeId, firstResponse),
-      service.completeAuthentication(principal.principal, second.challengeId, secondResponse),
-    ]);
+      const outcomes = await Promise.allSettled([
+        service.completeAuthentication(principal.principal, first.challengeId, firstResponse),
+        service.completeAuthentication(principal.principal, second.challengeId, secondResponse),
+      ]);
 
-    assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
-    assert.equal(outcomes.filter(({ status }) => status === 'rejected').length, 1);
-    const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
-      where: { id: registered.credentialRecordId },
-    });
-    assert.ok(stored.signCount === 1n || stored.signCount === 2n);
-  });
+      assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
+      assert.equal(outcomes.filter(({ status }) => status === 'rejected').length, 1);
+      const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
+        where: { id: registered.credentialRecordId },
+      });
+      assert.ok(stored.signCount === 1n || stored.signCount === 2n);
+    },
+  );
 });

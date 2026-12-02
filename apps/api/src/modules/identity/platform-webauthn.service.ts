@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
@@ -61,7 +57,9 @@ export interface PlatformWebAuthnChallengeResult<TOptions> {
   options: TOptions;
 }
 
-const verifiedPlatformWebAuthnAssertionBrand: unique symbol = Symbol('verified-platform-webauthn-assertion');
+const verifiedPlatformWebAuthnAssertionBrand: unique symbol = Symbol(
+  'verified-platform-webauthn-assertion',
+);
 
 export interface VerifiedPlatformWebAuthnAssertion {
   readonly [verifiedPlatformWebAuthnAssertionBrand]: true;
@@ -169,12 +167,20 @@ export class PlatformWebAuthnService {
         supportedAlgorithmIDs: SUPPORTED_ALGORITHM_IDS,
       });
     } catch {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_REGISTRATION_FAILED', 'INVALID_REGISTRATION_RESPONSE');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_REGISTRATION_FAILED',
+        'INVALID_REGISTRATION_RESPONSE',
+      );
       throw new UnauthorizedException('WebAuthn registration could not be verified.');
     }
 
     if (!verification.verified || !verification.registrationInfo?.userVerified) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_REGISTRATION_FAILED', 'USER_VERIFICATION_REQUIRED');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_REGISTRATION_FAILED',
+        'USER_VERIFICATION_REQUIRED',
+      );
       throw new UnauthorizedException('WebAuthn registration could not be verified.');
     }
 
@@ -187,7 +193,11 @@ export class PlatformWebAuthnService {
       !Number.isInteger(credential.counter) ||
       credential.counter < 0
     ) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_REGISTRATION_FAILED', 'INVALID_CREDENTIAL_DATA');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_REGISTRATION_FAILED',
+        'INVALID_CREDENTIAL_DATA',
+      );
       throw new UnauthorizedException('WebAuthn registration could not be verified.');
     }
 
@@ -255,7 +265,11 @@ export class PlatformWebAuthnService {
       if (error instanceof ConflictException) {
         throw error;
       }
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_REGISTRATION_FAILED', 'REGISTRATION_PERSISTENCE_FAILED');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_REGISTRATION_FAILED',
+        'REGISTRATION_PERSISTENCE_FAILED',
+      );
       throw new UnauthorizedException('WebAuthn registration could not be completed.');
     }
   }
@@ -330,7 +344,11 @@ export class PlatformWebAuthnService {
     const challenge = await this.consumeChallenge(principal, challengeId, 'AUTHENTICATION');
     const credentialId = this.getCredentialId(response);
     if (!credentialId) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'INVALID_CREDENTIAL_IDENTIFIER');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'INVALID_CREDENTIAL_IDENTIFIER',
+      );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
@@ -351,19 +369,27 @@ export class PlatformWebAuthnService {
     });
 
     if (!credential || credential.signCount > 4_294_967_295n) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'CREDENTIAL_NOT_AVAILABLE');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'CREDENTIAL_NOT_AVAILABLE',
+      );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
-    const expectedUserHandle = Buffer.from(
-      this.webAuthnUserId(principal.staffIdentityId),
-    ).toString('base64url');
+    const expectedUserHandle = Buffer.from(this.webAuthnUserId(principal.staffIdentityId)).toString(
+      'base64url',
+    );
     if (
       response.response.userHandle !== null &&
       response.response.userHandle !== undefined &&
       response.response.userHandle !== expectedUserHandle
     ) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'USER_HANDLE_MISMATCH');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'USER_HANDLE_MISMATCH',
+      );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
@@ -387,7 +413,11 @@ export class PlatformWebAuthnService {
         credential: webAuthnCredential,
       });
     } catch {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'INVALID_AUTHENTICATION_RESPONSE');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'INVALID_AUTHENTICATION_RESPONSE',
+      );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
@@ -397,7 +427,11 @@ export class PlatformWebAuthnService {
       !Number.isInteger(verification.authenticationInfo.newCounter) ||
       verification.authenticationInfo.newCounter < 0
     ) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'USER_VERIFICATION_REQUIRED');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'USER_VERIFICATION_REQUIRED',
+      );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
@@ -466,7 +500,11 @@ export class PlatformWebAuthnService {
       });
 
       if (!updated) {
-        await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'CREDENTIAL_STATE_CHANGED');
+        await this.recordFailure(
+          principal,
+          'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+          'CREDENTIAL_STATE_CHANGED',
+        );
         throw new UnauthorizedException('WebAuthn authentication could not be verified.');
       }
       return updated;
@@ -474,7 +512,11 @@ export class PlatformWebAuthnService {
       if (error instanceof UnauthorizedException) {
         throw error;
       }
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'AUTHENTICATION_PERSISTENCE_FAILED');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'AUTHENTICATION_PERSISTENCE_FAILED',
+      );
       throw new UnauthorizedException('WebAuthn authentication could not be completed.');
     }
   }
@@ -561,7 +603,11 @@ export class PlatformWebAuthnService {
     ceremony: PlatformWebAuthnCeremony,
   ): Promise<{ challenge_digest: string }> {
     if (!UUID_PATTERN.test(challengeId)) {
-      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_CHALLENGE_REJECTED', 'INVALID_CHALLENGE_REFERENCE');
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_CHALLENGE_REJECTED',
+        'INVALID_CHALLENGE_REFERENCE',
+      );
       throw new UnauthorizedException('WebAuthn challenge is invalid or no longer available.');
     }
 
@@ -608,7 +654,11 @@ export class PlatformWebAuthnService {
       });
     } catch (error) {
       if (error instanceof UnauthorizedException) {
-        await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_CHALLENGE_REJECTED', 'CHALLENGE_REJECTED');
+        await this.recordFailure(
+          principal,
+          'PLATFORM.WEBAUTHN_CHALLENGE_REJECTED',
+          'CHALLENGE_REJECTED',
+        );
         throw error;
       }
       throw error;

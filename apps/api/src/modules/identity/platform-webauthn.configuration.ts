@@ -32,7 +32,9 @@ export class PlatformWebAuthnConfiguration {
       rpUrl.password ||
       rpUrl.search ||
       rpUrl.hash ||
-      !/^(localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.test(rpId)
+      !/^(localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.test(
+        rpId,
+      )
     ) {
       throw new ServiceUnavailableException('Platform WebAuthn configuration is invalid.');
     }
@@ -57,8 +59,7 @@ export class PlatformWebAuthnConfiguration {
       const localDevelopmentOrigin =
         parsed.protocol === 'http:' &&
         ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-      const originMatchesRpId =
-        parsed.hostname === rpId || parsed.hostname.endsWith(`.${rpId}`);
+      const originMatchesRpId = parsed.hostname === rpId || parsed.hostname.endsWith(`.${rpId}`);
       if (
         parsed.origin !== origin ||
         (!localDevelopmentOrigin && parsed.protocol !== 'https:') ||
