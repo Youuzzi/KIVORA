@@ -576,7 +576,9 @@ export class PlatformSupportGrantService {
       staffIdentityId,
     );
     if (assignments.length !== 1 || assignments[0]?.role !== 'PLATFORM_SUPPORT') {
-      throw new ConflictException('The support grant requester no longer has PLATFORM_SUPPORT authority.');
+      throw new ConflictException(
+        'The support grant requester no longer has PLATFORM_SUPPORT authority.',
+      );
     }
   }
 
