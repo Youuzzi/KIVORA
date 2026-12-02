@@ -49,7 +49,7 @@ Before creating a credential or consuming a challenge, the future verifier must 
 8. Active user, active platform staff identity, exact active platform session, and current authorization state.
 9. Atomic challenge consumption and credential mutation with required security audit writes.
 
-The verifier must use a maintained WebAuthn implementation rather than custom CBOR, COSE, or signature parsing. The concrete package/version and its supported Node.js runtime must be reviewed before dependency adoption. RP ID and allowed origins must come from validated deployment configuration, never request headers supplied by an untrusted client.
+The verifier uses the maintained @simplewebauthn/server package pinned to 14.1.0. The package documents support for Node.js LTS 22 and higher, matching the repository runtime. Registration and authentication must call the package verification functions with explicit expected challenge, RP ID, allowed origin(s), and requireUserVerification=true. Registration options require user verification and a discoverable credential; attestation is set to none to avoid collecting authenticator identity while still validating the credential structure and user-verification flag. The supported credential algorithms are explicitly limited to ES256 and RS256. RP ID and allowed origins come from validated deployment configuration, never request headers supplied by an untrusted client.
 
 ## Purpose-bound step-up is a separate gate
 
