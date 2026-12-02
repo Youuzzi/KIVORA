@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
@@ -141,6 +141,25 @@ describe('Stage 2 authentication rate limiting', { skip: !databaseUrl, timeout: 
 
     assert.equal(decision.allowed, false);
     assert.ok((await prisma.authRateLimitBucket.count({ where: { keyVersion: 'rate-v2' } })) > 0);
+  });
+
+  it('deletes expired buckets in a bounded cleanup batch', async () => {
+    const now = Date.now();
+    const bucketKeyDigest = createHash('sha256').update(randomUUID()).digest('hex');
+    await prisma.authRateLimitBucket.create({
+      data: {
+        bucketKeyDigest,
+        keyVersion: 'rate-v1',
+        windowStartedAt: new Date(now - 48 * 60 * 60 * 1000),
+        hitCount: 1,
+        expiresAt: new Date(now - 24 * 60 * 60 * 1000),
+      },
+    });
+
+    assert.equal(await service.cleanupExpiredBuckets(10), 1);
+    assert.equal(await prisma.authRateLimitBucket.findUnique({ where: { bucketKeyDigest } }), null);
+    await assert.rejects(service.cleanupExpiredBuckets(0), /between 1 and 1000/);
+    await assert.rejects(service.cleanupExpiredBuckets(1001), /between 1 and 1000/);
   });
 
   it('applies network limits even when a token cannot be mapped to an account', async () => {

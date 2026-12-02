@@ -1,6 +1,9 @@
+import { TrustedClientNetworkResolver } from '../modules/identity/trusted-client-network.resolver';
+
 export interface RuntimeEnvironment {
   apiPort: number;
   corsOrigins: string[];
+  trustedProxyCidrs: string[];
 }
 
 export function loadRuntimeEnvironment(environment: NodeJS.ProcessEnv): RuntimeEnvironment {
@@ -41,5 +44,9 @@ export function loadRuntimeEnvironment(environment: NodeJS.ProcessEnv): RuntimeE
     }
   }
 
-  return { apiPort, corsOrigins };
+  const trustedProxyCidrs = TrustedClientNetworkResolver.parseTrustedProxyCidrs(
+    environment.KIVORA_TRUSTED_PROXY_CIDRS,
+  );
+
+  return { apiPort, corsOrigins, trustedProxyCidrs };
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { createHmac } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { AuthRateLimitKeyProvider } from './auth-rate-limit-key-provider';
@@ -115,6 +115,9 @@ const UPSERT_BUCKET_SQL = `
 
 @Injectable()
 export class AuthRateLimitService {
+  private readonly logger = new Logger(AuthRateLimitService.name);
+  private cleanupCounter = 0;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly keyProvider: AuthRateLimitKeyProvider,
@@ -193,7 +196,37 @@ export class AuthRateLimitService {
       { maxWait: 5000, timeout: 10000 },
     );
 
+    this.cleanupCounter += 1;
+    if (this.cleanupCounter >= 100) {
+      this.cleanupCounter = 0;
+      try {
+        await this.cleanupExpiredBuckets();
+      } catch {
+        this.logger.warn('Unable to clean expired authentication rate-limit buckets.');
+      }
+    }
+
     return { allowed: retryAfterMs === 0, retryAfterMs };
+  }
+
+  async cleanupExpiredBuckets(batchSize = 1000): Promise<number> {
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) {
+      throw new Error('Rate-limit cleanup batch size must be between 1 and 1000.');
+    }
+
+    return this.prisma.$executeRawUnsafe(
+      `DELETE FROM "auth_rate_limit_buckets"
+       WHERE "bucket_key_digest" IN (
+         SELECT "bucket_key_digest"
+         FROM "auth_rate_limit_buckets"
+         WHERE "expires_at" <= $1
+         ORDER BY "expires_at"
+         LIMIT $2::integer
+         FOR UPDATE SKIP LOCKED
+       )`,
+      new Date(),
+      batchSize,
+    );
   }
 
   private assertIdentifier(value: string, dimension: string): void {

@@ -8,6 +8,7 @@ async function bootstrap(): Promise<void> {
   const environment = loadRuntimeEnvironment(process.env);
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
 
+  app.getHttpAdapter().getInstance().set('trust proxy', environment.trustedProxyCidrs);
   app.setGlobalPrefix('api/v1');
   app.enableShutdownHooks();
   app.enableCors({ origin: environment.corsOrigins, credentials: true });

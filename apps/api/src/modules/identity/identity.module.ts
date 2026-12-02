@@ -8,6 +8,7 @@ import { IdentityTokenConsumptionService } from './identity-token-consumption.se
 import { PasswordHasher } from './password-hasher';
 import { Argon2idPasswordHasher } from './argon2id-password-hasher';
 import { AuthRateLimitService } from './auth-rate-limit.service';
+import { TrustedClientNetworkResolver } from './trusted-client-network.resolver';
 import {
   AuthRateLimitKeyProvider,
   EnvironmentAuthRateLimitKeyProvider,
@@ -21,6 +22,7 @@ import {
       useFactory: () => EnvironmentAuthRateLimitKeyProvider.fromEnvironment(),
     },
     AuthRateLimitService,
+    TrustedClientNetworkResolver,
     Argon2idPasswordHasher,
     { provide: PasswordHasher, useExisting: Argon2idPasswordHasher },
     IdentityTokenConsumptionService,
@@ -45,6 +47,7 @@ import {
     IdentityTokenConsumptionService,
     Argon2idPasswordHasher,
     AuthRateLimitService,
+    TrustedClientNetworkResolver,
   ],
 })
 export class IdentityModule {}
