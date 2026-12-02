@@ -8,7 +8,7 @@ import type {
 } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
-import {
+import type {
   CustomerAuthorizationPrincipal,
   PlatformAuthorizationPrincipal,
 } from './authorization-policy.service';
