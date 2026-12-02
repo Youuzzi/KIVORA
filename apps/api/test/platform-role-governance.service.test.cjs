@@ -11,9 +11,7 @@ const {
 const {
   PlatformRoleGovernanceService,
 } = require('../dist/modules/identity/platform-role-governance.service.js');
-const {
-  SecurityAuditService,
-} = require('../dist/modules/audit/security-audit.service.js');
+const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -40,10 +38,7 @@ describe('Platform role governance service', { skip: !databaseUrl, timeout: 1200
     const userIds = createdStaff.map(({ user }) => user.id);
     await prisma.securityAuditEvent.deleteMany({
       where: {
-        OR: [
-          { actorStaffIdentityId: { in: staffIds } },
-          { targetId: { in: staffIds } },
-        ],
+        OR: [{ actorStaffIdentityId: { in: staffIds } }, { targetId: { in: staffIds } }],
       },
     });
     await prisma.platformRoleAssignment.deleteMany({
