@@ -310,6 +310,7 @@ model PlatformWebAuthnChallenge {
   createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
   staffIdentity     PlatformStaffIdentity   @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
   browserSession    BrowserSession          @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
+  stepUpEvidence    PlatformMfaStepUpEvidence?
 
   @@index([staffIdentityId, expiresAt], map: "platform_webauthn_challenges_staff_expiry_idx")
   @@index([browserSessionId, expiresAt], map: "platform_webauthn_challenges_session_expiry_idx")
