@@ -1,8 +1,5 @@
 CREATE TYPE "platform_webauthn_ceremony" AS ENUM ('REGISTRATION', 'AUTHENTICATION');
 
-CREATE UNIQUE INDEX "browser_sessions_id_staff_domain_key"
-  ON "browser_sessions" ("id", "platform_staff_identity_id", "principal_domain");
-
 CREATE TABLE "platform_webauthn_credentials" (
   "id" UUID NOT NULL,
   "staff_identity_id" UUID NOT NULL,
@@ -28,7 +25,7 @@ CREATE TABLE "platform_webauthn_credentials" (
   CONSTRAINT "platform_webauthn_credentials_transports_check"
     CHECK ("transports" <@ ARRAY['usb', 'nfc', 'ble', 'internal', 'hybrid', 'smart-card']::TEXT[]),
   CONSTRAINT "platform_webauthn_credentials_last_used_check"
-    CHECK ("last_used_at" IS NULL OR ("last_used_at" >= "created_at" AND "last_used_at" <= clock_timestamp())),
+    CHECK ("last_used_at" IS NULL OR "last_used_at" >= "created_at"),
   CONSTRAINT "platform_webauthn_credentials_revoked_check"
     CHECK ("revoked_at" IS NULL OR "revoked_at" >= "created_at"),
   CONSTRAINT "platform_webauthn_credentials_staff_fkey"
@@ -64,8 +61,7 @@ CREATE TABLE "platform_webauthn_challenges" (
     FOREIGN KEY ("staff_identity_id") REFERENCES "platform_staff_identities" ("id")
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "platform_webauthn_challenges_session_context_fkey"
-    FOREIGN KEY ("browser_session_id", "staff_identity_id", "principal_domain")
-    REFERENCES "browser_sessions" ("id", "platform_staff_identity_id", "principal_domain")
+    FOREIGN KEY ("browser_session_id") REFERENCES "browser_sessions" ("id")
     ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
@@ -115,6 +111,7 @@ BEGIN
     NEW."public_key",
     NEW."aaguid",
     NEW."credential_device_type",
+    NEW."transports",
     NEW."created_at"
   ) IS DISTINCT FROM ROW(
     OLD."staff_identity_id",
@@ -122,6 +119,7 @@ BEGIN
     OLD."public_key",
     OLD."aaguid",
     OLD."credential_device_type",
+    OLD."transports",
     OLD."created_at"
   ) THEN
     RAISE EXCEPTION 'WebAuthn credential identity and public-key claims are immutable';
@@ -134,6 +132,17 @@ BEGIN
   IF OLD."last_used_at" IS NOT NULL
      AND (NEW."last_used_at" IS NULL OR NEW."last_used_at" < OLD."last_used_at") THEN
     RAISE EXCEPTION 'WebAuthn credential last-used timestamp must be monotonic';
+  END IF;
+
+  IF NEW."last_used_at" > clock_timestamp() + INTERVAL '5 seconds'
+     OR NEW."revoked_at" > clock_timestamp() + INTERVAL '5 seconds' THEN
+    RAISE EXCEPTION 'WebAuthn credential timestamps cannot be in the future';
+  END IF;
+
+  IF OLD."revoked_at" IS NOT NULL
+     AND ROW(NEW."sign_count", NEW."backed_up", NEW."last_used_at")
+       IS DISTINCT FROM ROW(OLD."sign_count", OLD."backed_up", OLD."last_used_at") THEN
+    RAISE EXCEPTION 'A revoked WebAuthn credential cannot be used or modified';
   END IF;
 
   IF OLD."revoked_at" IS NOT NULL AND NEW."revoked_at" IS DISTINCT FROM OLD."revoked_at" THEN
@@ -160,6 +169,8 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   session_user_id UUID;
+  session_staff_id UUID;
+  session_domain "session_principal_domain";
   session_staff_id UUID;
   session_domain "session_principal_domain";
   session_revoked_at TIMESTAMPTZ(3);
@@ -253,12 +264,12 @@ BEGIN
     RAISE EXCEPTION 'WebAuthn challenge may only be consumed once while valid';
   END IF;
 
-  SELECT session."revoked_at", session."idle_expires_at", session."absolute_expires_at"
-    INTO session_revoked_at, session_idle_expiry, session_absolute_expiry
+  SELECT session."platform_staff_identity_id", session."principal_domain",
+         session."revoked_at", session."idle_expires_at", session."absolute_expires_at"
+    INTO session_staff_id, session_domain, session_revoked_at,
+         session_idle_expiry, session_absolute_expiry
     FROM "browser_sessions" AS session
    WHERE session."id" = NEW."browser_session_id"
-     AND session."platform_staff_identity_id" = NEW."staff_identity_id"
-     AND session."principal_domain" = 'PLATFORM'
    FOR UPDATE;
 
   SELECT staff."status", account."status"
@@ -268,7 +279,11 @@ BEGIN
    WHERE staff."id" = NEW."staff_identity_id"
    FOR UPDATE OF staff, account;
 
-  IF session_revoked_at IS NOT NULL
+  IF session_staff_id IS DISTINCT FROM NEW."staff_identity_id"
+     OR session_domain IS DISTINCT FROM 'PLATFORM'
+     OR session_revoked_at IS NOT NULL
+     OR session_idle_expiry IS NULL
+     OR session_absolute_expiry IS NULL
      OR session_idle_expiry <= clock_timestamp()
      OR session_absolute_expiry <= clock_timestamp()
      OR staff_state IS DISTINCT FROM 'ACTIVE'
