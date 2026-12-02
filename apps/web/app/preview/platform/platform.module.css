@@ -681,7 +681,7 @@
   .brand small,
   .context,
   .navLabel,
-  .nav a > span:not(.navMarker),
+  .nav > div > span:not(.navMarker),
   .sidebarFoot > span:not(.avatar) {
     display: none;
   }
