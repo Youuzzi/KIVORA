@@ -132,8 +132,30 @@ CREATE TABLE "support_grants" (
     ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE INDEX "support_grants_expiry_revocation_idx"
-  ON "support_grants" ("expires_at", "revoked_at");
+CREATE UNIQUE INDEX "support_grants_id_request_key"
+  ON "support_grants" ("id", "request_id");
+
+CREATE TABLE "support_grant_organization_metadata_scopes" (
+  "grant_id" UUID NOT NULL,
+  "request_id" UUID NOT NULL,
+  "organization_id" UUID NOT NULL,
+  "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "support_grant_organization_metadata_scopes_pkey" PRIMARY KEY ("grant_id"),
+  CONSTRAINT "support_grant_org_metadata_scopes_grant_request_key" UNIQUE ("grant_id", "request_id"),
+  CONSTRAINT "support_grant_org_metadata_scopes_grant_org_key" UNIQUE ("grant_id", "organization_id"),
+  CONSTRAINT "support_grant_org_metadata_scopes_request_org_key" UNIQUE ("request_id", "organization_id"),
+  CONSTRAINT "support_grant_org_metadata_scopes_grant_fkey"
+    FOREIGN KEY ("grant_id", "request_id")
+    REFERENCES "support_grants"("id", "request_id")
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "support_grant_org_metadata_scopes_request_fkey"
+    FOREIGN KEY ("request_id", "organization_id")
+    REFERENCES "support_grant_requests"("id", "organization_id")
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "support_grant_org_metadata_scopes_organization_fkey"
+    FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")
+    ON DELETE RESTRICT ON UPDATE CASCADE
+);
 
 CREATE TABLE "support_grant_access_events" (
   "id" UUID NOT NULL,
@@ -149,11 +171,9 @@ CREATE TABLE "support_grant_access_events" (
       "request_correlation_id" IS NULL
       OR "request_correlation_id" ~ '^[A-Za-z0-9._:-]{1,128}$'
     ),
-  CONSTRAINT "support_grant_access_events_grant_fkey"
-    FOREIGN KEY ("grant_id") REFERENCES "support_grants"("id")
-    ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT "support_grant_access_events_organization_fkey"
-    FOREIGN KEY ("organization_id") REFERENCES "organizations"("id")
+  CONSTRAINT "support_grant_access_events_scope_fkey"
+    FOREIGN KEY ("grant_id", "organization_id")
+    REFERENCES "support_grant_organization_metadata_scopes"("grant_id", "organization_id")
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "support_grant_access_events_actor_fkey"
     FOREIGN KEY ("actor_staff_identity_id") REFERENCES "platform_staff_identities"("id")
@@ -518,6 +538,54 @@ BEFORE DELETE ON "support_grants"
 FOR EACH ROW
 EXECUTE FUNCTION "reject_support_grant_delete"();
 
+CREATE FUNCTION "validate_support_grant_organization_metadata_scope_insert"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $
+DECLARE
+  request_organization UUID;
+  request_scope "support_grant_scope";
+  request_state "support_grant_request_status";
+  grant_expiry TIMESTAMPTZ(3);
+  grant_effective TIMESTAMPTZ(3);
+  grant_revoked TIMESTAMPTZ(3);
+BEGIN
+  SELECT request."organization_id",
+         request."scope",
+         request."status",
+         support_grant."expires_at",
+         support_grant."effective_at",
+         support_grant."revoked_at"
+    INTO request_organization,
+         request_scope,
+         request_state,
+         grant_expiry,
+         grant_effective,
+         grant_revoked
+    FROM "support_grants" AS support_grant
+    INNER JOIN "support_grant_requests" AS request ON request."id" = support_grant."request_id"
+   WHERE support_grant."id" = NEW."grant_id"
+     AND support_grant."request_id" = NEW."request_id"
+   FOR UPDATE OF support_grant;
+
+  IF request_organization IS DISTINCT FROM NEW."organization_id"
+     OR request_scope IS DISTINCT FROM 'ORGANIZATION_METADATA_READ'
+     OR request_state IS DISTINCT FROM 'APPROVED'
+     OR grant_revoked IS NOT NULL
+     OR grant_effective > clock_timestamp()
+     OR grant_expiry <= clock_timestamp() THEN
+    RAISE EXCEPTION 'Typed organization metadata scope must match an active approved grant and tenant';
+  END IF;
+
+  RETURN NEW;
+END;
+$;
+
+CREATE TRIGGER "support_grant_organization_metadata_scopes_insert_guard"
+BEFORE INSERT ON "support_grant_organization_metadata_scopes"
+FOR EACH ROW
+EXECUTE FUNCTION "validate_support_grant_organization_metadata_scope_insert"();
+
 CREATE FUNCTION "validate_support_grant_access_event"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -553,8 +621,12 @@ BEGIN
          organization_state
     FROM "support_grants" AS support_grant
     INNER JOIN "support_grant_requests" AS request ON request."id" = support_grant."request_id"
+    INNER JOIN "support_grant_organization_metadata_scopes" AS metadata_scope
+      ON metadata_scope."grant_id" = support_grant."id"
+     AND metadata_scope."organization_id" = request."organization_id"
     INNER JOIN "organizations" AS organization ON organization."id" = request."organization_id"
    WHERE support_grant."id" = NEW."grant_id"
+     AND metadata_scope."organization_id" = NEW."organization_id"
    FOR UPDATE OF support_grant;
 
   SELECT staff."status", account."status"
