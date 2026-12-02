@@ -152,30 +152,33 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     assert.deepEqual(event.metadata, { supportGrantScope: 'ORGANIZATION_METADATA_READ' });
   });
 
-  testCase('rejects non-support requesters and invalid duration without creating a request', async () => {
-    const admin = await createStaff('support-service-non-support', 'PLATFORM_ADMIN');
-    const requester = await createStaff('support-service-invalid-duration', 'PLATFORM_SUPPORT');
-    const organization = await createOrganization('support-service-invalid');
+  testCase(
+    'rejects non-support requesters and invalid duration without creating a request',
+    async () => {
+      const admin = await createStaff('support-service-non-support', 'PLATFORM_ADMIN');
+      const requester = await createStaff('support-service-invalid-duration', 'PLATFORM_SUPPORT');
+      const organization = await createOrganization('support-service-invalid');
 
-    await assert.rejects(
-      service.requestGrant(principal(admin, 'PLATFORM_ADMIN'), {
-        organizationId: organization.id,
-        caseReference: 'CASE-INVALID-ROLE',
-        reason: 'A role without support request authority',
-      }),
-      /not authorized/i,
-    );
-    await assert.rejects(
-      requestGrant(requester, organization, { durationMinutes: 61 }),
-      /between 1 and 60 minutes/i,
-    );
-    assert.equal(
-      await prisma.supportGrantRequest.count({
-        where: { organizationId: organization.id },
-      }),
-      0,
-    );
-  });
+      await assert.rejects(
+        service.requestGrant(principal(admin, 'PLATFORM_ADMIN'), {
+          organizationId: organization.id,
+          caseReference: 'CASE-INVALID-ROLE',
+          reason: 'A role without support request authority',
+        }),
+        /not authorized/i,
+      );
+      await assert.rejects(
+        requestGrant(requester, organization, { durationMinutes: 61 }),
+        /between 1 and 60 minutes/i,
+      );
+      assert.equal(
+        await prisma.supportGrantRequest.count({
+          where: { organizationId: organization.id },
+        }),
+        0,
+      );
+    },
+  );
 
   testCase('allows the requester to cancel only their own pending request', async () => {
     const requester = await createStaff('support-service-cancel-requester', 'PLATFORM_SUPPORT');
@@ -210,39 +213,43 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     assert.equal(event.actorStaffIdentityId, requester.staff.id);
   });
 
-  testCase('approves independently and creates a typed grant with atomic audit evidence', async () => {
-    const { requester, approver, organization, request, decision } =
-      await createApprovedGrant('support-service-approval');
-    const grant = await prisma.supportGrant.findUniqueOrThrow({
-      where: { id: decision.grantId },
-    });
-    const scope = await prisma.supportGrantOrganizationMetadataScope.findUniqueOrThrow({
-      where: { grantId: decision.grantId },
-    });
-    const approval = await prisma.supportGrantApproval.findUniqueOrThrow({
-      where: { requestId: request.requestId },
-    });
-    const requestEvent = await prisma.securityAuditEvent.findFirstOrThrow({
-      where: {
-        eventType: 'PLATFORM.SUPPORT_GRANT_APPROVED',
-        targetId: request.requestId,
-      },
-    });
-    const grantEvent = await prisma.securityAuditEvent.findFirstOrThrow({
-      where: {
-        eventType: 'PLATFORM.SUPPORT_GRANT_CREATED',
-        targetId: decision.grantId,
-      },
-    });
+  testCase(
+    'approves independently and creates a typed grant with atomic audit evidence',
+    async () => {
+      const { requester, approver, organization, request, decision } = await createApprovedGrant(
+        'support-service-approval',
+      );
+      const grant = await prisma.supportGrant.findUniqueOrThrow({
+        where: { id: decision.grantId },
+      });
+      const scope = await prisma.supportGrantOrganizationMetadataScope.findUniqueOrThrow({
+        where: { grantId: decision.grantId },
+      });
+      const approval = await prisma.supportGrantApproval.findUniqueOrThrow({
+        where: { requestId: request.requestId },
+      });
+      const requestEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+        where: {
+          eventType: 'PLATFORM.SUPPORT_GRANT_APPROVED',
+          targetId: request.requestId,
+        },
+      });
+      const grantEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+        where: {
+          eventType: 'PLATFORM.SUPPORT_GRANT_CREATED',
+          targetId: decision.grantId,
+        },
+      });
 
-    assert.equal(decision.status, 'APPROVED');
-    assert.equal(approval.approverStaffIdentityId, approver.staff.id);
-    assert.notEqual(approval.approverStaffIdentityId, requester.staff.id);
-    assert.equal(grant.requestId, request.requestId);
-    assert.equal(scope.organizationId, organization.id);
-    assert.equal(requestEvent.actorStaffIdentityId, approver.staff.id);
-    assert.equal(grantEvent.metadata.supportGrantId, decision.grantId);
-  });
+      assert.equal(decision.status, 'APPROVED');
+      assert.equal(approval.approverStaffIdentityId, approver.staff.id);
+      assert.notEqual(approval.approverStaffIdentityId, requester.staff.id);
+      assert.equal(grant.requestId, request.requestId);
+      assert.equal(scope.organizationId, organization.id);
+      assert.equal(requestEvent.actorStaffIdentityId, approver.staff.id);
+      assert.equal(grantEvent.metadata.supportGrantId, decision.grantId);
+    },
+  );
 
   testCase('rejects a request without creating a grant', async () => {
     const requester = await createStaff('support-service-reject-requester', 'PLATFORM_SUPPORT');
@@ -258,44 +265,44 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
 
     assert.equal(decision.status, 'REJECTED');
     assert.equal(decision.grantId, null);
-    assert.equal(
-      await prisma.supportGrant.count({ where: { requestId: request.requestId } }),
-      0,
-    );
+    assert.equal(await prisma.supportGrant.count({ where: { requestId: request.requestId } }), 0);
   });
 
-  testCase('returns only the explicit metadata allowlist and records every successful access', async () => {
-    const { requester, organization, decision } =
-      await createApprovedGrant('support-service-access');
-    const metadata = await service.readOrganizationMetadata(
-      principal(requester, 'PLATFORM_SUPPORT'),
-      decision.grantId,
-      'support-access-allowed-01',
-    );
-    const accessEvent = await prisma.supportGrantAccessEvent.findFirstOrThrow({
-      where: { grantId: decision.grantId },
-    });
-    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
-      where: {
-        eventType: 'PLATFORM.SUPPORT_GRANT_ACCESS_ALLOWED',
-        targetId: decision.grantId,
-      },
-    });
+  testCase(
+    'returns only the explicit metadata allowlist and records every successful access',
+    async () => {
+      const { requester, organization, decision } =
+        await createApprovedGrant('support-service-access');
+      const metadata = await service.readOrganizationMetadata(
+        principal(requester, 'PLATFORM_SUPPORT'),
+        decision.grantId,
+        'support-access-allowed-01',
+      );
+      const accessEvent = await prisma.supportGrantAccessEvent.findFirstOrThrow({
+        where: { grantId: decision.grantId },
+      });
+      const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+        where: {
+          eventType: 'PLATFORM.SUPPORT_GRANT_ACCESS_ALLOWED',
+          targetId: decision.grantId,
+        },
+      });
 
-    assert.deepEqual(Object.keys(metadata).sort(), [
-      'createdAt',
-      'displayName',
-      'id',
-      'slug',
-      'status',
-      'updatedAt',
-    ]);
-    assert.equal(metadata.id, organization.id);
-    assert.equal(accessEvent.actorStaffIdentityId, requester.staff.id);
-    assert.equal(accessEvent.organizationId, organization.id);
-    assert.equal(auditEvent.actorStaffIdentityId, requester.staff.id);
-    assert.equal(auditEvent.outcome, 'SUCCEEDED');
-  });
+      assert.deepEqual(Object.keys(metadata).sort(), [
+        'createdAt',
+        'displayName',
+        'id',
+        'slug',
+        'status',
+        'updatedAt',
+      ]);
+      assert.equal(metadata.id, organization.id);
+      assert.equal(accessEvent.actorStaffIdentityId, requester.staff.id);
+      assert.equal(accessEvent.organizationId, organization.id);
+      assert.equal(auditEvent.actorStaffIdentityId, requester.staff.id);
+      assert.equal(auditEvent.outcome, 'SUCCEEDED');
+    },
+  );
 
   testCase('denies another support identity and audits the denied grant access', async () => {
     const { decision } = await createApprovedGrant('support-service-denied-access');
@@ -333,58 +340,64 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     });
     assert.ok(grant.revokedAt);
     await assert.rejects(
-      service.readOrganizationMetadata(
-        principal(requester, 'PLATFORM_SUPPORT'),
-        decision.grantId,
-      ),
+      service.readOrganizationMetadata(principal(requester, 'PLATFORM_SUPPORT'), decision.grantId),
       /does not authorize this access/i,
     );
   });
 
-  testCase('allows an administrator to revoke any grant but not support staff to revoke another', async () => {
-    const first = await createApprovedGrant('support-service-revoke-owner');
-    const otherSupport = await createStaff('support-service-revoke-other', 'PLATFORM_SUPPORT');
-    const second = await createApprovedGrant('support-service-revoke-admin');
-    const securityAdmin = await createStaff('support-service-revoke-security', 'PLATFORM_SECURITY_ADMIN');
+  testCase(
+    'allows an administrator to revoke any grant but not support staff to revoke another',
+    async () => {
+      const first = await createApprovedGrant('support-service-revoke-owner');
+      const otherSupport = await createStaff('support-service-revoke-other', 'PLATFORM_SUPPORT');
+      const second = await createApprovedGrant('support-service-revoke-admin');
+      const securityAdmin = await createStaff(
+        'support-service-revoke-security',
+        'PLATFORM_SECURITY_ADMIN',
+      );
 
-    await assert.rejects(
-      service.revokeGrant(
-        principal(otherSupport, 'PLATFORM_SUPPORT'),
-        first.decision.grantId,
-        'Attempt to revoke another support identity grant',
-      ),
-      /only their own support grants/i,
-    );
+      await assert.rejects(
+        service.revokeGrant(
+          principal(otherSupport, 'PLATFORM_SUPPORT'),
+          first.decision.grantId,
+          'Attempt to revoke another support identity grant',
+        ),
+        /only their own support grants/i,
+      );
 
-    await service.revokeGrant(
-      principal(securityAdmin, 'PLATFORM_SECURITY_ADMIN'),
-      second.decision.grantId,
-      'Security review ended the support access',
-    );
-    const revoked = await prisma.supportGrant.findUniqueOrThrow({
-      where: { id: second.decision.grantId },
-    });
-    assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
-  });
+      await service.revokeGrant(
+        principal(securityAdmin, 'PLATFORM_SECURITY_ADMIN'),
+        second.decision.grantId,
+        'Security review ended the support access',
+      );
+      const revoked = await prisma.supportGrant.findUniqueOrThrow({
+        where: { id: second.decision.grantId },
+      });
+      assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
+    },
+  );
 
-  testCase('revalidates live database role instead of trusting a stale support principal', async () => {
-    const admin = await createStaff('support-service-stale-admin', 'PLATFORM_ADMIN');
-    const organization = await createOrganization('support-service-stale');
-    const staleSupportPrincipal = principal(admin, 'PLATFORM_SUPPORT');
+  testCase(
+    'revalidates live database role instead of trusting a stale support principal',
+    async () => {
+      const admin = await createStaff('support-service-stale-admin', 'PLATFORM_ADMIN');
+      const organization = await createOrganization('support-service-stale');
+      const staleSupportPrincipal = principal(admin, 'PLATFORM_SUPPORT');
 
-    await assert.rejects(
-      service.requestGrant(staleSupportPrincipal, {
-        organizationId: organization.id,
-        caseReference: 'CASE-STALE-ROLE',
-        reason: 'Stale role must not request access',
-      }),
-      /current platform role/i,
-    );
-    assert.equal(
-      await prisma.supportGrantRequest.count({ where: { organizationId: organization.id } }),
-      0,
-    );
-  });
+      await assert.rejects(
+        service.requestGrant(staleSupportPrincipal, {
+          organizationId: organization.id,
+          caseReference: 'CASE-STALE-ROLE',
+          reason: 'Stale role must not request access',
+        }),
+        /current platform role/i,
+      );
+      assert.equal(
+        await prisma.supportGrantRequest.count({ where: { organizationId: organization.id } }),
+        0,
+      );
+    },
+  );
 
   testCase('rolls back a request when its mutation audit cannot be persisted', async () => {
     const requester = await createStaff('support-service-audit-failure', 'PLATFORM_SUPPORT');
