@@ -12,6 +12,7 @@ import type {
   UserStatus,
 } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
+import { SecurityAuditService } from '../audit/security-audit.service';
 
 interface UserRecord {
   id: string;
@@ -48,7 +49,10 @@ export interface AcceptOrganizationInvitationInput {
 
 @Injectable()
 export class OrganizationLifecycleService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly securityAudit: SecurityAuditService,
+  ) {}
 
   async createOrganizationWithOwner(
     input: CreateOrganizationWithOwnerInput,
@@ -86,6 +90,16 @@ export class OrganizationLifecycleService {
             role: 'OWNER',
             status: 'ACTIVE',
           },
+        });
+        await this.securityAudit.record(transaction, {
+          actorDomain: 'CUSTOMER',
+          actorUserId: owner.id,
+          organizationId: organization.id,
+          eventType: 'ORGANIZATION.CREATED',
+          targetType: 'ORGANIZATION',
+          targetId: organization.id,
+          outcome: 'SUCCEEDED',
+          metadata: { newRole: 'OWNER' },
         });
 
         return { organizationId: organization.id, membershipId: membership.id };
@@ -188,6 +202,19 @@ export class OrganizationLifecycleService {
         await transaction.organizationInvitation.update({
           where: { id: invitation.id },
           data: { acceptedAt: now },
+        });
+        await this.securityAudit.record(transaction, {
+          actorDomain: 'CUSTOMER',
+          actorUserId: recipient.id,
+          organizationId: invitation.organization_id,
+          eventType: 'ORGANIZATION.INVITATION_ACCEPTED',
+          targetType: 'MEMBERSHIP',
+          targetId: membership.id,
+          outcome: 'SUCCEEDED',
+          metadata: {
+            newRole: membership.role,
+            membershipStatus: membership.status,
+          },
         });
 
         return {

@@ -1,6 +1,6 @@
 # Security Audit Events
 
-**Status:** Append-only persistence and transaction-bound writer implemented in PR #28; business-service integration remains pending.
+**Status:** Append-only persistence and transaction-bound writer implemented in PR #28; organization bootstrap and invitation acceptance are transactionally audited in PR #29. Identity-token, authorization, platform governance, and remaining business-service integration remain pending.
 **Related:** [ADR-0002](../decisions/ADR-0002-customer-authorization-platform-governance.md), [Authorization and permission model](../security/AUTHORIZATION_PERMISSION_MODEL.md), [Session principal resolution](SESSION_PRINCIPAL_RESOLUTION.md).
 
 ## Purpose
@@ -36,4 +36,4 @@ The persistence layer is append-only. Each event records an actor trust domain, 
 
 ## Integration gates
 
-PR #28 supplies the persistence model and writer only. It does not automatically audit existing services. Before public routes or high-risk business operations are enabled, each mutation path must call SecurityAuditService.record in the same transaction and tests must prove both success and rollback evidence. Audit reads must be separately authorized and tenant-scoped; retention, export, and operational alerting require a later policy decision.
+PR #28 supplies the persistence model and writer. PR #29 integrates it into organization bootstrap and invitation acceptance: the CUSTOMER actor, organization, target, outcome, and allowlisted role/status metadata are recorded in the same transaction as each mutation. Audit-write failure therefore rolls back organization creation or invitation acceptance. Other identity-token, authorization, platform-governance, and business mutation paths still require integration before public routes or high-risk operations are enabled. Tests must prove both success and rollback evidence. Audit reads must be separately authorized and tenant-scoped; retention, export, and operational alerting require a later policy decision.
