@@ -348,7 +348,8 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       assert.equal(challenge.browserSessionId, principal.session.id);
       assert.equal(challenge.staffIdentityId, principal.staff.id);
       assert.match(challenge.challengeDigest, /^[0-9a-f]{64}$/);
-      assert.ok(challenge.expiresAt.getTime() - Date.now() <= 4 * 60 * 1000);
+      assert.ok(challenge.expiresAt.getTime() - Date.now() <= 5 * 60 * 1000);
+    assert.ok(challenge.expiresAt.getTime() - Date.now() > 3 * 60 * 1000);
     },
   );
 
