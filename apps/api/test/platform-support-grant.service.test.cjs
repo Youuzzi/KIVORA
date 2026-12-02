@@ -83,7 +83,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       });
     }
 
-    return { user, staff, session };
+    return { user, staff, session, role };
   }
 
   async function createOrganization(label = 'support-service-org') {
