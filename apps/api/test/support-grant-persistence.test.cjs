@@ -72,7 +72,9 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
         approverStaffIdentityId: approver.staff.id,
         decision,
         decisionReason:
-          decision === 'APPROVED' ? 'Approved for the documented support case' : 'Scope is not justified',
+          decision === 'APPROVED'
+            ? 'Approved for the documented support case'
+            : 'Scope is not justified',
       },
     });
     const updatedRequest = await prisma.supportGrantRequest.findUniqueOrThrow({
@@ -171,33 +173,38 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
     await assert.rejects(
       prisma.supportGrantRequest.update({
         where: { id: request.id },
-        data: { status: 'PENDING', cancelledAt: null, cancelledByStaffIdentityId: null, cancellationReason: null },
+        data: {
+          status: 'PENDING',
+          cancelledAt: null,
+          cancelledByStaffIdentityId: null,
+          cancellationReason: null,
+        },
       }),
       /terminal state is immutable/i,
     );
   });
 
-  testCase('requires an independent active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN approval', async () => {
-    const requester = await createStaff('grant-approval-requester', 'PLATFORM_SUPPORT');
-    const supportApprover = await createStaff('grant-approval-support', 'PLATFORM_SUPPORT');
-    const admin = await createStaff('grant-approval-admin', 'PLATFORM_ADMIN');
-    const organization = await createOrganization('grant-approval');
-    const request = await createRequest(requester, organization);
+  testCase(
+    'requires an independent active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN approval',
+    async () => {
+      const requester = await createStaff('grant-approval-requester', 'PLATFORM_SUPPORT');
+      const supportApprover = await createStaff('grant-approval-support', 'PLATFORM_SUPPORT');
+      const admin = await createStaff('grant-approval-admin', 'PLATFORM_ADMIN');
+      const organization = await createOrganization('grant-approval');
+      const request = await createRequest(requester, organization);
 
-    await assert.rejects(
-      approveRequest(request, requester),
-      /cannot approve their own request/i,
-    );
-    await assert.rejects(
-      approveRequest(request, supportApprover),
-      /requires an active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN/i,
-    );
+      await assert.rejects(approveRequest(request, requester), /cannot approve their own request/i);
+      await assert.rejects(
+        approveRequest(request, supportApprover),
+        /requires an active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN/i,
+      );
 
-    const { approval, updatedRequest } = await approveRequest(request, admin);
-    assert.equal(approval.decision, 'APPROVED');
-    assert.equal(updatedRequest.status, 'APPROVED');
-    assert.equal(approval.approverStaffIdentityId, admin.staff.id);
-  });
+      const { approval, updatedRequest } = await approveRequest(request, admin);
+      assert.equal(approval.decision, 'APPROVED');
+      assert.equal(updatedRequest.status, 'APPROVED');
+      assert.equal(approval.approverStaffIdentityId, admin.staff.id);
+    },
+  );
 
   testCase('records rejection as terminal and prevents grant creation', async () => {
     const requester = await createStaff('grant-reject-requester', 'PLATFORM_SUPPORT');
@@ -207,10 +214,7 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
     const { approval, updatedRequest } = await approveRequest(request, approver, 'REJECTED');
 
     assert.equal(updatedRequest.status, 'REJECTED');
-    await assert.rejects(
-      createGrant(request, approval),
-      /requires an approved request/i,
-    );
+    await assert.rejects(createGrant(request, approval), /requires an approved request/i);
   });
 
   testCase('creates one grant only for the matching approved request and approval', async () => {
@@ -248,103 +252,109 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
     );
   });
 
-  testCase('allows the requester or an authorized platform administrator to revoke a grant once', async () => {
-    const requester = await createStaff('grant-revoke-requester', 'PLATFORM_SUPPORT');
-    const otherSupport = await createStaff('grant-revoke-other', 'PLATFORM_SUPPORT');
-    const approver = await createStaff('grant-revoke-admin', 'PLATFORM_ADMIN');
-    const organization = await createOrganization('grant-revoke');
-    const request = await createRequest(requester, organization);
-    const { approval } = await approveRequest(request, approver);
-    const grant = await createGrant(request, approval);
+  testCase(
+    'allows the requester or an authorized platform administrator to revoke a grant once',
+    async () => {
+      const requester = await createStaff('grant-revoke-requester', 'PLATFORM_SUPPORT');
+      const otherSupport = await createStaff('grant-revoke-other', 'PLATFORM_SUPPORT');
+      const approver = await createStaff('grant-revoke-admin', 'PLATFORM_ADMIN');
+      const organization = await createOrganization('grant-revoke');
+      const request = await createRequest(requester, organization);
+      const { approval } = await approveRequest(request, approver);
+      const grant = await createGrant(request, approval);
 
-    await assert.rejects(
-      prisma.supportGrant.update({
+      await assert.rejects(
+        prisma.supportGrant.update({
+          where: { id: grant.id },
+          data: {
+            revokedAt: new Date(),
+            revokedByStaffIdentityId: otherSupport.staff.id,
+            revocationReason: 'Unrelated support actor',
+          },
+        }),
+        /authorized platform administrator/i,
+      );
+
+      const revoked = await prisma.supportGrant.update({
         where: { id: grant.id },
         data: {
           revokedAt: new Date(),
-          revokedByStaffIdentityId: otherSupport.staff.id,
-          revocationReason: 'Unrelated support actor',
+          revokedByStaffIdentityId: requester.staff.id,
+          revocationReason: 'Support case resolved',
         },
-      }),
-      /authorized platform administrator/i,
-    );
+      });
+      assert.ok(revoked.revokedAt);
 
-    const revoked = await prisma.supportGrant.update({
-      where: { id: grant.id },
-      data: {
-        revokedAt: new Date(),
-        revokedByStaffIdentityId: requester.staff.id,
-        revocationReason: 'Support case resolved',
-      },
-    });
-    assert.ok(revoked.revokedAt);
+      await assert.rejects(
+        prisma.supportGrant.update({
+          where: { id: grant.id },
+          data: { revocationReason: 'Attempt to rewrite revocation' },
+        }),
+        /revocation is terminal/i,
+      );
+    },
+  );
 
-    await assert.rejects(
-      prisma.supportGrant.update({
-        where: { id: grant.id },
-        data: { revocationReason: 'Attempt to rewrite revocation' },
-      }),
-      /revocation is terminal/i,
-    );
-  });
+  testCase(
+    'records access only for the approved requester, tenant, scope, and active grant',
+    async () => {
+      const requester = await createStaff('grant-access-requester', 'PLATFORM_SUPPORT');
+      const otherSupport = await createStaff('grant-access-other', 'PLATFORM_SUPPORT');
+      const approver = await createStaff('grant-access-admin', 'PLATFORM_ADMIN');
+      const organization = await createOrganization('grant-access');
+      const otherOrganization = await createOrganization('grant-access-other-org');
+      const request = await createRequest(requester, organization);
+      const { approval } = await approveRequest(request, approver);
+      const grant = await createGrant(request, approval);
 
-  testCase('records access only for the approved requester, tenant, scope, and active grant', async () => {
-    const requester = await createStaff('grant-access-requester', 'PLATFORM_SUPPORT');
-    const otherSupport = await createStaff('grant-access-other', 'PLATFORM_SUPPORT');
-    const approver = await createStaff('grant-access-admin', 'PLATFORM_ADMIN');
-    const organization = await createOrganization('grant-access');
-    const otherOrganization = await createOrganization('grant-access-other-org');
-    const request = await createRequest(requester, organization);
-    const { approval } = await approveRequest(request, approver);
-    const grant = await createGrant(request, approval);
-
-    const accessEvent = await prisma.supportGrantAccessEvent.create({
-      data: {
-        grantId: grant.id,
-        organizationId: organization.id,
-        actorStaffIdentityId: requester.staff.id,
-        scope: 'ORGANIZATION_METADATA_READ',
-        requestCorrelationId: `req-${randomUUID()}`,
-      },
-    });
-    assert.equal(accessEvent.grantId, grant.id);
-    assert.equal(accessEvent.organizationId, organization.id);
-
-    await assert.rejects(
-      prisma.supportGrantAccessEvent.create({
+      const accessEvent = await prisma.supportGrantAccessEvent.create({
         data: {
           grantId: grant.id,
           organizationId: organization.id,
-          actorStaffIdentityId: otherSupport.staff.id,
-          scope: 'ORGANIZATION_METADATA_READ',
-        },
-      }),
-      /requesting actor/i,
-    );
-    await assert.rejects(
-      prisma.supportGrantAccessEvent.create({
-        data: {
-          grantId: grant.id,
-          organizationId: otherOrganization.id,
           actorStaffIdentityId: requester.staff.id,
           scope: 'ORGANIZATION_METADATA_READ',
+          requestCorrelationId: `req-${randomUUID()}`,
         },
-      }),
-      /approved tenant/i,
-    );
+      });
+      assert.equal(accessEvent.grantId, grant.id);
+      assert.equal(accessEvent.organizationId, organization.id);
 
-    await assert.rejects(
-      prisma.supportGrantAccessEvent.update({
-        where: { id: accessEvent.id },
-        data: { occurredAt: new Date() },
-      }),
-      /append-only/i,
-    );
-    await assert.rejects(
-      prisma.supportGrantAccessEvent.delete({ where: { id: accessEvent.id } }),
-      /append-only/i,
-    );
-  });
+      await assert.rejects(
+        prisma.supportGrantAccessEvent.create({
+          data: {
+            grantId: grant.id,
+            organizationId: organization.id,
+            actorStaffIdentityId: otherSupport.staff.id,
+            scope: 'ORGANIZATION_METADATA_READ',
+          },
+        }),
+        /requesting actor/i,
+      );
+      await assert.rejects(
+        prisma.supportGrantAccessEvent.create({
+          data: {
+            grantId: grant.id,
+            organizationId: otherOrganization.id,
+            actorStaffIdentityId: requester.staff.id,
+            scope: 'ORGANIZATION_METADATA_READ',
+          },
+        }),
+        /approved tenant/i,
+      );
+
+      await assert.rejects(
+        prisma.supportGrantAccessEvent.update({
+          where: { id: accessEvent.id },
+          data: { occurredAt: new Date() },
+        }),
+        /append-only/i,
+      );
+      await assert.rejects(
+        prisma.supportGrantAccessEvent.delete({ where: { id: accessEvent.id } }),
+        /append-only/i,
+      );
+    },
+  );
 
   testCase('serializes competing approvals so only one decision can win', async () => {
     const requester = await createStaff('grant-race-requester', 'PLATFORM_SUPPORT');
@@ -359,9 +369,6 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
     ]);
     assert.equal(decisions.filter(({ status }) => status === 'fulfilled').length, 1);
     assert.equal(decisions.filter(({ status }) => status === 'rejected').length, 1);
-    assert.equal(
-      await prisma.supportGrantApproval.count({ where: { requestId: request.id } }),
-      1,
-    );
+    assert.equal(await prisma.supportGrantApproval.count({ where: { requestId: request.id } }), 1);
   });
 });
