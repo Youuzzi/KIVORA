@@ -103,6 +103,17 @@ enum PlatformWebAuthnCeremony {
   @@map("platform_webauthn_ceremony")
 }
 
+enum PlatformMfaStepUpPurpose {
+  SUPPORT_GRANT_REQUEST
+  SUPPORT_GRANT_APPROVE
+  SUPPORT_GRANT_REJECT
+  SUPPORT_GRANT_CANCEL
+  SUPPORT_GRANT_REVOKE
+  SUPPORT_GRANT_METADATA_READ
+
+  @@map("platform_mfa_step_up_purpose")
+}
+
 enum SessionRevocationReason {
   LOGOUT
   ROTATED
@@ -231,6 +242,7 @@ model PlatformStaffIdentity {
   supportGrantAccessEvents SupportGrantAccessEvent[] @relation("SupportGrantAccessActor")
   webAuthnCredentials PlatformWebAuthnCredential[]
   webAuthnChallenges PlatformWebAuthnChallenge[]
+  mfaStepUpEvidence PlatformMfaStepUpEvidence[]
 
   @@unique([id, userId], map: "platform_staff_identities_id_user_key")
   @@map("platform_staff_identities")
@@ -256,6 +268,7 @@ model BrowserSession {
   rotatedFrom            BrowserSession?          @relation("BrowserSessionRotation", fields: [rotatedFromSessionId], references: [id], onDelete: Restrict)
   rotatedTo              BrowserSession?          @relation("BrowserSessionRotation")
   webAuthnChallenges     PlatformWebAuthnChallenge[]
+  mfaStepUpEvidence      PlatformMfaStepUpEvidence[]
 
   @@index([userId, principalDomain, revokedAt], map: "browser_sessions_user_domain_revoked_idx")
   @@index([organizationId, idleExpiresAt], map: "browser_sessions_org_idle_expiry_idx")
@@ -289,6 +302,8 @@ model PlatformWebAuthnChallenge {
   browserSessionId  String                  @map("browser_session_id") @db.Uuid
   principalDomain   SessionPrincipalDomain  @default(PLATFORM) @map("principal_domain")
   ceremony          PlatformWebAuthnCeremony
+  purpose           PlatformMfaStepUpPurpose?
+  actionDigest      String?                 @map("action_digest") @db.Char(64)
   challengeDigest   String                  @unique(map: "platform_webauthn_challenges_digest_key") @map("challenge_digest") @db.Char(64)
   expiresAt         DateTime                @map("expires_at") @db.Timestamptz(3)
   consumedAt        DateTime?               @map("consumed_at") @db.Timestamptz(3)
@@ -299,6 +314,25 @@ model PlatformWebAuthnChallenge {
   @@index([staffIdentityId, expiresAt], map: "platform_webauthn_challenges_staff_expiry_idx")
   @@index([browserSessionId, expiresAt], map: "platform_webauthn_challenges_session_expiry_idx")
   @@map("platform_webauthn_challenges")
+}
+
+model PlatformMfaStepUpEvidence {
+  id               String                   @id @default(uuid()) @db.Uuid
+  staffIdentityId  String                   @map("staff_identity_id") @db.Uuid
+  browserSessionId String                   @map("browser_session_id") @db.Uuid
+  purpose          PlatformMfaStepUpPurpose
+  actionDigest     String                   @map("action_digest") @db.Char(64)
+  tokenDigest      String                   @unique(map: "platform_mfa_step_up_evidence_token_digest_key") @map("token_digest") @db.Char(64)
+  verifiedAt       DateTime                 @map("verified_at") @db.Timestamptz(3)
+  expiresAt        DateTime                 @map("expires_at") @db.Timestamptz(3)
+  consumedAt       DateTime?                @map("consumed_at") @db.Timestamptz(3)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  staffIdentity    PlatformStaffIdentity    @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
+  browserSession   BrowserSession           @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
+
+  @@index([staffIdentityId, expiresAt], map: "platform_mfa_step_up_evidence_staff_expiry_idx")
+  @@index([browserSessionId, expiresAt], map: "platform_mfa_step_up_evidence_session_expiry_idx")
+  @@map("platform_mfa_step_up_evidence")
 }
 
 model PlatformRoleAssignment {
