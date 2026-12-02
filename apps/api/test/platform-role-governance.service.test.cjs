@@ -36,11 +36,6 @@ describe('Platform role governance service', { skip: !databaseUrl, timeout: 1200
     }
     const staffIds = createdStaff.map(({ staff }) => staff.id);
     const userIds = createdStaff.map(({ user }) => user.id);
-    await prisma.securityAuditEvent.deleteMany({
-      where: {
-        OR: [{ actorStaffIdentityId: { in: staffIds } }, { targetId: { in: staffIds } }],
-      },
-    });
     await prisma.platformRoleAssignment.deleteMany({
       where: {
         OR: [
