@@ -202,21 +202,13 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
 
   testCase('denies revoked sessions and revoked platform roles', async () => {
     const revokedSession = await createPrincipal('mfa-step-up-revoked-session');
-    const sessionEvidence = await issueEvidence(revokedSession, requestAction());
+    const sessionAction = requestAction();
+    const sessionEvidence = await issueEvidence(revokedSession, sessionAction);
     await prisma.browserSession.update({
       where: { id: revokedSession.session.id },
       data: { revokedAt: new Date(), revocationReason: 'SECURITY' },
     });
-    assert.equal(
-      await consume(revokedSession, sessionEvidence.token, {
-        purpose: 'SUPPORT_GRANT_REQUEST',
-        organizationId: randomUUID(),
-        caseReference: 'CASE-OTHER',
-        reason: 'Different action',
-        durationMinutes: 30,
-      }),
-      false,
-    );
+    assert.equal(await consume(revokedSession, sessionEvidence.token, sessionAction), false);
 
     const revokedRole = await createPrincipal('mfa-step-up-revoked-role');
     const action = requestAction();
