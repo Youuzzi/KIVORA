@@ -55,14 +55,14 @@ The database does not attempt to enforce wall-clock expiry during a row write; a
 - Password-reset requests remain generic for unknown accounts and silently stop issuing when a limit is reached. Malformed/unknown token attempts still consume the network bucket. Consumption returns a retry response when its account or network bucket is blocked.
 - Configure `KIVORA_AUTH_RATE_LIMIT_ACTIVE_KEY_VERSION` and `KIVORA_AUTH_RATE_LIMIT_HMAC_KEYS`; each key must decode to exactly 32 bytes. Generate secrets with `openssl rand -base64 32`.
 - Express proxy trust is configured only from explicit `KIVORA_TRUSTED_PROXY_CIDRS` entries. An empty setting trusts no proxies. The API does not enable blanket proxy trust and never consumes arbitrary `X-Forwarded-For` values directly.
-- `TrustedClientNetworkResolver` converts the trusted client address to an IPv4 `/24` or IPv6 `/64` network identifier before it reaches the HMAC limiter. IPv4-mapped IPv6 addresses are normalized to IPv4.
+- `TrustedClientNetworkResolver` provides canonical IPv4 `/24` and IPv6 `/64` network identifiers from the framework-resolved client address; IPv4-mapped IPv6 addresses are normalized to IPv4. It is exported for future HTTP request adapters. No public controller currently connects request IP resolution to the limiter, so deployments must not treat the limiter as an end-to-end HTTP control until that adapter is implemented.
 - Expired buckets are deleted in bounded batches of at most 1,000 rows using `FOR UPDATE SKIP LOCKED`. The limiter also performs opportunistic cleanup every 100 consumed operations; a low-volume deployment may call `cleanupExpiredBuckets` from its own scheduler.
 
 ## Security requirements for the application layer
 
 - Use high-entropy opaque bearer values (at least 256 bits from a CSPRNG); only their digest is stored.
 - Return generic responses for account recovery and verification request flows to limit account enumeration.
-- Rate-limit issuance and consumption by account and trusted client network. PR #23 implements the PostgreSQL/HMAC foundation; PR #24 supplies proxy-aware network resolution and bounded expiry cleanup. Public controllers, authentication guards, and abuse monitoring remain prerequisites before exposure.
+- Rate-limit issuance and consumption by account and trusted client network. PR #23 implements the PostgreSQL/HMAC foundation; PR #24 supplies explicit proxy trust configuration, a canonical network resolver, and bounded expiry cleanup. Wiring request IP resolution into future HTTP handlers, public controllers, authentication guards, and abuse monitoring remain prerequisites before exposure.
 - Never log raw tokens, digests, password values, or reset URLs.
 - Password changes must use Argon2id with reviewed parameters; PR #21 introduced the hasher port and PR #22 supplies the bounded Argon2id implementation. Password-reset consumption remains internal until rate limiting and abuse controls are implemented.
 - Password reset must revoke all affected browser sessions in the same transaction or a tightly coupled security workflow, using the CREDENTIAL_RESET revocation reason.
