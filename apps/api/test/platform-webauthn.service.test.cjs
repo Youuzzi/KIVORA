@@ -281,6 +281,33 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     return { ...generated, ...registered };
   }
 
+  testCase('grants only self-service MFA credential management to every platform role', async () => {
+    const policy = new AuthorizationPolicyService();
+    for (const role of [
+      'PLATFORM_OWNER',
+      'PLATFORM_ADMIN',
+      'PLATFORM_SUPPORT',
+      'PLATFORM_BILLING_ADMIN',
+      'PLATFORM_SECURITY_ADMIN',
+      'PLATFORM_AUDITOR',
+    ]) {
+      assert.doesNotThrow(() =>
+        policy.authorizePlatform(
+          {
+            domain: 'PLATFORM',
+            sessionPrincipalDomain: 'PLATFORM',
+            userId: randomUUID(),
+            staffIdentityId: randomUUID(),
+            role,
+            staffStatus: 'ACTIVE',
+            mfaVerified: true,
+          },
+          'platform.mfa.credential.manage',
+        ),
+      );
+    }
+  });
+
   testCase('requires a valid RP ID and origin allowlist from explicit configuration', async () => {
     assert.deepEqual(configuration.getSettings({
       KIVORA_WEBAUTHN_RP_ID: RP_ID,
