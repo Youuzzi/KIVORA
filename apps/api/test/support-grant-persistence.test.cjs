@@ -329,9 +329,8 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
         revocationReason: 'Security review ended the support session',
       },
     });
-      assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
-    },
-  );
+    assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
+  });
 
   testCase(
     'records access only for the approved requester, tenant, scope, and active grant',
