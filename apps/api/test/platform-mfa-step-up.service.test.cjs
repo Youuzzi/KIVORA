@@ -166,8 +166,13 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     const action = requestAction();
     const issued = await issueEvidence(identity, action);
     const changedAction = { ...action, reason: 'A different reason after MFA' };
+    const changedPurpose = {
+      purpose: 'SUPPORT_GRANT_METADATA_READ',
+      grantId: randomUUID(),
+    };
 
     assert.equal(await consume(identity, issued.token, changedAction), false);
+    assert.equal(await consume(identity, issued.token, changedPurpose), false);
     const afterDeniedAttempt = await prisma.platformMfaStepUpEvidence.findUniqueOrThrow({
       where: { id: issued.evidence.id },
     });
