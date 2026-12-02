@@ -25,6 +25,7 @@ export class PlatformWebAuthnConfiguration {
 
     if (
       rpUrl.hostname !== rpId ||
+      (rpId !== 'localhost' && !rpId.includes('.')) ||
       rpUrl.pathname !== '/' ||
       rpUrl.port ||
       rpUrl.username ||
@@ -56,9 +57,12 @@ export class PlatformWebAuthnConfiguration {
       const localDevelopmentOrigin =
         parsed.protocol === 'http:' &&
         ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+      const originMatchesRpId =
+        parsed.hostname === rpId || parsed.hostname.endsWith(`.${rpId}`);
       if (
         parsed.origin !== origin ||
         (!localDevelopmentOrigin && parsed.protocol !== 'https:') ||
+        !originMatchesRpId ||
         parsed.username ||
         parsed.password
       ) {
