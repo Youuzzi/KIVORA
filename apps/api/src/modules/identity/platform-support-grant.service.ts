@@ -490,11 +490,10 @@ export class PlatformSupportGrantService {
         };
       });
     } catch (error) {
-      await this.recordDeniedAccess(principal, id, correlationId ?? null);
       if (error instanceof ForbiddenException) {
-        throw error;
+        await this.recordDeniedAccess(principal, id, correlationId ?? null);
       }
-      throw new ForbiddenException('The support grant does not authorize this access.');
+      throw error;
     }
   }
 
