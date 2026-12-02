@@ -208,6 +208,37 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
   });
 
+  it('rolls back token and outbox insertion when the security audit write fails', async () => {
+    const user = await createUser();
+    const failingAudit = {
+      record: async () => {
+        throw new Error('forced audit failure');
+      },
+    };
+    const failingService = new IdentityTokenIssuanceService(
+      prisma,
+      outbox,
+      rateLimit,
+      failingAudit,
+      webBaseUrl,
+    );
+
+    await assert.rejects(
+      failingService.issueEmailVerification(user.id, networkIdentifier),
+      /forced audit failure/,
+    );
+    assert.equal(await prisma.emailVerificationToken.count({ where: { userId: user.id } }), 0);
+    assert.equal(
+      await prisma.emailOutboxMessage.count({
+        where: {
+          recipientEmail: user.normalizedEmail,
+          templateKey: 'identity.email-verification',
+        },
+      }),
+      0,
+    );
+  });
+
   it('rejects insecure public URL configuration', () => {
     assert.throws(
       () =>
