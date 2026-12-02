@@ -233,6 +233,10 @@ export class PlatformSupportGrantService {
         'PLATFORM_ADMIN',
         'PLATFORM_SECURITY_ADMIN',
       ]);
+      const decisionNow = await this.databaseNow(transaction);
+      if (request.requested_expires_at <= decisionNow) {
+        throw new ConflictException('The support grant request expired before the decision committed.');
+      }
 
       const approval = await transaction.supportGrantApproval.create({
         data: {
@@ -356,11 +360,15 @@ export class PlatformSupportGrantService {
       }
 
       await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
+      const cancellationNow = await this.databaseNow(transaction);
+      if (request.requested_expires_at <= cancellationNow) {
+        throw new ConflictException('The support grant request expired before cancellation committed.');
+      }
       await transaction.supportGrantRequest.update({
         where: { id },
         data: {
           status: 'CANCELLED',
-          cancelledAt: now,
+          cancelledAt: cancellationNow,
           cancelledByStaffIdentityId: principal.staffIdentityId,
           cancellationReason: reason,
         },
@@ -532,6 +540,10 @@ export class PlatformSupportGrantService {
         }
 
         await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
+        const accessNow = await this.databaseNow(transaction);
+        if (access.effective_at > accessNow || access.expires_at <= accessNow) {
+          throw new ForbiddenException('The support grant is not currently effective.');
+        }
         await transaction.supportGrantAccessEvent.create({
           data: {
             grantId: id,
