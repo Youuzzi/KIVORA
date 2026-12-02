@@ -415,12 +415,8 @@ describe('Platform authorization policy', () => {
     const admin = platform('PLATFORM_ADMIN');
     const support = platform('PLATFORM_SUPPORT');
 
-    assert.doesNotThrow(() =>
-      policy.authorizePlatform(owner, 'platform.staff.roles.assign'),
-    );
-    assert.doesNotThrow(() =>
-      policy.authorizePlatform(owner, 'platform.staff.roles.revoke'),
-    );
+    assert.doesNotThrow(() => policy.authorizePlatform(owner, 'platform.staff.roles.assign'));
+    assert.doesNotThrow(() => policy.authorizePlatform(owner, 'platform.staff.roles.revoke'));
     denied(() => policy.authorizePlatform(admin, 'platform.staff.roles.assign'));
     denied(() => policy.authorizePlatform(admin, 'platform.staff.roles.revoke'));
     denied(() => policy.authorizePlatform(support, 'platform.staff.roles.assign'));
