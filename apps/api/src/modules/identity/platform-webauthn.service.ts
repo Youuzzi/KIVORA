@@ -342,10 +342,6 @@ export class PlatformWebAuthnService {
   ): Promise<IssuedPlatformMfaStepUpEvidence> {
     await this.authorizeCredentialManagement(principal);
     const normalizedAction = normalizePlatformMfaStepUpAction(action);
-    await this.authorization.authorizePlatform(
-      principal,
-      permissionForPlatformMfaStepUpPurpose(normalizedAction.purpose),
-    );
     this.assertResponseSize(response);
 
     const actionDigest = digestPlatformMfaStepUpAction(normalizedAction);
@@ -362,6 +358,11 @@ export class PlatformWebAuthnService {
       );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
+
+    await this.authorization.authorizePlatform(
+      principal,
+      permissionForPlatformMfaStepUpPurpose(normalizedAction.purpose),
+    );
 
     const credentialId = this.getCredentialId(response);
     if (!credentialId) {
