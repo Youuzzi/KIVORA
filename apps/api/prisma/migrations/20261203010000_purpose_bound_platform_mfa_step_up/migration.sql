@@ -117,6 +117,7 @@ CREATE TABLE "platform_mfa_step_up_evidence" (
   "id" UUID NOT NULL DEFAULT gen_random_uuid(),
   "staff_identity_id" UUID NOT NULL,
   "browser_session_id" UUID NOT NULL,
+  "challenge_id" UUID NOT NULL,
   "purpose" "platform_mfa_step_up_purpose" NOT NULL,
   "action_digest" CHAR(64) NOT NULL,
   "token_digest" CHAR(64) NOT NULL,
@@ -147,6 +148,10 @@ CREATE TABLE "platform_mfa_step_up_evidence" (
     FOREIGN KEY ("browser_session_id")
     REFERENCES "browser_sessions"("id")
     ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT "platform_mfa_step_up_evidence_challenge_fkey"
+    FOREIGN KEY ("challenge_id")
+    REFERENCES "platform_webauthn_challenges"("id")
+    ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "platform_mfa_step_up_evidence_session_staff_fkey"
     FOREIGN KEY ("browser_session_id", "staff_identity_id")
     REFERENCES "browser_sessions"("id", "platform_staff_identity_id")
@@ -155,6 +160,8 @@ CREATE TABLE "platform_mfa_step_up_evidence" (
 
 CREATE UNIQUE INDEX "platform_mfa_step_up_evidence_token_digest_key"
   ON "platform_mfa_step_up_evidence"("token_digest");
+CREATE UNIQUE INDEX "platform_mfa_step_up_evidence_challenge_id_key"
+  ON "platform_mfa_step_up_evidence"("challenge_id");
 CREATE INDEX "platform_mfa_step_up_evidence_staff_expiry_idx"
   ON "platform_mfa_step_up_evidence"("staff_identity_id", "expires_at");
 CREATE INDEX "platform_mfa_step_up_evidence_session_expiry_idx"
@@ -238,6 +245,7 @@ BEGIN
   IF ROW(
     NEW."staff_identity_id",
     NEW."browser_session_id",
+    NEW."challenge_id",
     NEW."purpose",
     NEW."action_digest",
     NEW."token_digest",
@@ -247,6 +255,7 @@ BEGIN
   ) IS DISTINCT FROM ROW(
     OLD."staff_identity_id",
     OLD."browser_session_id",
+    OLD."challenge_id",
     OLD."purpose",
     OLD."action_digest",
     OLD."token_digest",
