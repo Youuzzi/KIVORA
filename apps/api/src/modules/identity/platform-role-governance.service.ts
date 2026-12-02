@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
-import type { PlatformRole } from '@prisma/client';
+import type { PlatformRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { SecurityAuditService } from '../audit/security-audit.service';
 import { AuthorizationDecisionService, type PlatformAuthorizationPrincipal } from './authorization-decision.service';
@@ -166,7 +166,7 @@ export class PlatformRoleGovernanceService {
   }
 
   private async lockStaffIdentities(
-    transaction: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
+    transaction: Prisma.TransactionClient,
     actorStaffIdentityId: string,
     targetStaffIdentityId: string,
   ): Promise<LockedStaffIdentity[]> {
