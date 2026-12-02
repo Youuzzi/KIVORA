@@ -273,13 +273,23 @@ describe('Customer authorization policy', () => {
         }),
       ),
     );
-    denied(() =>
+    assert.doesNotThrow(() =>
       policy.authorizeCustomer(
         customer('EDITOR'),
         'content.delete',
         customerContext({
           resourceOrganizationId: 'org-1',
           resourceState: 'UNPUBLISHED',
+        }),
+      ),
+    );
+    denied(() =>
+      policy.authorizeCustomer(
+        customer('EDITOR'),
+        'content.delete',
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          resourceState: 'PUBLISHED',
         }),
       ),
     );
