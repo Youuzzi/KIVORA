@@ -134,11 +134,10 @@ export class SessionPrincipalResolver {
       now,
     );
 
-    if (rows.length !== 1) {
+    const session = rows[0];
+    if (rows.length !== 1 || !session) {
       throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
     }
-
-    const session = rows[0];
     if (
       session.principal_domain !== 'PLATFORM' ||
       session.organization_id !== null ||
