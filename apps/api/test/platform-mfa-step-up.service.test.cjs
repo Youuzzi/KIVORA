@@ -114,12 +114,30 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     const token = randomBytes(32).toString('base64url');
     const tokenDigest = digestPlatformMfaStepUpToken(token);
     const actionDigest = digestPlatformMfaStepUpAction(action);
-    const rows = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
-    const verifiedAt = rows[0].database_now;
+    const challengeClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const challengeCreatedAt = challengeClock[0].database_now;
+    const challenge = await prisma.platformWebAuthnChallenge.create({
+      data: {
+        staffIdentityId: identity.staff.id,
+        browserSessionId: identity.session.id,
+        ceremony: 'AUTHENTICATION',
+        purpose: action.purpose,
+        actionDigest,
+        challengeDigest: randomBytes(32).toString('hex'),
+        expiresAt: new Date(challengeCreatedAt.getTime() + 4 * 60 * 1000),
+      },
+    });
+    const verifiedClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const verifiedAt = verifiedClock[0].database_now;
+    await prisma.platformWebAuthnChallenge.update({
+      where: { id: challenge.id },
+      data: { consumedAt: verifiedAt },
+    });
     const evidence = await prisma.platformMfaStepUpEvidence.create({
       data: {
         staffIdentityId: identity.staff.id,
         browserSessionId: identity.session.id,
+        challengeId: challenge.id,
         purpose: action.purpose,
         actionDigest,
         tokenDigest,
