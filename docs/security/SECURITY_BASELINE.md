@@ -18,7 +18,7 @@ Assume hostile clients, leaked project credentials, compromised dependencies, ma
 - Provide credential rotation and revocation.
 - Rate-limit authentication, recovery, credential issuance, and sensitive operations.
 - Platform staff use WebAuthn/passkeys as the primary MFA method; the internal verifier uses pinned @simplewebauthn/server 14.1.0 with server-verified user verification, exact RP ID/origin validation, and session-bound challenges.
-- A persisted MFA assurance label is not proof of a verified or fresh ceremony. High-risk platform actions require purpose-bound, short-lived, one-time step-up evidence.
+- A persisted MFA assurance label is not proof of a verified or fresh ceremony. Support-grant requests, approvals, rejections, cancellations, revocations, and metadata reads require purpose-bound WebAuthn evidence, bound to the exact staff identity, session, and canonical action digest, expiring within two minutes and consumed once in the protected transaction.
 - Never store authenticator private keys, raw WebAuthn assertions, raw challenges, OTPs, or recovery secrets in logs or audit metadata.
 - Define MFA enrollment, credential revocation, recovery, and account-compromise procedures before production launch.
 - See [Platform WebAuthn Security](PLATFORM_WEBAUTHN.md) for the platform-staff verification and persistence contract.
