@@ -608,6 +608,7 @@ export class PlatformWebAuthnService {
     challengeId: string,
     ceremony: PlatformWebAuthnCeremony,
   ): Promise<{
+    id: string;
     challenge_digest: string;
     purpose: PlatformMfaStepUpPurpose | null;
     action_digest: string | null;
@@ -669,6 +670,7 @@ export class PlatformWebAuthnService {
         });
 
         return {
+          id: challengeRow.id,
           challenge_digest: challengeRow.challenge_digest,
           purpose: challengeRow.purpose,
           action_digest: challengeRow.action_digest,
