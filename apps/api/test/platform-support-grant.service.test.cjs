@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const {
@@ -15,6 +15,16 @@ const {
   PlatformRoleGovernanceService,
 } = require('../dist/modules/identity/platform-role-governance.service.js');
 const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
+const {
+  PlatformMfaStepUpService,
+} = require('../dist/modules/identity/platform-mfa-step-up.service.js');
+const {
+  PlatformSessionContextService,
+} = require('../dist/modules/identity/platform-session-context.service.js');
+const {
+  digestPlatformMfaStepUpAction,
+  digestPlatformMfaStepUpToken,
+} = require('../dist/modules/identity/platform-mfa-step-up.action.js');
 
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 30000 }, fn);
@@ -27,7 +37,12 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     audit,
     new AuthorizationPolicyService(),
   );
-  const service = new PlatformSupportGrantService(prisma, authorization, audit);
+  const stepUp = new PlatformMfaStepUpService(
+    audit,
+    new PlatformSessionContextService(),
+    new AuthorizationPolicyService(),
+  );
+  const service = new PlatformSupportGrantService(prisma, authorization, audit, stepUp);
   let bootstrapActor;
 
   before(async () => {
@@ -47,6 +62,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       data: { userId: user.id, status: 'ACTIVE', activatedAt: new Date() },
     });
 
+    let session;
     if (role) {
       await prisma.platformRoleAssignment.create({
         data: {
@@ -56,9 +72,22 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
           assignmentReason: 'Support grant service integration fixture',
         },
       });
+      const now = Date.now();
+      session = await prisma.browserSession.create({
+        data: {
+          userId: user.id,
+          principalDomain: 'PLATFORM',
+          platformStaffIdentityId: staff.id,
+          tokenDigest: createHash('sha256').update(randomBytes(32)).digest('hex'),
+          idleExpiresAt: new Date(now + 30 * 60 * 1000),
+          absoluteExpiresAt: new Date(now + 8 * 60 * 60 * 1000),
+          assuranceLevel: 'MFA_WEBAUTHN',
+          assuranceAt: new Date(now - 1000),
+        },
+      });
     }
 
-    return { user, staff };
+    return { user, staff, session, role };
   }
 
   async function createOrganization(label = 'support-service-org') {
@@ -92,29 +121,126 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       sessionPrincipalDomain: 'PLATFORM',
       userId: identity.user.id,
       staffIdentityId: identity.staff.id,
+      sessionId: identity.session.id,
       role,
       staffStatus: 'ACTIVE',
       mfaVerified: true,
     };
   }
 
+  async function issueStepUp(identity, action, overrides = {}) {
+    const token = randomBytes(32).toString('base64url');
+    const tokenDigest = digestPlatformMfaStepUpToken(token);
+    const actionDigest = digestPlatformMfaStepUpAction(action);
+    const challengeClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const challengeCreatedAt = challengeClock[0].database_now;
+    const challenge = await prisma.platformWebAuthnChallenge.create({
+      data: {
+        staffIdentityId: identity.staff.id,
+        browserSessionId: identity.session.id,
+        ceremony: 'AUTHENTICATION',
+        purpose: action.purpose,
+        actionDigest,
+        challengeDigest: randomBytes(32).toString('hex'),
+        expiresAt: new Date(challengeCreatedAt.getTime() + 4 * 60 * 1000),
+      },
+    });
+    const verifiedClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const verifiedAt = verifiedClock[0].database_now;
+    await prisma.platformWebAuthnChallenge.update({
+      where: { id: challenge.id },
+      data: { consumedAt: verifiedAt },
+    });
+    await prisma.platformMfaStepUpEvidence.create({
+      data: {
+        staffIdentityId: identity.staff.id,
+        browserSessionId: identity.session.id,
+        challengeId: challenge.id,
+        purpose: action.purpose,
+        actionDigest,
+        tokenDigest,
+        verifiedAt,
+        expiresAt: overrides.expiresAt ?? new Date(verifiedAt.getTime() + 2 * 60 * 1000),
+      },
+    });
+    return token;
+  }
+
+  async function cancelRequest(identity, requestId, reason) {
+    const action = {
+      purpose: 'SUPPORT_GRANT_CANCEL',
+      requestId,
+      cancellationReason: reason,
+    };
+    const token = await issueStepUp(identity, action);
+    return service.cancelRequest(principal(identity, 'PLATFORM_SUPPORT'), requestId, reason, token);
+  }
+
+  async function revokeGrant(identity, role, grantId, reason) {
+    const action = {
+      purpose: 'SUPPORT_GRANT_REVOKE',
+      grantId,
+      revocationReason: reason,
+    };
+    const token = await issueStepUp(identity, action);
+    return service.revokeGrant(principal(identity, role), grantId, reason, token);
+  }
+
+  async function readOrganizationMetadata(identity, role, grantId, correlationId) {
+    const action = { purpose: 'SUPPORT_GRANT_METADATA_READ', grantId };
+    const token = await issueStepUp(identity, action);
+    return service.readOrganizationMetadata(
+      principal(identity, role),
+      grantId,
+      token,
+      correlationId,
+    );
+  }
+
   async function requestGrant(requester, organization, options = {}) {
-    return service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), {
+    const input = {
       organizationId: organization.id,
       caseReference: `CASE-${randomUUID()}`,
       reason: 'Investigate a customer-reported organization metadata issue',
       ...options,
-    });
+    };
+    if (
+      input.durationMinutes !== undefined &&
+      (!Number.isInteger(input.durationMinutes) ||
+        input.durationMinutes < 1 ||
+        input.durationMinutes > 60)
+    ) {
+      return service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), input, '');
+    }
+    const action = {
+      purpose: 'SUPPORT_GRANT_REQUEST',
+      organizationId: input.organizationId,
+      caseReference: input.caseReference,
+      reason: input.reason,
+      durationMinutes: input.durationMinutes ?? 30,
+    };
+    const token = await issueStepUp(requester, action);
+    return service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), input, token);
   }
 
   async function approveGrant(request, approver, decision = 'APPROVED') {
-    return service.decideRequest(
-      principal(approver, approver.role),
-      request.requestId,
-      decision,
+    const reason =
       decision === 'APPROVED'
         ? 'Approved for the documented support case'
-        : 'The requested scope is not justified',
+        : 'The requested scope is not justified';
+    const role = approver.role;
+    const action = {
+      purpose: decision === 'APPROVED' ? 'SUPPORT_GRANT_APPROVE' : 'SUPPORT_GRANT_REJECT',
+      requestId: request.requestId,
+      decisionReason: reason,
+    };
+    const token = await issueStepUp(approver, action);
+    return service.decideRequest(
+      principal(approver, role),
+      request.requestId,
+      decision,
+      reason,
+      token,
     );
   }
 
@@ -123,7 +249,10 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     const approver = await createStaff(`${label}-approver`, 'PLATFORM_ADMIN');
     const organization = await createOrganization(label);
     const request = await requestGrant(requester, organization);
-    const decision = await approveGrant(request, { ...approver, role: 'PLATFORM_ADMIN' });
+    const decision = await approveGrant(request, {
+      ...approver,
+      role: 'PLATFORM_ADMIN',
+    });
     return { requester, approver, organization, request, decision };
   }
 
@@ -155,6 +284,55 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     assert.deepEqual(event.metadata, { supportGrantScope: 'ORGANIZATION_METADATA_READ' });
   });
 
+  testCase('requires fresh MFA bound to the exact support-grant request payload', async () => {
+    const requester = await createStaff('support-service-step-up-binding', 'PLATFORM_SUPPORT');
+    const organization = await createOrganization('support-service-step-up-binding');
+    const input = {
+      organizationId: organization.id,
+      caseReference: 'CASE-MFA-BINDING',
+      reason: 'Investigate the exact customer support issue',
+      durationMinutes: 30,
+    };
+    const action = {
+      purpose: 'SUPPORT_GRANT_REQUEST',
+      ...input,
+    };
+    const token = await issueStepUp(requester, action);
+
+    await assert.rejects(
+      service.requestGrant(
+        principal(requester, 'PLATFORM_SUPPORT'),
+        { ...input, reason: 'Altered reason after MFA verification' },
+        token,
+      ),
+      /fresh purpose-bound MFA step-up/i,
+    );
+    await assert.rejects(
+      service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), input, ''),
+      /fresh purpose-bound MFA step-up/i,
+    );
+
+    const evidenceDigest = digestPlatformMfaStepUpToken(token);
+    const evidence = await prisma.platformMfaStepUpEvidence.findUniqueOrThrow({
+      where: { tokenDigest: evidenceDigest },
+    });
+    assert.equal(evidence.consumedAt, null);
+
+    const request = await service.requestGrant(
+      principal(requester, 'PLATFORM_SUPPORT'),
+      input,
+      token,
+    );
+    assert.equal(request.status, 'PENDING');
+    assert.ok(
+      await prisma.platformMfaStepUpEvidence
+        .findUnique({
+          where: { tokenDigest: evidenceDigest },
+        })
+        .then((stored) => stored.consumedAt),
+    );
+  });
+
   testCase(
     'rejects non-support requesters and invalid duration without creating a request',
     async () => {
@@ -163,11 +341,15 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       const organization = await createOrganization('support-service-invalid');
 
       await assert.rejects(
-        service.requestGrant(principal(admin, 'PLATFORM_ADMIN'), {
-          organizationId: organization.id,
-          caseReference: 'CASE-INVALID-ROLE',
-          reason: 'A role without support request authority',
-        }),
+        service.requestGrant(
+          principal(admin, 'PLATFORM_ADMIN'),
+          {
+            organizationId: organization.id,
+            caseReference: 'CASE-INVALID-ROLE',
+            reason: 'A role without support request authority',
+          },
+          '',
+        ),
         /not authorized/i,
       );
       await assert.rejects(
@@ -190,16 +372,16 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     const request = await requestGrant(requester, organization);
 
     await assert.rejects(
-      service.cancelRequest(
-        principal(otherSupport, 'PLATFORM_SUPPORT'),
+      cancelRequest(
+        otherSupport,
         request.requestId,
         'Attempt to cancel another staff member request',
       ),
       /Only the requesting support identity/i,
     );
 
-    await service.cancelRequest(
-      principal(requester, 'PLATFORM_SUPPORT'),
+    await cancelRequest(
+      requester,
       request.requestId,
       'The customer case was resolved without access',
     );
@@ -259,11 +441,10 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     const approver = await createStaff('support-service-reject-admin', 'PLATFORM_SECURITY_ADMIN');
     const organization = await createOrganization('support-service-reject');
     const request = await requestGrant(requester, organization);
-    const decision = await service.decideRequest(
-      principal(approver, 'PLATFORM_SECURITY_ADMIN'),
-      request.requestId,
+    const decision = await approveGrant(
+      request,
+      { ...approver, role: 'PLATFORM_SECURITY_ADMIN' },
       'REJECTED',
-      'The support case does not require tenant metadata access',
     );
 
     assert.equal(decision.status, 'REJECTED');
@@ -276,8 +457,9 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     async () => {
       const { requester, organization, decision } =
         await createApprovedGrant('support-service-access');
-      const metadata = await service.readOrganizationMetadata(
-        principal(requester, 'PLATFORM_SUPPORT'),
+      const metadata = await readOrganizationMetadata(
+        requester,
+        'PLATFORM_SUPPORT',
         decision.grantId,
         'support-access-allowed-01',
       );
@@ -312,8 +494,9 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     const otherSupport = await createStaff('support-service-denied-actor', 'PLATFORM_SUPPORT');
 
     await assert.rejects(
-      service.readOrganizationMetadata(
-        principal(otherSupport, 'PLATFORM_SUPPORT'),
+      readOrganizationMetadata(
+        otherSupport,
+        'PLATFORM_SUPPORT',
         decision.grantId,
         'support-access-denied-01',
       ),
@@ -332,8 +515,9 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
 
   testCase('revokes a grant immediately and blocks subsequent access', async () => {
     const { requester, decision } = await createApprovedGrant('support-service-revoke');
-    await service.revokeGrant(
-      principal(requester, 'PLATFORM_SUPPORT'),
+    await revokeGrant(
+      requester,
+      'PLATFORM_SUPPORT',
       decision.grantId,
       'Support case resolved; close temporary access',
     );
@@ -343,7 +527,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     });
     assert.ok(grant.revokedAt);
     await assert.rejects(
-      service.readOrganizationMetadata(principal(requester, 'PLATFORM_SUPPORT'), decision.grantId),
+      readOrganizationMetadata(requester, 'PLATFORM_SUPPORT', decision.grantId),
       /does not authorize this access/i,
     );
   });
@@ -360,16 +544,18 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       );
 
       await assert.rejects(
-        service.revokeGrant(
-          principal(otherSupport, 'PLATFORM_SUPPORT'),
+        revokeGrant(
+          otherSupport,
+          'PLATFORM_SUPPORT',
           first.decision.grantId,
           'Attempt to revoke another support identity grant',
         ),
         /only their own support grants/i,
       );
 
-      await service.revokeGrant(
-        principal(securityAdmin, 'PLATFORM_SECURITY_ADMIN'),
+      await revokeGrant(
+        securityAdmin,
+        'PLATFORM_SECURITY_ADMIN',
         second.decision.grantId,
         'Security review ended the support access',
       );
@@ -388,12 +574,16 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       const staleSupportPrincipal = principal(admin, 'PLATFORM_SUPPORT');
 
       await assert.rejects(
-        service.requestGrant(staleSupportPrincipal, {
-          organizationId: organization.id,
-          caseReference: 'CASE-STALE-ROLE',
-          reason: 'Stale role must not request access',
-        }),
-        /current platform role/i,
+        service.requestGrant(
+          staleSupportPrincipal,
+          {
+            organizationId: organization.id,
+            caseReference: 'CASE-STALE-ROLE',
+            reason: 'Stale role must not request access',
+          },
+          '',
+        ),
+        /fresh purpose-bound MFA step-up/i,
       );
       assert.equal(
         await prisma.supportGrantRequest.count({ where: { organizationId: organization.id } }),
@@ -419,12 +609,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       );
 
       await assert.rejects(
-        service.decideRequest(
-          principal(approver, 'PLATFORM_ADMIN'),
-          request.requestId,
-          'APPROVED',
-          'Cannot approve a request from a no-longer-authorized requester',
-        ),
+        approveGrant(request, { ...approver, role: 'PLATFORM_ADMIN' }, 'APPROVED'),
         /no longer has PLATFORM_SUPPORT authority/i,
       );
       await assert.rejects(
@@ -458,12 +643,19 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       prisma,
       authorization,
       failingAudit,
+      stepUp,
     );
 
+    const action = {
+      purpose: 'SUPPORT_GRANT_METADATA_READ',
+      grantId: decision.grantId,
+    };
+    const token = await issueStepUp(requester, action);
     await assert.rejects(
       serviceWithFailingAudit.readOrganizationMetadata(
         principal(requester, 'PLATFORM_SUPPORT'),
         decision.grantId,
+        token,
         'support-access-audit-failure-01',
       ),
       /audit store unavailable/i,
@@ -497,14 +689,27 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       prisma,
       authorization,
       failingAudit,
+      stepUp,
     );
 
     await assert.rejects(
-      serviceWithFailingAudit.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), {
-        organizationId: organization.id,
-        caseReference: 'CASE-AUDIT-FAIL',
-        reason: 'This request must roll back with the audit failure',
-      }),
+      (async () => {
+        const input = {
+          organizationId: organization.id,
+          caseReference: 'CASE-AUDIT-FAIL',
+          reason: 'This request must roll back with the audit failure',
+        };
+        const token = await issueStepUp(requester, {
+          purpose: 'SUPPORT_GRANT_REQUEST',
+          ...input,
+          durationMinutes: 30,
+        });
+        return serviceWithFailingAudit.requestGrant(
+          principal(requester, 'PLATFORM_SUPPORT'),
+          input,
+          token,
+        );
+      })(),
       /audit store unavailable/i,
     );
     assert.equal(

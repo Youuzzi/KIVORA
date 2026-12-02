@@ -1,7 +1,7 @@
 # Stage 2 Authorization and Permission Model
 
 **Status:** Accepted — Stage 2 authorization policy baseline; implementation contract must preserve these boundaries.
-**Implementation status:** PR #26 adds the internal fail-closed customer/platform role evaluator; PR #27 adds live session-principal resolution; PRs #28–#31 add append-only audit persistence, lifecycle/authorization decision auditing; PR #32 adds platform role governance; PR #33 adds support-grant persistence; PR #34 is implementing the internal support-grant lifecycle service and per-request organization-metadata access enforcement. No public HTTP authentication or support-grant endpoints are exposed. Fresh MFA step-up, live entitlement integration, and adoption by all business services remain separate implementation gates.  
+**Implementation status:** PR #26 adds the internal fail-closed customer/platform role evaluator; PR #27 adds live session-principal resolution; PRs #28–#31 add append-only audit persistence, lifecycle/authorization decision auditing; PR #32 adds platform role governance; PR #33 adds support-grant persistence; PR #34 implements the internal support-grant lifecycle service and per-request organization-metadata access enforcement; PRs #35–#36 persist and verify platform WebAuthn credentials; PR #37 enforces purpose-bound, two-minute, one-time MFA evidence for every support-grant operation. No public HTTP authentication or support-grant endpoints are exposed. Initial trust-root bootstrap, credential enrollment/revocation/recovery, rate limits, live entitlement integration, and adoption by all business services remain separate implementation gates.  
 **Date:** 2026-11-30  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [Product vision](../product/PRODUCT_VISION.md), [Security baseline](SECURITY_BASELINE.md)
 
@@ -155,12 +155,12 @@ Audit records should capture actor, actor domain (customer/platform), organizati
 
 ## 11. Authentication assurance and privileged actions
 
-- MFA is mandatory for every platform staff account, covering all six platform roles. Platform staff must complete MFA before receiving an authenticated platform session.
+- MFA is mandatory for every platform staff account, covering all six platform roles. Platform staff must complete MFA before receiving an authenticated platform session. The resolved platform principal's `mfaVerified` value represents session assurance only; it is not fresh, purpose-bound proof and must never replace the step-up evidence contract in ADR-0006.
 - Tenant OWNER and ADMIN must complete step-up authentication for high-risk operations, including ownership transfer, role elevation, credential rotation/revocation, member suspension/removal, and sensitive security-setting changes.
 - Session creation, privilege changes, recovery, and step-up completion must be audited. Session and recovery controls remain governed by ADR-0001.
 - Service boundaries must use the audited AuthorizationDecisionService rather than calling the policy evaluator directly when making an access decision. Allowed and denied customer/platform decisions are recorded with actor domain, tenant (for customer), membership/staff target, permission reason code, outcome, and optional request correlation. Audit persistence failure denies the operation. Decision evidence is distinct from evidence that a subsequent business mutation succeeded.
 - Platform role assignment and revocation must go through PlatformRoleGovernanceService. Only a currently active PLATFORM_OWNER may grant or revoke roles; actor and target must be distinct active staff identities, each staff identity may hold one active role, self-revocation is denied, and the final trust root cannot be removed. Current authority is revalidated from PostgreSQL under row locks. The role mutation and its audit event are atomic. MFA-authenticated platform sessions are required; fresh step-up enforcement remains a prerequisite before exposing any role-governance endpoint.
-- MFA does not replace authorization: a strongly authenticated actor without the required permission, tenant scope, support grant, or entitlement is denied.
+- MFA does not replace authorization: a strongly authenticated actor without the required permission, tenant scope, support grant, or entitlement is denied. PR #37 requires a separately verified, two-minute, one-time purpose/action-bound WebAuthn evidence token for each support-grant request, approval/rejection, cancellation, revocation, and metadata read. Customer OWNER/ADMIN step-up and platform role-governance step-up remain separate implementation gates.
 
 ## 12. Ratified initial-release decisions
 

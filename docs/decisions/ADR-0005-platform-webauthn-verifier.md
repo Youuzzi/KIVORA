@@ -25,7 +25,7 @@ PR #35 added PostgreSQL persistence for platform WebAuthn credentials and short-
 - The package is pinned exactly rather than using a floating range; upgrades require review of its changelog, supported Node runtime, transitive dependencies, and security advisories.
 - Attestation `none` prioritizes privacy and broad passkey interoperability over hardware-vendor provenance. User verification and signature checks remain mandatory.
 - ES256 and RS256 provide a deliberately bounded initial algorithm set. EdDSA and post-quantum algorithms are not silently enabled.
-- A successful WebAuthn assertion is authentication evidence, not authorization for every privileged operation. The next step-up increment must bind the verified result to a closed purpose, exact staff identity, exact session, a short expiry, and one-time consumption.
+- A successful WebAuthn assertion is authentication evidence, not authorization for every privileged operation. ADR-0006 defines purpose-bound evidence bound to the exact staff identity, session, canonical action digest, two-minute expiry, and one-time consumption; PR #37 implements this contract for support-grant actions.
 - Initial credential bootstrap remains a separate controlled operational lifecycle. An already-enrolled platform session may register an additional credential; the current session assurance label must not be treated as fresh step-up proof.
 
 ## Verification required

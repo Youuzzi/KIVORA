@@ -77,6 +77,63 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     },
   );
 
+  testCase('allows only closed MFA step-up purposes in audit metadata', async () => {
+    const event = await prisma.$transaction((transaction) =>
+      service.record(transaction, {
+        actorDomain: 'PLATFORM',
+        actorUserId: randomUUID(),
+        actorStaffIdentityId: randomUUID(),
+        sessionId: randomUUID(),
+        eventType: 'PLATFORM.MFA_STEP_UP_CONSUMED',
+        targetType: 'PLATFORM_MFA_STEP_UP_EVIDENCE',
+        targetId: randomUUID(),
+        outcome: 'SUCCEEDED',
+        reasonCode: 'MFA_STEP_UP_CONSUMED',
+        metadata: {
+          authMethod: 'WEBAUTHN',
+          mfaPurpose: 'SUPPORT_GRANT_REQUEST',
+        },
+      }),
+    );
+    assert.equal(event.metadata.mfaPurpose, 'SUPPORT_GRANT_REQUEST');
+
+    await assert.rejects(
+      prisma.$transaction((transaction) =>
+        service.record(transaction, {
+          actorDomain: 'PLATFORM',
+          actorUserId: randomUUID(),
+          actorStaffIdentityId: randomUUID(),
+          eventType: 'PLATFORM.MFA_STEP_UP_DENIED',
+          outcome: 'DENIED',
+          reasonCode: 'MFA_STEP_UP_DENIED',
+          metadata: {
+            authMethod: 'WEBAUTHN',
+            mfaPurpose: 'UNSUPPORTED_PURPOSE',
+          },
+        }),
+      ),
+      /invalid or sensitive data/i,
+    );
+
+    await assert.rejects(
+      prisma.securityAuditEvent.create({
+        data: {
+          actorDomain: 'PLATFORM',
+          actorUserId: randomUUID(),
+          actorStaffIdentityId: randomUUID(),
+          eventType: 'PLATFORM.MFA_STEP_UP_DENIED',
+          outcome: 'DENIED',
+          reasonCode: 'MFA_STEP_UP_DENIED',
+          metadata: {
+            authMethod: 'WEBAUTHN',
+            mfaPurpose: 'UNSUPPORTED_PURPOSE',
+          },
+        },
+      }),
+      /MFA purpose is unsupported/i,
+    );
+  });
+
   testCase('rolls back audit insertion with the caller transaction', async () => {
     const requestId = 'rollback-' + randomUUID();
 

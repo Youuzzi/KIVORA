@@ -9,13 +9,21 @@ import {
   type RegistrationResponseJSON,
   type WebAuthnCredential,
 } from '@simplewebauthn/server';
-import type { PlatformRole, PlatformWebAuthnCeremony, Prisma } from '@prisma/client';
-import { createHash } from 'node:crypto';
+import type { PlatformMfaStepUpPurpose, PlatformWebAuthnCeremony } from '@prisma/client';
+import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { SecurityAuditService } from '../audit/security-audit.service';
 import { AuthorizationDecisionService } from './authorization-decision.service';
 import type { PlatformAuthorizationPrincipal } from './authorization-policy.service';
 import { PlatformWebAuthnConfiguration } from './platform-webauthn.configuration';
+import { PlatformSessionContextService } from './platform-session-context.service';
+import {
+  digestPlatformMfaStepUpAction,
+  digestPlatformMfaStepUpToken,
+  normalizePlatformMfaStepUpAction,
+  permissionForPlatformMfaStepUpPurpose,
+  type PlatformMfaStepUpAction,
+} from './platform-mfa-step-up.action';
 
 const SUPPORTED_ALGORITHM_IDS = [-7, -257];
 const CHALLENGE_TTL_MS = 4 * 60 * 1000;
@@ -24,25 +32,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const CREDENTIAL_ID_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/;
 const AAGUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface LockedPlatformContext {
-  session_id: string;
-  user_id: string;
-  staff_identity_id: string;
-  principal_domain: string;
-  assurance_level: string;
-  assurance_at: Date | null;
-  session_revoked_at: Date | null;
-  idle_expires_at: Date;
-  absolute_expires_at: Date;
-  user_status: string;
-  staff_status: string;
-  platform_role: PlatformRole;
-  database_now: Date;
-}
-
 interface LockedChallenge {
   id: string;
   challenge_digest: string;
+  purpose: PlatformMfaStepUpPurpose | null;
+  action_digest: string | null;
+  database_now: Date;
 }
 
 interface LockedCredential {
@@ -57,18 +52,15 @@ export interface PlatformWebAuthnChallengeResult<TOptions> {
   options: TOptions;
 }
 
-const verifiedPlatformWebAuthnAssertionBrand: unique symbol = Symbol(
-  'verified-platform-webauthn-assertion',
+const issuedPlatformMfaStepUpEvidenceBrand: unique symbol = Symbol(
+  'issued-platform-mfa-step-up-evidence',
 );
 
-export interface VerifiedPlatformWebAuthnAssertion {
-  readonly [verifiedPlatformWebAuthnAssertionBrand]: true;
-  readonly staffIdentityId: string;
-  readonly sessionId: string;
-  readonly challengeId: string;
-  readonly credentialRecordId: string;
-  readonly verifiedAt: number;
-  readonly userVerified: true;
+export interface IssuedPlatformMfaStepUpEvidence {
+  readonly [issuedPlatformMfaStepUpEvidenceBrand]: true;
+  readonly token: string;
+  readonly purpose: PlatformMfaStepUpPurpose;
+  readonly expiresAt: number;
 }
 
 @Injectable()
@@ -78,6 +70,7 @@ export class PlatformWebAuthnService {
     private readonly authorization: AuthorizationDecisionService,
     private readonly audit: SecurityAuditService,
     private readonly configuration: PlatformWebAuthnConfiguration,
+    private readonly sessionContext: PlatformSessionContextService,
   ) {}
 
   async beginRegistration(
@@ -89,7 +82,7 @@ export class PlatformWebAuthnService {
     const settings = this.configuration.getSettings();
 
     return this.prisma.$transaction(async (transaction) => {
-      const context = await this.assertCurrentPlatformContext(transaction, principal);
+      const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
       const existingCredentials = await transaction.platformWebAuthnCredential.findMany({
         where: { staffIdentityId: principal.staffIdentityId, revokedAt: null },
         select: { credentialId: true, transports: true },
@@ -203,7 +196,7 @@ export class PlatformWebAuthnService {
 
     try {
       const saved = await this.prisma.$transaction(async (transaction) => {
-        const context = await this.assertCurrentPlatformContext(transaction, principal);
+        const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const duplicate = await transaction.platformWebAuthnCredential.findUnique({
           where: { credentialId: credential.id },
           select: { id: true },
@@ -276,14 +269,21 @@ export class PlatformWebAuthnService {
 
   async beginAuthentication(
     principal: PlatformAuthorizationPrincipal,
+    action: PlatformMfaStepUpAction,
   ): Promise<
     PlatformWebAuthnChallengeResult<Awaited<ReturnType<typeof generateAuthenticationOptions>>>
   > {
     await this.authorizeCredentialManagement(principal);
+    const normalizedAction = normalizePlatformMfaStepUpAction(action);
+    await this.authorization.authorizePlatform(
+      principal,
+      permissionForPlatformMfaStepUpPurpose(normalizedAction.purpose),
+    );
+    const actionDigest = digestPlatformMfaStepUpAction(normalizedAction);
     const settings = this.configuration.getSettings();
 
     return this.prisma.$transaction(async (transaction) => {
-      const context = await this.assertCurrentPlatformContext(transaction, principal);
+      const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
       const credentials = await transaction.platformWebAuthnCredential.findMany({
         where: { staffIdentityId: principal.staffIdentityId, revokedAt: null },
         select: { credentialId: true, transports: true },
@@ -310,6 +310,8 @@ export class PlatformWebAuthnService {
           staffIdentityId: principal.staffIdentityId,
           browserSessionId: principal.sessionId!,
           ceremony: 'AUTHENTICATION',
+          purpose: normalizedAction.purpose,
+          actionDigest,
           challengeDigest: this.digestChallenge(options.challenge),
           expiresAt: new Date(context.database_now.getTime() + CHALLENGE_TTL_MS),
         },
@@ -326,7 +328,7 @@ export class PlatformWebAuthnService {
         targetId: challenge.id,
         outcome: 'SUCCEEDED',
         reasonCode: 'WEBAUTHN_CHALLENGE_CREATED',
-        metadata: { authMethod: 'WEBAUTHN' },
+        metadata: { authMethod: 'WEBAUTHN', mfaPurpose: normalizedAction.purpose },
       });
 
       return { challengeId: challenge.id, options };
@@ -336,18 +338,40 @@ export class PlatformWebAuthnService {
   async completeAuthentication(
     principal: PlatformAuthorizationPrincipal,
     challengeId: string,
+    action: PlatformMfaStepUpAction,
     response: AuthenticationResponseJSON,
-  ): Promise<VerifiedPlatformWebAuthnAssertion> {
+  ): Promise<IssuedPlatformMfaStepUpEvidence> {
     await this.authorizeCredentialManagement(principal);
+    const normalizedAction = normalizePlatformMfaStepUpAction(action);
     this.assertResponseSize(response);
 
+    const actionDigest = digestPlatformMfaStepUpAction(normalizedAction);
     const challenge = await this.consumeChallenge(principal, challengeId, 'AUTHENTICATION');
+    if (
+      challenge.purpose !== normalizedAction.purpose ||
+      challenge.action_digest !== actionDigest
+    ) {
+      await this.recordFailure(
+        principal,
+        'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+        'PURPOSE_OR_ACTION_MISMATCH',
+        normalizedAction.purpose,
+      );
+      throw new UnauthorizedException('WebAuthn authentication could not be verified.');
+    }
+
+    await this.authorization.authorizePlatform(
+      principal,
+      permissionForPlatformMfaStepUpPurpose(normalizedAction.purpose),
+    );
+
     const credentialId = this.getCredentialId(response);
     if (!credentialId) {
       await this.recordFailure(
         principal,
         'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
         'INVALID_CREDENTIAL_IDENTIFIER',
+        normalizedAction.purpose,
       );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
@@ -373,6 +397,7 @@ export class PlatformWebAuthnService {
         principal,
         'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
         'CREDENTIAL_NOT_AVAILABLE',
+        normalizedAction.purpose,
       );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
@@ -389,6 +414,7 @@ export class PlatformWebAuthnService {
         principal,
         'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
         'USER_HANDLE_MISMATCH',
+        normalizedAction.purpose,
       );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
@@ -417,6 +443,7 @@ export class PlatformWebAuthnService {
         principal,
         'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
         'INVALID_AUTHENTICATION_RESPONSE',
+        normalizedAction.purpose,
       );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
@@ -431,13 +458,14 @@ export class PlatformWebAuthnService {
         principal,
         'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
         'USER_VERIFICATION_REQUIRED',
+        normalizedAction.purpose,
       );
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
     try {
-      const updated = await this.prisma.$transaction(async (transaction) => {
-        const context = await this.assertCurrentPlatformContext(transaction, principal);
+      const issued = await this.prisma.$transaction(async (transaction) => {
+        const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const locked = await transaction.$queryRaw<LockedCredential[]>`
           SELECT
             credential."id"::text AS "id",
@@ -485,37 +513,75 @@ export class PlatformWebAuthnService {
           targetId: credential.id,
           outcome: 'SUCCEEDED',
           reasonCode: 'WEBAUTHN_ASSERTION_VERIFIED',
-          metadata: { authMethod: 'WEBAUTHN' },
+          metadata: { authMethod: 'WEBAUTHN', mfaPurpose: normalizedAction.purpose },
+        });
+
+        const token = randomBytes(32).toString('base64url');
+        const tokenDigest = digestPlatformMfaStepUpToken(token);
+        if (!tokenDigest || !challenge.purpose || !challenge.action_digest) {
+          throw new Error('Verified WebAuthn challenge is missing step-up evidence binding.');
+        }
+
+        const evidence = await transaction.platformMfaStepUpEvidence.create({
+          data: {
+            staffIdentityId: principal.staffIdentityId,
+            browserSessionId: principal.sessionId!,
+            challengeId: challenge.id,
+            purpose: challenge.purpose,
+            actionDigest: challenge.action_digest,
+            tokenDigest,
+            verifiedAt: context.database_now,
+            expiresAt: new Date(context.database_now.getTime() + 2 * 60 * 1000),
+          },
+          select: { id: true, expiresAt: true },
+        });
+
+        await this.audit.record(transaction, {
+          actorDomain: 'PLATFORM',
+          actorUserId: principal.userId,
+          actorStaffIdentityId: principal.staffIdentityId,
+          sessionId: principal.sessionId,
+          eventType: 'PLATFORM.MFA_STEP_UP_ISSUED',
+          targetType: 'PLATFORM_MFA_STEP_UP_EVIDENCE',
+          targetId: evidence.id,
+          outcome: 'SUCCEEDED',
+          reasonCode: 'MFA_STEP_UP_ISSUED',
+          metadata: { authMethod: 'WEBAUTHN', mfaPurpose: normalizedAction.purpose },
         });
 
         return Object.freeze({
-          [verifiedPlatformWebAuthnAssertionBrand]: true as const,
-          staffIdentityId: principal.staffIdentityId,
-          sessionId: principal.sessionId!,
-          challengeId,
-          credentialRecordId: credential.id,
-          verifiedAt: context.database_now.getTime(),
-          userVerified: true as const,
+          [issuedPlatformMfaStepUpEvidenceBrand]: true as const,
+          token,
+          purpose: normalizedAction.purpose,
+          expiresAt: evidence.expiresAt.getTime(),
         });
       });
 
-      if (!updated) {
+      if (!issued) {
         await this.recordFailure(
           principal,
           'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
           'CREDENTIAL_STATE_CHANGED',
+          normalizedAction.purpose,
         );
         throw new UnauthorizedException('WebAuthn authentication could not be verified.');
       }
-      return updated;
+      return issued;
     } catch (error) {
       if (error instanceof UnauthorizedException) {
+        await this.recordFailure(
+          principal,
+          'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
+          'SESSION_REVALIDATION_FAILED',
+          normalizedAction.purpose,
+        );
         throw error;
       }
       await this.recordFailure(
         principal,
         'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED',
         'AUTHENTICATION_PERSISTENCE_FAILED',
+        normalizedAction.purpose,
       );
       throw new UnauthorizedException('WebAuthn authentication could not be completed.');
     }
@@ -537,71 +603,16 @@ export class PlatformWebAuthnService {
     await this.authorization.authorizePlatform(principal, 'platform.mfa.credential.manage');
   }
 
-  private async assertCurrentPlatformContext(
-    transaction: Prisma.TransactionClient,
-    principal: PlatformAuthorizationPrincipal,
-  ): Promise<LockedPlatformContext> {
-    const rows = await transaction.$queryRaw<LockedPlatformContext[]>`
-      SELECT
-        session."id"::text AS "session_id",
-        session."user_id"::text AS "user_id",
-        session."platform_staff_identity_id"::text AS "staff_identity_id",
-        session."principal_domain"::text AS "principal_domain",
-        session."assurance_level"::text AS "assurance_level",
-        session."assurance_at",
-        session."revoked_at" AS "session_revoked_at",
-        session."idle_expires_at",
-        session."absolute_expires_at",
-        account."status"::text AS "user_status",
-        staff."status"::text AS "staff_status",
-        assignment."role"::text AS "platform_role",
-        clock_timestamp() AS "database_now"
-      FROM "browser_sessions" AS session
-      INNER JOIN "users" AS account ON account."id" = session."user_id"
-      INNER JOIN "platform_staff_identities" AS staff
-        ON staff."id" = session."platform_staff_identity_id"
-        AND staff."user_id" = account."id"
-      INNER JOIN "platform_role_assignments" AS assignment
-        ON assignment."staff_identity_id" = staff."id"
-        AND assignment."revoked_at" IS NULL
-        AND assignment."effective_at" <= clock_timestamp()
-      WHERE session."id" = ${principal.sessionId!}::uuid
-        AND session."user_id" = ${principal.userId}::uuid
-        AND session."platform_staff_identity_id" = ${principal.staffIdentityId}::uuid
-        AND session."principal_domain" = 'PLATFORM'
-      FOR UPDATE OF session, account, staff, assignment
-    `;
-
-    const context = rows[0];
-    if (
-      rows.length !== 1 ||
-      !context ||
-      context.session_id !== principal.sessionId ||
-      context.user_id !== principal.userId ||
-      context.staff_identity_id !== principal.staffIdentityId ||
-      context.principal_domain !== 'PLATFORM' ||
-      context.assurance_level !== 'MFA_WEBAUTHN' ||
-      !context.assurance_at ||
-      context.assurance_at > context.database_now ||
-      context.session_revoked_at !== null ||
-      context.idle_expires_at <= context.database_now ||
-      context.absolute_expires_at <= context.database_now ||
-      context.user_status !== 'ACTIVE' ||
-      context.staff_status !== 'ACTIVE' ||
-      context.platform_role !== principal.role ||
-      principal.mfaVerified !== true
-    ) {
-      throw new UnauthorizedException('Platform session is invalid or no longer available.');
-    }
-
-    return context;
-  }
-
   private async consumeChallenge(
     principal: PlatformAuthorizationPrincipal,
     challengeId: string,
     ceremony: PlatformWebAuthnCeremony,
-  ): Promise<{ challenge_digest: string }> {
+  ): Promise<{
+    id: string;
+    challenge_digest: string;
+    purpose: PlatformMfaStepUpPurpose | null;
+    action_digest: string | null;
+  }> {
     if (!UUID_PATTERN.test(challengeId)) {
       await this.recordFailure(
         principal,
@@ -613,9 +624,14 @@ export class PlatformWebAuthnService {
 
     try {
       return await this.prisma.$transaction(async (transaction) => {
-        const context = await this.assertCurrentPlatformContext(transaction, principal);
+        await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const rows = await transaction.$queryRaw<LockedChallenge[]>`
-          SELECT challenge."id"::text AS "id", challenge."challenge_digest"
+          SELECT
+            challenge."id"::text AS "id",
+            challenge."challenge_digest",
+            challenge."purpose"::text AS "purpose",
+            challenge."action_digest",
+            clock_timestamp() AS "database_now"
           FROM "platform_webauthn_challenges" AS challenge
           WHERE challenge."id" = ${challengeId}::uuid
             AND challenge."staff_identity_id" = ${principal.staffIdentityId}::uuid
@@ -623,7 +639,7 @@ export class PlatformWebAuthnService {
             AND challenge."principal_domain" = 'PLATFORM'
             AND challenge."ceremony" = ${ceremony}::"platform_webauthn_ceremony"
             AND challenge."consumed_at" IS NULL
-            AND challenge."expires_at" > ${context.database_now}
+            AND challenge."expires_at" > clock_timestamp()
           FOR UPDATE
         `;
 
@@ -634,7 +650,7 @@ export class PlatformWebAuthnService {
 
         await transaction.platformWebAuthnChallenge.update({
           where: { id: challengeId },
-          data: { consumedAt: context.database_now },
+          data: { consumedAt: challengeRow.database_now },
         });
 
         await this.audit.record(transaction, {
@@ -647,10 +663,18 @@ export class PlatformWebAuthnService {
           targetId: challengeId,
           outcome: 'SUCCEEDED',
           reasonCode: 'WEBAUTHN_CHALLENGE_CONSUMED',
-          metadata: { authMethod: 'WEBAUTHN' },
+          metadata: {
+            authMethod: 'WEBAUTHN',
+            ...(challengeRow.purpose ? { mfaPurpose: challengeRow.purpose } : {}),
+          },
         });
 
-        return { challenge_digest: challengeRow.challenge_digest };
+        return {
+          id: challengeRow.id,
+          challenge_digest: challengeRow.challenge_digest,
+          purpose: challengeRow.purpose,
+          action_digest: challengeRow.action_digest,
+        };
       });
     } catch (error) {
       if (error instanceof UnauthorizedException) {
@@ -669,6 +693,7 @@ export class PlatformWebAuthnService {
     principal: PlatformAuthorizationPrincipal,
     eventType: string,
     failureCategory: string,
+    purpose?: PlatformMfaStepUpPurpose,
   ): Promise<void> {
     await this.prisma.$transaction((transaction) =>
       this.audit.record(transaction, {
@@ -681,7 +706,11 @@ export class PlatformWebAuthnService {
         targetId: principal.staffIdentityId,
         outcome: 'FAILED',
         reasonCode: failureCategory,
-        metadata: { authMethod: 'WEBAUTHN', failureCategory },
+        metadata: {
+          authMethod: 'WEBAUTHN',
+          failureCategory,
+          ...(purpose ? { mfaPurpose: purpose } : {}),
+        },
       }),
     );
   }

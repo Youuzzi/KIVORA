@@ -26,6 +26,14 @@ const TARGET_ID_PATTERN = /^[A-Za-z0-9:_-]{1,128}$/;
 const REASON_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+const ALLOWED_MFA_PURPOSES = new Set([
+  'SUPPORT_GRANT_REQUEST',
+  'SUPPORT_GRANT_APPROVE',
+  'SUPPORT_GRANT_REJECT',
+  'SUPPORT_GRANT_CANCEL',
+  'SUPPORT_GRANT_REVOKE',
+  'SUPPORT_GRANT_METADATA_READ',
+]);
 const ALLOWED_METADATA_KEYS = new Set([
   'previousRole',
   'newRole',
@@ -36,6 +44,7 @@ const ALLOWED_METADATA_KEYS = new Set([
   'supportGrantScope',
   'authMethod',
   'failureCategory',
+  'mfaPurpose',
   'tenantStatus',
   'entitlementKey',
   'changedFieldNames',
@@ -96,6 +105,7 @@ export class SecurityAuditService {
 
     for (const [key, value] of Object.entries(metadata)) {
       if (
+        (key === 'mfaPurpose' && (typeof value !== 'string' || !ALLOWED_MFA_PURPOSES.has(value))) ||
         !ALLOWED_METADATA_KEYS.has(key) ||
         !(
           value === null ||

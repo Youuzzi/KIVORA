@@ -15,6 +15,13 @@ const {
   PlatformWebAuthnService,
 } = require('../dist/modules/identity/platform-webauthn.service.js');
 const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
+const {
+  PlatformSessionContextService,
+} = require('../dist/modules/identity/platform-session-context.service.js');
+const {
+  digestPlatformMfaStepUpAction,
+  digestPlatformMfaStepUpToken,
+} = require('../dist/modules/identity/platform-mfa-step-up.action.js');
 
 const databaseUrl = process.env.DATABASE_URL;
 const RP_ID = 'platform.kivora.test';
@@ -170,7 +177,13 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     new AuthorizationPolicyService(),
   );
   const configuration = new PlatformWebAuthnConfiguration();
-  const service = new PlatformWebAuthnService(prisma, authorization, audit, configuration);
+  const service = new PlatformWebAuthnService(
+    prisma,
+    authorization,
+    audit,
+    configuration,
+    new PlatformSessionContextService(),
+  );
   const originalEnvironment = {
     rpId: process.env.KIVORA_WEBAUTHN_RP_ID,
     rpName: process.env.KIVORA_WEBAUTHN_RP_NAME,
@@ -256,6 +269,14 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
         staffStatus: 'ACTIVE',
         mfaVerified: true,
       },
+    };
+  }
+
+  function createStepUpAction() {
+    return {
+      purpose: 'SUPPORT_GRANT_APPROVE',
+      requestId: randomUUID(),
+      decisionReason: 'Approve the documented support case after fresh MFA',
     };
   }
 
@@ -490,7 +511,8 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     async () => {
       const principal = await createPrincipal('webauthn-valid-authentication');
       const registered = await registerCredential(principal);
-      const started = await service.beginAuthentication(principal.principal);
+      const action = createStepUpAction();
+      const started = await service.beginAuthentication(principal.principal, action);
       assert.equal(started.options.userVerification, 'required');
       assert.equal(started.options.allowCredentials.length, 1);
 
@@ -498,37 +520,90 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       const verified = await service.completeAuthentication(
         principal.principal,
         started.challengeId,
+        action,
         response,
       );
       const stored = await prisma.platformWebAuthnCredential.findUniqueOrThrow({
         where: { id: registered.credentialRecordId },
       });
 
-      assert.equal(verified.userVerified, true);
-      assert.equal(verified.staffIdentityId, principal.staff.id);
-      assert.equal(verified.sessionId, principal.session.id);
+      const tokenDigest = digestPlatformMfaStepUpToken(verified.token);
+      const evidence = await prisma.platformMfaStepUpEvidence.findUniqueOrThrow({
+        where: { tokenDigest },
+      });
+      assert.equal(verified.purpose, action.purpose);
+      assert.equal(verified.token.length, 43);
+      assert.ok(verified.expiresAt > Date.now());
+      assert.equal(evidence.staffIdentityId, principal.staff.id);
+      assert.equal(evidence.browserSessionId, principal.session.id);
+      assert.equal(evidence.challengeId, started.challengeId);
+      assert.equal(evidence.purpose, action.purpose);
+      assert.equal(evidence.actionDigest, digestPlatformMfaStepUpAction(action));
+      assert.equal(evidence.tokenDigest, tokenDigest);
+      assert.equal(evidence.consumedAt, null);
+      assert.notEqual(evidence.tokenDigest, verified.token);
       assert.equal(stored.signCount, 1n);
       assert.ok(stored.lastUsedAt);
     },
   );
 
+  testCase('rejects an authentication completion for a changed purpose or action', async () => {
+    const principal = await createPrincipal('webauthn-action-binding');
+    const registered = await registerCredential(principal);
+    const action = createStepUpAction();
+    const started = await service.beginAuthentication(principal.principal, action);
+    const changedAction = {
+      ...action,
+      decisionReason: 'A different decision reason after challenge creation',
+    };
+    const response = makeAuthenticationResponse(started.options, registered);
+
+    await assert.rejects(
+      service.completeAuthentication(
+        principal.principal,
+        started.challengeId,
+        changedAction,
+        response,
+      ),
+      /could not be verified/i,
+    );
+
+    const challenge = await prisma.platformWebAuthnChallenge.findUniqueOrThrow({
+      where: { id: started.challengeId },
+    });
+    assert.ok(challenge.consumedAt);
+    assert.equal(
+      await prisma.platformMfaStepUpEvidence.count({
+        where: { staffIdentityId: principal.staff.id },
+      }),
+      0,
+    );
+  });
+
   testCase('rejects invalid authentication signatures and missing user verification', async () => {
     const principal = await createPrincipal('webauthn-invalid-assertion');
     const registered = await registerCredential(principal);
-    const started = await service.beginAuthentication(principal.principal);
+    const action = createStepUpAction();
+    const started = await service.beginAuthentication(principal.principal, action);
     const tampered = makeAuthenticationResponse(started.options, registered, {
       tamperSignature: true,
     });
 
     await assert.rejects(
-      service.completeAuthentication(principal.principal, started.challengeId, tampered),
+      service.completeAuthentication(principal.principal, started.challengeId, action, tampered),
       /could not be verified/i,
     );
 
-    const secondStart = await service.beginAuthentication(principal.principal);
+    const secondAction = createStepUpAction();
+    const secondStart = await service.beginAuthentication(principal.principal, secondAction);
     const noUv = makeAuthenticationResponse(secondStart.options, registered, { flags: 0x01 });
     await assert.rejects(
-      service.completeAuthentication(principal.principal, secondStart.challengeId, noUv),
+      service.completeAuthentication(
+        principal.principal,
+        secondStart.challengeId,
+        secondAction,
+        noUv,
+      ),
       /could not be verified/i,
     );
 
@@ -585,14 +660,25 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     async () => {
       const principal = await createPrincipal('webauthn-concurrent-authentication');
       const registered = await registerCredential(principal);
-      const first = await service.beginAuthentication(principal.principal);
-      const second = await service.beginAuthentication(principal.principal);
+      const action = createStepUpAction();
+      const first = await service.beginAuthentication(principal.principal, action);
+      const second = await service.beginAuthentication(principal.principal, action);
       const firstResponse = makeAuthenticationResponse(first.options, registered, { counter: 1 });
       const secondResponse = makeAuthenticationResponse(second.options, registered, { counter: 1 });
 
       const outcomes = await Promise.allSettled([
-        service.completeAuthentication(principal.principal, first.challengeId, firstResponse),
-        service.completeAuthentication(principal.principal, second.challengeId, secondResponse),
+        service.completeAuthentication(
+          principal.principal,
+          first.challengeId,
+          action,
+          firstResponse,
+        ),
+        service.completeAuthentication(
+          principal.principal,
+          second.challengeId,
+          action,
+          secondResponse,
+        ),
       ]);
 
       assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);
