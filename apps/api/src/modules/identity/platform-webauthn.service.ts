@@ -37,6 +37,7 @@ interface LockedChallenge {
   challenge_digest: string;
   purpose: PlatformMfaStepUpPurpose | null;
   action_digest: string | null;
+  database_now: Date;
 }
 
 interface LockedCredential {
@@ -627,7 +628,8 @@ export class PlatformWebAuthnService {
             challenge."id"::text AS "id",
             challenge."challenge_digest",
             challenge."purpose"::text AS "purpose",
-            challenge."action_digest"
+            challenge."action_digest",
+            clock_timestamp() AS "database_now"
           FROM "platform_webauthn_challenges" AS challenge
           WHERE challenge."id" = ${challengeId}::uuid
             AND challenge."staff_identity_id" = ${principal.staffIdentityId}::uuid
@@ -646,7 +648,7 @@ export class PlatformWebAuthnService {
 
         await transaction.platformWebAuthnChallenge.update({
           where: { id: challengeId },
-          data: { consumedAt: context.database_now },
+          data: { consumedAt: challengeRow.database_now },
         });
 
         await this.audit.record(transaction, {
