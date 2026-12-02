@@ -105,6 +105,8 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
       staffIdentityId: principal.staff.id,
       browserSessionId: principal.session.id,
       ceremony: 'AUTHENTICATION',
+      purpose: 'SUPPORT_GRANT_REQUEST',
+      actionDigest: createHash('sha256').update(randomBytes(32)).digest('hex'),
       challengeDigest: createHash('sha256').update(randomBytes(32)).digest('hex'),
       expiresAt: new Date(now + 4 * 60 * 1000),
       ...overrides,
