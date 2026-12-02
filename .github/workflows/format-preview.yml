@@ -1,0 +1,38 @@
+name: Temporary format preview
+on:
+  push:
+    branches:
+      - 'feat/stage-2-purpose-bound-platform-mfa'
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Format and emit files
+        shell: bash
+        run: |
+          files=(
+            apps/api/src/modules/audit/security-audit.service.ts
+            apps/api/src/modules/identity/platform-mfa-step-up.action.ts
+            apps/api/src/modules/identity/platform-mfa-step-up.service.ts
+            apps/api/test/platform-mfa-step-up.service.test.cjs
+            apps/api/test/platform-support-grant.service.test.cjs
+            docs/architecture/SUPPORT_GRANT_LIFECYCLE.md
+          )
+          pnpm exec prettier --write "${files[@]}"
+          for file in "${files[@]}"; do
+            printf 'FORMATTED_FILE_START:%s\\n' "$file"
+            base64 -w0 "$file"
+            printf '\\nFORMATTED_FILE_END:%s\\n' "$file"
+          done
