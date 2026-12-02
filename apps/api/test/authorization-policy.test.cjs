@@ -410,6 +410,23 @@ describe('Platform authorization policy', () => {
     );
   });
 
+  it('restricts platform role assignment and revocation to PLATFORM_OWNER', () => {
+    const owner = platform('PLATFORM_OWNER');
+    const admin = platform('PLATFORM_ADMIN');
+    const support = platform('PLATFORM_SUPPORT');
+
+    assert.doesNotThrow(() =>
+      policy.authorizePlatform(owner, 'platform.staff.roles.assign'),
+    );
+    assert.doesNotThrow(() =>
+      policy.authorizePlatform(owner, 'platform.staff.roles.revoke'),
+    );
+    denied(() => policy.authorizePlatform(admin, 'platform.staff.roles.assign'));
+    denied(() => policy.authorizePlatform(admin, 'platform.staff.roles.revoke'));
+    denied(() => policy.authorizePlatform(support, 'platform.staff.roles.assign'));
+    denied(() => policy.authorizePlatform(support, 'platform.staff.roles.revoke'));
+  });
+
   it('keeps billing, security, and auditor permissions separate', () => {
     assert.doesNotThrow(() =>
       policy.authorizePlatform(platform('PLATFORM_BILLING_ADMIN'), 'platform.billing.manage'),
