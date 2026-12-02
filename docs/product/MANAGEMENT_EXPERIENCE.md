@@ -23,14 +23,14 @@ Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. The frontend must not in
 
 The Platform Console is a distinct application surface under a separate platform session context.
 
-| Platform role | Primary console area |
-| --- | --- |
-| PLATFORM_OWNER | Platform governance and owner succession controls |
-| PLATFORM_ADMIN | Platform operations and tenant lifecycle coordination |
-| PLATFORM_SUPPORT | Approved, time-limited support grants and scoped support work |
-| PLATFORM_BILLING_ADMIN | Plans, subscriptions, invoices, and future payment operations |
+| Platform role           | Primary console area                                                   |
+| ----------------------- | ---------------------------------------------------------------------- |
+| PLATFORM_OWNER          | Platform governance and owner succession controls                      |
+| PLATFORM_ADMIN          | Platform operations and tenant lifecycle coordination                  |
+| PLATFORM_SUPPORT        | Approved, time-limited support grants and scoped support work          |
+| PLATFORM_BILLING_ADMIN  | Plans, subscriptions, invoices, and future payment operations          |
 | PLATFORM_SECURITY_ADMIN | Security policy, incidents, credential containment, and abuse controls |
-| PLATFORM_AUDITOR | Read-only audit and compliance evidence |
+| PLATFORM_AUDITOR        | Read-only audit and compliance evidence                                |
 
 The UI must not provide direct tenant-content browsing as a general platform feature. Support access is available only through an approved, scoped, time-limited grant and backend-enforced projection. Navigation is permission-filtered, but backend authorization remains authoritative.
 
