@@ -1,439 +1,1 @@
-const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
-const { after, before, describe, it } = require('node:test');
-const { PrismaClient } = require('@prisma/client');
-
-const databaseUrl = process.env.DATABASE_URL;
-const testCase = (name, fn) => it(name, { timeout: 20000 }, fn);
-
-describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, () => {
-  const prisma = new PrismaClient();
-  let bootstrapActor;
-
-  before(async () => {
-    await prisma.$connect();
-    bootstrapActor = await createStaff('support-grant-bootstrap');
-  });
-
-  after(async () => {
-    await prisma.$disconnect();
-  });
-
-  async function createStaff(label, role) {
-    const user = await prisma.user.create({
-      data: { normalizedEmail: `${label}-${randomUUID()}@example.test` },
-    });
-    const staff = await prisma.platformStaffIdentity.create({
-      data: { userId: user.id, status: 'ACTIVE', activatedAt: new Date() },
-    });
-
-    if (role) {
-      await prisma.platformRoleAssignment.create({
-        data: {
-          staffIdentityId: staff.id,
-          role,
-          assignedByStaffIdentityId: bootstrapActor?.staff.id ?? staff.id,
-          assignmentReason: 'Support grant persistence test fixture',
-        },
-      });
-    }
-
-    return { user, staff };
-  }
-
-  async function createOrganization(label = 'support-grant-org') {
-    return prisma.$transaction(async (transaction) => {
-      const owner = await transaction.user.create({
-        data: { normalizedEmail: `${label}-owner-${randomUUID()}@example.test` },
-      });
-      const organization = await transaction.organization.create({
-        data: {
-          slug: `${label}-${randomUUID().slice(0, 8)}`,
-          displayName: `Support grant test ${label}`,
-          status: 'ACTIVE',
-        },
-      });
-      await transaction.organizationMembership.create({
-        data: {
-          organizationId: organization.id,
-          userId: owner.id,
-          role: 'OWNER',
-          status: 'ACTIVE',
-          activatedAt: new Date(),
-        },
-      });
-      return organization;
-    });
-  }
-
-  async function createRequest(requester, organization, overrides = {}) {
-    return prisma.supportGrantRequest.create({
-      data: {
-        organizationId: organization.id,
-        requesterStaffIdentityId: requester.staff.id,
-        caseReference: `CASE-${randomUUID()}`,
-        reason: 'Read organization metadata to investigate the customer support case',
-        scope: 'ORGANIZATION_METADATA_READ',
-        requestedExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
-        ...overrides,
-      },
-    });
-  }
-
-  async function approveRequest(request, approver, decision = 'APPROVED') {
-    const approval = await prisma.supportGrantApproval.create({
-      data: {
-        requestId: request.id,
-        approverStaffIdentityId: approver.staff.id,
-        decision,
-        decisionReason:
-          decision === 'APPROVED'
-            ? 'Approved for the documented support case'
-            : 'Scope is not justified',
-      },
-    });
-    const updatedRequest = await prisma.supportGrantRequest.findUniqueOrThrow({
-      where: { id: request.id },
-    });
-    return { approval, updatedRequest };
-  }
-
-  async function createGrant(request, approval) {
-    const grant = await prisma.supportGrant.create({
-      data: {
-        requestId: request.id,
-        approvalId: approval.id,
-        expiresAt: request.requestedExpiresAt,
-      },
-    });
-    await prisma.supportGrantOrganizationMetadataScope.create({
-      data: {
-        grantId: grant.id,
-        requestId: request.id,
-        organizationId: request.organizationId,
-      },
-    });
-    return grant;
-  }
-
-  testCase('accepts a bounded request from an active PLATFORM_SUPPORT identity', async () => {
-    const requester = await createStaff('grant-requester', 'PLATFORM_SUPPORT');
-    const organization = await createOrganization();
-    const request = await createRequest(requester, organization);
-
-    assert.equal(request.status, 'PENDING');
-    assert.equal(request.scope, 'ORGANIZATION_METADATA_READ');
-    assert.equal(request.requesterStaffIdentityId, requester.staff.id);
-    assert.equal(request.organizationId, organization.id);
-
-    await assert.rejects(
-      createRequest(requester, organization, {
-        requestedExpiresAt: new Date(Date.now() + 61 * 60 * 1000),
-      }),
-      /must expire within 60 minutes/i,
-    );
-  });
-
-  testCase('rejects requests from non-support staff and for inactive organizations', async () => {
-    const admin = await createStaff('grant-request-admin', 'PLATFORM_ADMIN');
-    const requester = await createStaff('grant-request-inactive-org', 'PLATFORM_SUPPORT');
-    const activeOrganization = await createOrganization('active-grant-org');
-    const inactiveOrganization = await prisma.organization.create({
-      data: {
-        slug: `suspended-${randomUUID().slice(0, 8)}`,
-        displayName: 'Suspended support grant organization',
-        status: 'SUSPENDED',
-      },
-    });
-
-    await assert.rejects(
-      createRequest(admin, activeOrganization),
-      /active PLATFORM_SUPPORT requester/i,
-    );
-    await assert.rejects(
-      createRequest(requester, inactiveOrganization),
-      /active PLATFORM_SUPPORT requester/i,
-    );
-  });
-
-  testCase('allows only the requester to cancel a pending request', async () => {
-    const requester = await createStaff('grant-cancel-requester', 'PLATFORM_SUPPORT');
-    const otherSupport = await createStaff('grant-cancel-other', 'PLATFORM_SUPPORT');
-    const organization = await createOrganization('grant-cancel');
-    const request = await createRequest(requester, organization);
-
-    await assert.rejects(
-      prisma.supportGrantRequest.update({
-        where: { id: request.id },
-        data: {
-          status: 'CANCELLED',
-          cancelledAt: new Date(),
-          cancelledByStaffIdentityId: otherSupport.staff.id,
-          cancellationReason: 'Not the requester',
-        },
-      }),
-      /Only the requesting staff identity may cancel/i,
-    );
-
-    const cancelled = await prisma.supportGrantRequest.update({
-      where: { id: request.id },
-      data: {
-        status: 'CANCELLED',
-        cancelledAt: new Date(),
-        cancelledByStaffIdentityId: requester.staff.id,
-        cancellationReason: 'Customer no longer needs assistance',
-      },
-    });
-    assert.equal(cancelled.status, 'CANCELLED');
-    await assert.rejects(
-      prisma.supportGrantRequest.update({
-        where: { id: request.id },
-        data: {
-          status: 'PENDING',
-          cancelledAt: null,
-          cancelledByStaffIdentityId: null,
-          cancellationReason: null,
-        },
-      }),
-      /terminal state is immutable/i,
-    );
-  });
-
-  testCase(
-    'requires an independent active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN approval',
-    async () => {
-      const requester = await createStaff('grant-approval-requester', 'PLATFORM_SUPPORT');
-      const supportApprover = await createStaff('grant-approval-support', 'PLATFORM_SUPPORT');
-      const admin = await createStaff('grant-approval-admin', 'PLATFORM_ADMIN');
-      const organization = await createOrganization('grant-approval');
-      const request = await createRequest(requester, organization);
-
-      await assert.rejects(approveRequest(request, requester), /cannot approve their own request/i);
-      await assert.rejects(
-        approveRequest(request, supportApprover),
-        /requires an active PLATFORM_ADMIN or PLATFORM_SECURITY_ADMIN/i,
-      );
-
-      const { approval, updatedRequest } = await approveRequest(request, admin);
-      assert.equal(approval.decision, 'APPROVED');
-      assert.equal(updatedRequest.status, 'APPROVED');
-      assert.equal(approval.approverStaffIdentityId, admin.staff.id);
-    },
-  );
-
-  testCase('records rejection as terminal and prevents grant creation', async () => {
-    const requester = await createStaff('grant-reject-requester', 'PLATFORM_SUPPORT');
-    const approver = await createStaff('grant-reject-admin', 'PLATFORM_ADMIN');
-    const organization = await createOrganization('grant-reject');
-    const request = await createRequest(requester, organization);
-    const { approval, updatedRequest } = await approveRequest(request, approver, 'REJECTED');
-
-    assert.equal(updatedRequest.status, 'REJECTED');
-    await assert.rejects(createGrant(request, approval), /requires an approved request/i);
-  });
-
-  testCase('creates one grant only for the matching approved request and approval', async () => {
-    const requester = await createStaff('grant-create-requester', 'PLATFORM_SUPPORT');
-    const approver = await createStaff('grant-create-admin', 'PLATFORM_ADMIN');
-    const otherRequester = await createStaff('grant-create-other', 'PLATFORM_SUPPORT');
-    const organization = await createOrganization('grant-create');
-    const request = await createRequest(requester, organization);
-    const otherRequest = await createRequest(otherRequester, organization);
-    const { approval } = await approveRequest(request, approver);
-    const grant = await createGrant(request, approval);
-
-    assert.equal(grant.requestId, request.id);
-    assert.equal(grant.approvalId, approval.id);
-    assert.equal(grant.revokedAt, null);
-
-    await assert.rejects(createGrant(request, approval));
-    await assert.rejects(
-      prisma.supportGrant.create({
-        data: {
-          requestId: otherRequest.id,
-          approvalId: approval.id,
-          expiresAt: otherRequest.requestedExpiresAt,
-        },
-      }),
-    );
-    await assert.rejects(
-      prisma.supportGrant.create({
-        data: {
-          requestId: request.id,
-          approvalId: approval.id,
-          expiresAt: new Date(request.requestedExpiresAt.getTime() + 60 * 1000),
-        },
-      }),
-    );
-  });
-
-  testCase(
-    'allows the requester or an authorized platform administrator to revoke a grant once',
-    async () => {
-      const requester = await createStaff('grant-revoke-requester', 'PLATFORM_SUPPORT');
-      const otherSupport = await createStaff('grant-revoke-other', 'PLATFORM_SUPPORT');
-      const approver = await createStaff('grant-revoke-admin', 'PLATFORM_ADMIN');
-      const organization = await createOrganization('grant-revoke');
-      const request = await createRequest(requester, organization);
-      const { approval } = await approveRequest(request, approver);
-      const grant = await createGrant(request, approval);
-
-      await assert.rejects(
-        prisma.supportGrant.update({
-          where: { id: grant.id },
-          data: {
-            revokedAt: new Date(),
-            revokedByStaffIdentityId: otherSupport.staff.id,
-            revocationReason: 'Unrelated support actor',
-          },
-        }),
-        /authorized platform administrator/i,
-      );
-
-      const revoked = await prisma.supportGrant.update({
-        where: { id: grant.id },
-        data: {
-          revokedAt: new Date(),
-          revokedByStaffIdentityId: requester.staff.id,
-          revocationReason: 'Support case resolved',
-        },
-      });
-      assert.ok(revoked.revokedAt);
-
-      await assert.rejects(
-        prisma.supportGrant.update({
-          where: { id: grant.id },
-          data: { revocationReason: 'Attempt to rewrite revocation' },
-        }),
-        /revocation is terminal/i,
-      );
-    },
-  );
-
-  testCase(
-    'allows an active PLATFORM_SECURITY_ADMIN to revoke another support grant',
-    async () => {
-    const requester = await createStaff('grant-admin-revoke-requester', 'PLATFORM_SUPPORT');
-    const approver = await createStaff('grant-admin-revoke-approver', 'PLATFORM_ADMIN');
-    const securityAdmin = await createStaff('grant-admin-revoke-security', 'PLATFORM_SECURITY_ADMIN');
-    const organization = await createOrganization('grant-admin-revoke');
-    const request = await createRequest(requester, organization);
-    const { approval } = await approveRequest(request, approver);
-    const grant = await createGrant(request, approval);
-
-    const revoked = await prisma.supportGrant.update({
-      where: { id: grant.id },
-      data: {
-        revokedAt: new Date(),
-        revokedByStaffIdentityId: securityAdmin.staff.id,
-        revocationReason: 'Security review ended the support session',
-      },
-    });
-    assert.equal(revoked.revokedByStaffIdentityId, securityAdmin.staff.id);
-  });
-
-  testCase(
-    'records access only for the approved requester, tenant, scope, and active grant',
-    async () => {
-      const requester = await createStaff('grant-access-requester', 'PLATFORM_SUPPORT');
-      const otherSupport = await createStaff('grant-access-other', 'PLATFORM_SUPPORT');
-      const approver = await createStaff('grant-access-admin', 'PLATFORM_ADMIN');
-      const organization = await createOrganization('grant-access');
-      const otherOrganization = await createOrganization('grant-access-other-org');
-      const request = await createRequest(requester, organization);
-      const { approval } = await approveRequest(request, approver);
-      const grant = await createGrant(request, approval);
-
-      const accessEvent = await prisma.supportGrantAccessEvent.create({
-        data: {
-          grantId: grant.id,
-          organizationId: organization.id,
-          actorStaffIdentityId: requester.staff.id,
-          scope: 'ORGANIZATION_METADATA_READ',
-          requestCorrelationId: `req-${randomUUID()}`,
-        },
-      });
-      assert.equal(accessEvent.grantId, grant.id);
-      assert.equal(accessEvent.organizationId, organization.id);
-
-      await assert.rejects(
-        prisma.supportGrantOrganizationMetadataScope.update({
-          where: { grantId: grant.id },
-          data: { organizationId: otherOrganization.id },
-        }),
-        /resource scopes are immutable/i,
-      );
-
-      await assert.rejects(
-        prisma.supportGrantAccessEvent.create({
-          data: {
-            grantId: grant.id,
-            organizationId: organization.id,
-            actorStaffIdentityId: otherSupport.staff.id,
-            scope: 'ORGANIZATION_METADATA_READ',
-          },
-        }),
-        /requesting actor/i,
-      );
-      await assert.rejects(
-        prisma.supportGrantAccessEvent.create({
-          data: {
-            grantId: grant.id,
-            organizationId: otherOrganization.id,
-            actorStaffIdentityId: requester.staff.id,
-            scope: 'ORGANIZATION_METADATA_READ',
-          },
-        }),
-        /approved tenant/i,
-      );
-
-      await assert.rejects(
-        prisma.supportGrantAccessEvent.update({
-          where: { id: accessEvent.id },
-          data: { occurredAt: new Date() },
-        }),
-        /append-only/i,
-      );
-      await assert.rejects(
-        prisma.supportGrantAccessEvent.delete({ where: { id: accessEvent.id } }),
-        /append-only/i,
-      );
-
-      await prisma.supportGrant.update({
-        where: { id: grant.id },
-        data: {
-          revokedAt: new Date(),
-          revokedByStaffIdentityId: requester.staff.id,
-          revocationReason: 'Support case resolved before the next access',
-        },
-      });
-      await assert.rejects(
-        prisma.supportGrantAccessEvent.create({
-          data: {
-            grantId: grant.id,
-            organizationId: organization.id,
-            actorStaffIdentityId: requester.staff.id,
-            scope: 'ORGANIZATION_METADATA_READ',
-          },
-        }),
-        /not currently effective/i,
-      );
-    },
-  );
-
-  testCase('serializes competing approvals so only one decision can win', async () => {
-    const requester = await createStaff('grant-race-requester', 'PLATFORM_SUPPORT');
-    const approverOne = await createStaff('grant-race-admin-one', 'PLATFORM_ADMIN');
-    const approverTwo = await createStaff('grant-race-admin-two', 'PLATFORM_SECURITY_ADMIN');
-    const organization = await createOrganization('grant-race');
-    const request = await createRequest(requester, organization);
-
-    const decisions = await Promise.allSettled([
-      approveRequest(request, approverOne),
-      approveRequest(request, approverTwo),
-    ]);
-    assert.equal(decisions.filter(({ status }) => status === 'fulfilled').length, 1);
-    assert.equal(decisions.filter(({ status }) => status === 'rejected').length, 1);
-    assert.equal(await prisma.supportGrantApproval.count({ where: { requestId: request.id } }), 1);
-  });
-});
+ÛMº￿]￿Ódõ￿þ;￿^￿ë<Û�½¹ÍÐÍÍÉÐôÉÅÕ¥É ¹½éÍÍÉÐ½ÍÑÉ¥Ð¤ì)½¹ÍÐìÉ¹½µUU%ôôÉÅÕ¥É ¹½éÉåÁÑ¼¤ì)½¹ÍÐìÑÈ°½É°ÍÉ¥°¥ÐôôÉÅÕ¥É ¹½éÑÍÐ¤ì)½¹ÍÐìAÉ¥Íµ±¥¹ÐôôÉÅÕ¥É ÁÉ¥Íµ½±¥¹Ð¤ì()½¹ÍÐÑÍUÉ°ôÁÉ½ÍÌ¹¹Ø¹Q	M}UI0ì)½¹ÍÐÑÍÑÍô¡¹µ°¸¤ôø¥Ð¡¹µ°ìÑ¥µ½ÕÐèÈÀÀÀÀô°¸¤ì()ÍÉ¥ MÕÁÁ½ÉÐÉ¹ÐÁÉÍ¥ÍÑ¹°ìÍ­¥ÀèÑÍUÉ°°Ñ¥µ½ÕÐèÄÈÀÀÀÀô° ¤ôøì(½¹ÍÐÁÉ¥Íµô¹ÜAÉ¥Íµ±¥¹Ð ¤ì(±Ð½½ÑÍÑÉÁÑ½Èì((½É¡Íå¹ ¤ôøì(Ý¥ÐÁÉ¥Íµ¸½¹¹Ð ¤ì(½½ÑÍÑÉÁÑ½ÈôÝ¥ÐÉÑMÑ ÍÕÁÁ½ÉÐµÉ¹Ðµ½½ÑÍÑÉÀ¤ì(ô¤ì((ÑÈ¡Íå¹ ¤ôøì(Ý¥ÐÁÉ¥Íµ¸¥Í½¹¹Ð ¤ì(ô¤ì((Íå¹Õ¹Ñ¥½¸ÉÑMÑ¡±°°É½±¤ì(½¹ÍÐÕÍÈôÝ¥ÐÁÉ¥Íµ¹ÕÍÈ¹ÉÑ¡ì(Ñèì¹½Éµ±¥éµ¥°èí±±ô´íÉ¹½µUU% ¥õáµÁ±¹ÑÍÑô°(ô¤ì(½¹ÍÐÍÑôÝ¥ÐÁÉ¥Íµ¹Á±Ñ½ÉµMÑ%¹Ñ¥Ñä¹ÉÑ¡ì(ÑèìÕÍÉ%èÕÍÈ¹¥°ÍÑÑÕÌèQ%Y°Ñ¥ÙÑÐè¹ÜÑ ¤ô°(ô¤ì((¥¡É½±¤ì(Ý¥ÐÁÉ¥Íµ¹Á±Ñ½ÉµI½±ÍÍ¥¹µ¹Ð¹ÉÑ¡ì(Ñèì(ÍÑ%¹Ñ¥Ñå%èÍÑ¹¥°(É½±°(ÍÍ¥¹	åMÑ%¹Ñ¥Ñå%è½½ÑÍÑÉÁÑ½Èü¹ÍÑ¹¥üüÍÑ¹¥°(ÍÍ¥¹µ¹ÑIÍ½¸èMÕÁÁ½ÉÐÉ¹ÐÁÉÍ¥ÍÑ¹ÑÍÐ¥áÑÕÉ°(ô°(ô¤ì(ô((ÉÑÕÉ¸ìÕÍÈ°ÍÑôì(ô((Íå¹Õ¹Ñ¥½¸ÉÑ=É¹¥éÑ¥½¸¡±°ôÍÕÁÁ½ÉÐµÉ¹Ðµ½É¤ì(ÉÑÕÉ¸ÁÉ¥Íµ¸ÑÉ¹ÍÑ¥½¸¡Íå¹¡ÑÉ¹ÍÑ¥½¸¤ôøì(½¹ÍÐ½Ý¹ÈôÝ¥ÐÑÉ¹ÍÑ¥½¸¹ÕÍÈ¹ÉÑ¡ì(Ñèì¹½Éµ±¥éµ¥°èí±±ôµ½Ý¹È´íÉ¹½µUU% ¥õáµÁ±¹ÑÍÑô°(ô¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÑÉ¹ÍÑ¥½¸¹½É¹¥éÑ¥½¸¹ÉÑ¡ì(Ñèì(Í±Õèí±±ô´íÉ¹½µUU% ¤¹Í±¥ À°à¥õ°(¥ÍÁ±å9µèMÕÁÁ½ÉÐÉ¹ÐÑÍÐí±±õ°(ÍÑÑÕÌèQ%Y°(ô°(ô¤ì(Ý¥ÐÑÉ¹ÍÑ¥½¸¹½É¹¥éÑ¥½¹5µÉÍ¡¥À¹ÉÑ¡ì(Ñèì(½É¹¥éÑ¥½¹%è½É¹¥éÑ¥½¸¹¥°(ÕÍÉ%è½Ý¹È¹¥°(É½±è=]9H°(ÍÑÑÕÌèQ%Y°(Ñ¥ÙÑÐè¹ÜÑ ¤°(ô°(ô¤ì(ÉÑÕÉ¸½É¹¥éÑ¥½¸ì(ô¤ì(ô((Íå¹Õ¹Ñ¥½¸ÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸°½ÙÉÉ¥Ìôíô¤ì(ÉÑÕÉ¸ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑIÅÕÍÐ¹ÉÑ¡ì(Ñèì(½É¹¥éÑ¥½¹%è½É¹¥éÑ¥½¸¹¥°(ÉÅÕÍÑÉMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(ÍIÉ¹èM´íÉ¹½µUU% ¥õ°(ÉÍ½¸èI½É¹¥éÑ¥½¸µÑÑÑ¼¥¹ÙÍÑ¥ÑÑ¡ÕÍÑ½µÈÍÕÁÁ½ÉÐÍ°(Í½Áè=I9%iQ%=9}5QQ}I°(ÉÅÕÍÑáÁ¥ÉÍÐè¹ÜÑ¡Ñ¹¹½Ü ¤¬ÌÀ¨ØÀ¨ÄÀÀÀ¤°(¸¸¹½ÙÉÉ¥Ì°(ô°(ô¤ì(ô((Íå¹Õ¹Ñ¥½¸ÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÈ°¥Í¥½¸ôAAI=Y¤ì(½¹ÍÐÁÁÉ½Ù°ôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÁÁÉ½Ù°¹ÉÑ¡ì(Ñèì(ÉÅÕÍÑ%èÉÅÕÍÐ¹¥°(ÁÁÉ½ÙÉMÑ%¹Ñ¥Ñå%èÁÁÉ½ÙÈ¹ÍÑ¹¥°(¥Í¥½¸°(¥Í¥½¹IÍ½¸è(¥Í¥½¸ôôôAAI=Y(üÁÁÉ½Ù½ÈÑ¡½Õµ¹ÑÍÕÁÁ½ÉÐÍ(èM½Á¥Ì¹½Ð©ÕÍÑ¥¥°(ô°(ô¤ì(½¹ÍÐÕÁÑIÅÕÍÐôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑIÅÕÍÐ¹¥¹U¹¥ÅÕ=ÉQ¡É½Ü¡ì(Ý¡Éèì¥èÉÅÕÍÐ¹¥ô°(ô¤ì(ÉÑÕÉ¸ìÁÁÉ½Ù°°ÕÁÑIÅÕÍÐôì(ô((Íå¹Õ¹Ñ¥½¸ÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤ì(½¹ÍÐÉ¹ÐôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÉÑ¡ì(Ñèì(ÉÅÕÍÑ%èÉÅÕÍÐ¹¥°(ÁÁÉ½Ù±%èÁÁÉ½Ù°¹¥°(áÁ¥ÉÍÐèÉÅÕÍÐ¹ÉÅÕÍÑáÁ¥ÉÍÐ°(ô°(ô¤ì(Ý¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ñ=É¹¥éÑ¥½¹5ÑÑM½Á¹ÉÑ¡ì(Ñèì(É¹Ñ%èÉ¹Ð¹¥°(ÉÅÕÍÑ%èÉÅÕÍÐ¹¥°(½É¹¥éÑ¥½¹%èÉÅÕÍÐ¹½É¹¥éÑ¥½¹%°(ô°(ô¤ì(ÉÑÕÉ¸É¹Ðì(ô((ÑÍÑÍ ÁÑÌ½Õ¹ÉÅÕÍÐÉ½´¸Ñ¥ÙA1Q=I5}MUAA=IP¥¹Ñ¥Ñä°Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ ¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì((ÍÍÉÐ¹ÅÕ°¡ÉÅÕÍÐ¹ÍÑÑÕÌ°A9%9¤ì(ÍÍÉÐ¹ÅÕ°¡ÉÅÕÍÐ¹Í½Á°=I9%iQ%=9}5QQ}I¤ì(ÍÍÉÐ¹ÅÕ°¡ÉÅÕÍÐ¹ÉÅÕÍÑÉMÑ%¹Ñ¥Ñå%°ÉÅÕÍÑÈ¹ÍÑ¹¥¤ì(ÍÍÉÐ¹ÅÕ°¡ÉÅÕÍÐ¹½É¹¥éÑ¥½¹%°½É¹¥éÑ¥½¸¹¥¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸°ì(ÉÅÕÍÑáÁ¥ÉÍÐè¹ÜÑ¡Ñ¹¹½Ü ¤¬ØÄ¨ØÀ¨ÄÀÀÀ¤°(ô¤°(½µÕÍÐáÁ¥ÉÝ¥Ñ¡¥¸ØÀµ¥¹ÕÑÌ½¤°(¤ì(ô¤ì((ÑÍÑÍ É©ÑÌÉÅÕÍÑÌÉ½´¹½¸µÍÕÁÁ½ÉÐÍÑ¹½È¥¹Ñ¥Ù½É¹¥éÑ¥½¹Ì°Íå¹ ¤ôøì(½¹ÍÐµ¥¸ôÝ¥ÐÉÑMÑ É¹ÐµÉÅÕÍÐµµ¥¸°A1Q=I5}5%8¤ì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉÅÕÍÐµ¥¹Ñ¥Ùµ½É°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÑ¥Ù=É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ Ñ¥ÙµÉ¹Ðµ½É¤ì(½¹ÍÐ¥¹Ñ¥Ù=É¹¥éÑ¥½¸ôÝ¥ÐÁÉ¥Íµ¹½É¹¥éÑ¥½¸¹ÉÑ¡ì(Ñèì(Í±ÕèÍÕÍÁ¹´íÉ¹½µUU% ¤¹Í±¥ À°à¥õ°(¥ÍÁ±å9µèMÕÍÁ¹ÍÕÁÁ½ÉÐÉ¹Ð½É¹¥éÑ¥½¸°(ÍÑÑÕÌèMUMA9°(ô°(ô¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÉÑIÅÕÍÐ¡µ¥¸°Ñ¥Ù=É¹¥éÑ¥½¸¤°(½Ñ¥ÙA1Q=I5}MUAA=IPÉÅÕÍÑÈ½¤°(¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°¥¹Ñ¥Ù=É¹¥éÑ¥½¸¤°(½Ñ¥ÙA1Q=I5}MUAA=IPÉÅÕÍÑÈ½¤°(¤ì(ô¤ì((ÑÍÑÍ ±±½ÝÌ½¹±äÑ¡ÉÅÕÍÑÈÑ¼¹°Á¹¥¹ÉÅÕÍÐ°Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹Ðµ¹°µÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐ½Ñ¡ÉMÕÁÁ½ÉÐôÝ¥ÐÉÑMÑ É¹Ðµ¹°µ½Ñ¡È°A1Q=I5}MUAA=IP¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹Ðµ¹°¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑIÅÕÍÐ¹ÕÁÑ¡ì(Ý¡Éèì¥èÉÅÕÍÐ¹¥ô°(Ñèì(ÍÑÑÕÌè911°(¹±±Ðè¹ÜÑ ¤°(¹±±	åMÑ%¹Ñ¥Ñå%è½Ñ¡ÉMÕÁÁ½ÉÐ¹ÍÑ¹¥°(¹±±Ñ¥½¹IÍ½¸è9½ÐÑ¡ÉÅÕÍÑÈ°(ô°(ô¤°(½=¹±äÑ¡ÉÅÕÍÑ¥¹ÍÑ¥¹Ñ¥Ñäµä¹°½¤°(¤ì((½¹ÍÐ¹±±ôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑIÅÕÍÐ¹ÕÁÑ¡ì(Ý¡Éèì¥èÉÅÕÍÐ¹¥ô°(Ñèì(ÍÑÑÕÌè911°(¹±±Ðè¹ÜÑ ¤°(¹±±	åMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(¹±±Ñ¥½¹IÍ½¸èÕÍÑ½µÈ¹¼±½¹È¹ÌÍÍ¥ÍÑ¹°(ô°(ô¤ì(ÍÍÉÐ¹ÅÕ°¡¹±±¹ÍÑÑÕÌ°911¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑIÅÕÍÐ¹ÕÁÑ¡ì(Ý¡Éèì¥èÉÅÕÍÐ¹¥ô°(Ñèì(ÍÑÑÕÌèA9%9°(¹±±Ðè¹Õ±°°(¹±±	åMÑ%¹Ñ¥Ñå%è¹Õ±°°(¹±±Ñ¥½¹IÍ½¸è¹Õ±°°(ô°(ô¤°(½ÑÉµ¥¹°ÍÑÑ¥Ì¥µµÕÑ±½¤°(¤ì(ô¤ì((ÑÍÑÍ (ÉÅÕ¥ÉÌ¸¥¹Á¹¹ÐÑ¥ÙA1Q=I5}5%8½ÈA1Q=I5}MUI%Qe}5%8ÁÁÉ½Ù°°(Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÁÁÉ½Ù°µÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÍÕÁÁ½ÉÑÁÁÉ½ÙÈôÝ¥ÐÉÑMÑ É¹ÐµÁÁÉ½Ù°µÍÕÁÁ½ÉÐ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐµ¥¸ôÝ¥ÐÉÑMÑ É¹ÐµÁÁÉ½Ù°µµ¥¸°A1Q=I5}5%8¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÁÁÉ½Ù°¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ¡ÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÉÅÕÍÑÈ¤°½¹¹½ÐÁÁÉ½ÙÑ¡¥È½Ý¸ÉÅÕÍÐ½¤¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÍÕÁÁ½ÉÑÁÁÉ½ÙÈ¤°(½ÉÅÕ¥ÉÌ¸Ñ¥ÙA1Q=I5}5%8½ÈA1Q=I5}MUI%Qe}5%8½¤°(¤ì((½¹ÍÐìÁÁÉ½Ù°°ÕÁÑIÅÕÍÐôôÝ¥ÐÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°µ¥¸¤ì(ÍÍÉÐ¹ÅÕ°¡ÁÁÉ½Ù°¹¥Í¥½¸°AAI=Y¤ì(ÍÍÉÐ¹ÅÕ°¡ÕÁÑIÅÕÍÐ¹ÍÑÑÕÌ°AAI=Y¤ì(ÍÍÉÐ¹ÅÕ°¡ÁÁÉ½Ù°¹ÁÁÉ½ÙÉMÑ%¹Ñ¥Ñå%°µ¥¸¹ÍÑ¹¥¤ì(ô°(¤ì((ÑÍÑÍ É½ÉÌÉ©Ñ¥½¸ÌÑÉµ¥¹°¹ÁÉÙ¹ÑÌÉ¹ÐÉÑ¥½¸°Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉ©ÐµÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÁÁÉ½ÙÈôÝ¥ÐÉÑMÑ É¹ÐµÉ©Ðµµ¥¸°A1Q=I5}5%8¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÉ©Ð¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì(½¹ÍÐìÁÁÉ½Ù°°ÕÁÑIÅÕÍÐôôÝ¥ÐÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÈ°I)Q¤ì((ÍÍÉÐ¹ÅÕ°¡ÕÁÑIÅÕÍÐ¹ÍÑÑÕÌ°I)Q¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ¡ÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤°½ÉÅÕ¥ÉÌ¸ÁÁÉ½ÙÉÅÕÍÐ½¤¤ì(ô¤ì((ÑÍÑÍ ÉÑÌ½¹É¹Ð½¹±ä½ÈÑ¡µÑ¡¥¹ÁÁÉ½ÙÉÅÕÍÐ¹ÁÁÉ½Ù°°Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉÑµÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÁÁÉ½ÙÈôÝ¥ÐÉÑMÑ É¹ÐµÉÑµµ¥¸°A1Q=I5}5%8¤ì(½¹ÍÐ½Ñ¡ÉIÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉÑµ½Ñ¡È°A1Q=I5}MUAA=IP¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÉÑ¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì(½¹ÍÐ½Ñ¡ÉIÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡½Ñ¡ÉIÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì(½¹ÍÐìÁÁÉ½Ù°ôôÝ¥ÐÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÈ¤ì(½¹ÍÐÉ¹ÐôÝ¥ÐÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤ì((ÍÍÉÐ¹ÅÕ°¡É¹Ð¹ÉÅÕÍÑ%°ÉÅÕÍÐ¹¥¤ì(ÍÍÉÐ¹ÅÕ°¡É¹Ð¹ÁÁÉ½Ù±%°ÁÁÉ½Ù°¹¥¤ì(ÍÍÉÐ¹ÅÕ°¡É¹Ð¹ÉÙ½­Ð°¹Õ±°¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ¡ÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÉÑ¡ì(Ñèì(ÉÅÕÍÑ%è½Ñ¡ÉIÅÕÍÐ¹¥°(ÁÁÉ½Ù±%èÁÁÉ½Ù°¹¥°(áÁ¥ÉÍÐè½Ñ¡ÉIÅÕÍÐ¹ÉÅÕÍÑáÁ¥ÉÍÐ°(ô°(ô¤°(¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÉÑ¡ì(Ñèì(ÉÅÕÍÑ%èÉÅÕÍÐ¹¥°(ÁÁÉ½Ù±%èÁÁÉ½Ù°¹¥°(áÁ¥ÉÍÐè¹ÜÑ¡ÉÅÕÍÐ¹ÉÅÕÍÑáÁ¥ÉÍÐ¹ÑQ¥µ ¤¬ØÀ¨ÄÀÀÀ¤°(ô°(ô¤°(¤ì(ô¤ì((ÑÍÑÍ (±±½ÝÌÑ¡ÉÅÕÍÑÈ½È¸ÕÑ¡½É¥éÁ±Ñ½É´µ¥¹¥ÍÑÉÑ½ÈÑ¼ÉÙ½­É¹Ð½¹°(Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉÙ½­µÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐ½Ñ¡ÉMÕÁÁ½ÉÐôÝ¥ÐÉÑMÑ É¹ÐµÉÙ½­µ½Ñ¡È°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÁÁÉ½ÙÈôÝ¥ÐÉÑMÑ É¹ÐµÉÙ½­µµ¥¸°A1Q=I5}5%8¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÉÙ½­¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì(½¹ÍÐìÁÁÉ½Ù°ôôÝ¥ÐÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÈ¤ì(½¹ÍÐÉ¹ÐôÝ¥ÐÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÕÁÑ¡ì(Ý¡Éèì¥èÉ¹Ð¹¥ô°(Ñèì(ÉÙ½­Ðè¹ÜÑ ¤°(ÉÙ½­	åMÑ%¹Ñ¥Ñå%è½Ñ¡ÉMÕÁÁ½ÉÐ¹ÍÑ¹¥°(ÉÙ½Ñ¥½¹IÍ½¸èU¹É±ÑÍÕÁÁ½ÉÐÑ½È°(ô°(ô¤°(½ÕÑ¡½É¥éÁ±Ñ½É´µ¥¹¥ÍÑÉÑ½È½¤°(¤ì((½¹ÍÐÉÙ½­ôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÕÁÑ¡ì(Ý¡Éèì¥èÉ¹Ð¹¥ô°(Ñèì(ÉÙ½­Ðè¹ÜÑ ¤°(ÉÙ½­	åMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(ÉÙ½Ñ¥½¹IÍ½¸èMÕÁÁ½ÉÐÍÉÍ½±Ù°(ô°(ô¤ì(ÍÍÉÐ¹½¬¡ÉÙ½­¹ÉÙ½­Ð¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÕÁÑ¡ì(Ý¡Éèì¥èÉ¹Ð¹¥ô°(ÑèìÉÙ½Ñ¥½¹IÍ½¸èÑÑµÁÐÑ¼ÉÝÉ¥ÑÉÙ½Ñ¥½¸ô°(ô¤°(½ÉÙ½Ñ¥½¸¥ÌÑÉµ¥¹°½¤°(¤ì(ô°(¤ì((ÑÍÑÍ ±±½ÝÌ¸Ñ¥ÙA1Q=I5}MUI%Qe}5%8Ñ¼ÉÙ½­¹½Ñ¡ÈÍÕÁÁ½ÉÐÉ¹Ð°Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹Ðµµ¥¸µÉÙ½­µÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÁÁÉ½ÙÈôÝ¥ÐÉÑMÑ É¹Ðµµ¥¸µÉÙ½­µÁÁÉ½ÙÈ°A1Q=I5}5%8¤ì(½¹ÍÐÍÕÉ¥Ñåµ¥¸ôÝ¥ÐÉÑMÑ (É¹Ðµµ¥¸µÉÙ½­µÍÕÉ¥Ñä°(A1Q=I5}MUI%Qe}5%8°(¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹Ðµµ¥¸µÉÙ½­¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì(½¹ÍÐìÁÁÉ½Ù°ôôÝ¥ÐÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÈ¤ì(½¹ÍÐÉ¹ÐôÝ¥ÐÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤ì((½¹ÍÐÉÙ½­ôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÕÁÑ¡ì(Ý¡Éèì¥èÉ¹Ð¹¥ô°(Ñèì(ÉÙ½­Ðè¹ÜÑ ¤°(ÉÙ½­	åMÑ%¹Ñ¥Ñå%èÍÕÉ¥Ñåµ¥¸¹ÍÑ¹¥°(ÉÙ½Ñ¥½¹IÍ½¸èMÕÉ¥ÑäÉÙ¥Ü¹Ñ¡ÍÕÁÁ½ÉÐÍÍÍ¥½¸°(ô°(ô¤ì(ÍÍÉÐ¹ÅÕ°¡ÉÙ½­¹ÉÙ½­	åMÑ%¹Ñ¥Ñå%°ÍÕÉ¥Ñåµ¥¸¹ÍÑ¹¥¤ì(ô¤ì((ÑÍÑÍ (É½ÉÌÍÌ½¹±ä½ÈÑ¡ÁÁÉ½ÙÉÅÕÍÑÈ°Ñ¹¹Ð°Í½Á°¹Ñ¥ÙÉ¹Ð°(Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÍÌµÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐ½Ñ¡ÉMÕÁÁ½ÉÐôÝ¥ÐÉÑMÑ É¹ÐµÍÌµ½Ñ¡È°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÁÁÉ½ÙÈôÝ¥ÐÉÑMÑ É¹ÐµÍÌµµ¥¸°A1Q=I5}5%8¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÍÌ¤ì(½¹ÍÐ½Ñ¡É=É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÍÌµ½Ñ¡Èµ½É¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì(½¹ÍÐìÁÁÉ½Ù°ôôÝ¥ÐÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÈ¤ì(½¹ÍÐÉ¹ÐôÝ¥ÐÉÑÉ¹Ð¡ÉÅÕÍÐ°ÁÁÉ½Ù°¤ì((½¹ÍÐÍÍÙ¹ÐôÝ¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÍÍÙ¹Ð¹ÉÑ¡ì(Ñèì(É¹Ñ%èÉ¹Ð¹¥°(½É¹¥éÑ¥½¹%è½É¹¥éÑ¥½¸¹¥°(Ñ½ÉMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(Í½Áè=I9%iQ%=9}5QQ}I°(ÉÅÕÍÑ½ÉÉ±Ñ¥½¹%èÉÄ´íÉ¹½µUU% ¥õ°(ô°(ô¤ì(ÍÍÉÐ¹ÅÕ°¡ÍÍÙ¹Ð¹É¹Ñ%°É¹Ð¹¥¤ì(ÍÍÉÐ¹ÅÕ°¡ÍÍÙ¹Ð¹½É¹¥éÑ¥½¹%°½É¹¥éÑ¥½¸¹¥¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ñ=É¹¥éÑ¥½¹5ÑÑM½Á¹ÕÁÑ¡ì(Ý¡ÉèìÉ¹Ñ%èÉ¹Ð¹¥ô°(Ñèì½É¹¥éÑ¥½¹%è½Ñ¡É=É¹¥éÑ¥½¸¹¥ô°(ô¤°(½ÉÍ½ÕÉÍ½ÁÌÉ¥µµÕÑ±½¤°(¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÍÍÙ¹Ð¹ÉÑ¡ì(Ñèì(É¹Ñ%èÉ¹Ð¹¥°(½É¹¥éÑ¥½¹%è½É¹¥éÑ¥½¸¹¥°(Ñ½ÉMÑ%¹Ñ¥Ñå%è½Ñ¡ÉMÕÁÁ½ÉÐ¹ÍÑ¹¥°(Í½Áè=I9%iQ%=9}5QQ}I°(ô°(ô¤°(½ÉÅÕÍÑ¥¹Ñ½È½¤°(¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÍÍÙ¹Ð¹ÉÑ¡ì(Ñèì(É¹Ñ%èÉ¹Ð¹¥°(½É¹¥éÑ¥½¹%è½Ñ¡É=É¹¥éÑ¥½¸¹¥°(Ñ½ÉMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(Í½Áè=I9%iQ%=9}5QQ}I°(ô°(ô¤°(½ÁÁÉ½ÙÑ¹¹Ð½¤°(¤ì((Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÍÍÙ¹Ð¹ÕÁÑ¡ì(Ý¡Éèì¥èÍÍÙ¹Ð¹¥ô°(Ñèì½ÕÉÉÐè¹ÜÑ ¤ô°(ô¤°(½ÁÁ¹µ½¹±ä½¤°(¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÍÍÙ¹Ð¹±Ñ¡ìÝ¡Éèì¥èÍÍÙ¹Ð¹¥ôô¤°(½ÁÁ¹µ½¹±ä½¤°(¤ì((Ý¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹Ð¹ÕÁÑ¡ì(Ý¡Éèì¥èÉ¹Ð¹¥ô°(Ñèì(ÉÙ½­Ðè¹ÜÑ ¤°(ÉÙ½­	åMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(ÉÙ½Ñ¥½¹IÍ½¸èMÕÁÁ½ÉÐÍÉÍ½±Ù½ÉÑ¡¹áÐÍÌ°(ô°(ô¤ì(Ý¥ÐÍÍÉÐ¹É©ÑÌ (ÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÍÍÙ¹Ð¹ÉÑ¡ì(Ñèì(É¹Ñ%èÉ¹Ð¹¥°(½É¹¥éÑ¥½¹%è½É¹¥éÑ¥½¸¹¥°(Ñ½ÉMÑ%¹Ñ¥Ñå%èÉÅÕÍÑÈ¹ÍÑ¹¥°(Í½Áè=I9%iQ%=9}5QQ}I°(ô°(ô¤°(½¹½ÐÕÉÉ¹Ñ±äÑ¥Ù½¤°(¤ì(ô°(¤ì((ÑÍÑÍ ÍÉ¥±¥éÌ½µÁÑ¥¹ÁÁÉ½Ù±ÌÍ¼½¹±ä½¹¥Í¥½¸¸Ý¥¸°Íå¹ ¤ôøì(½¹ÍÐÉÅÕÍÑÈôÝ¥ÐÉÑMÑ É¹ÐµÉµÉÅÕÍÑÈ°A1Q=I5}MUAA=IP¤ì(½¹ÍÐÁÁÉ½ÙÉ=¹ôÝ¥ÐÉÑMÑ É¹ÐµÉµµ¥¸µ½¹°A1Q=I5}5%8¤ì(½¹ÍÐÁÁÉ½ÙÉQÝ¼ôÝ¥ÐÉÑMÑ É¹ÐµÉµµ¥¸µÑÝ¼°A1Q=I5}MUI%Qe}5%8¤ì(½¹ÍÐ½É¹¥éÑ¥½¸ôÝ¥ÐÉÑ=É¹¥éÑ¥½¸ É¹ÐµÉ¤ì(½¹ÍÐÉÅÕÍÐôÝ¥ÐÉÑIÅÕÍÐ¡ÉÅÕÍÑÈ°½É¹¥éÑ¥½¸¤ì((½¹ÍÐ¥Í¥½¹ÌôÝ¥ÐAÉ½µ¥Í¹±±MÑÑ±¡l(ÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÉ=¹¤°(ÁÁÉ½ÙIÅÕÍÐ¡ÉÅÕÍÐ°ÁÁÉ½ÙÉQÝ¼¤°(t¤ì(ÍÍÉÐ¹ÅÕ°¡¥Í¥½¹Ì¹¥±ÑÈ ¡ìÍÑÑÕÌô¤ôøÍÑÑÕÌôôôÕ±¥±±¤¹±¹Ñ °Ä¤ì(ÍÍÉÐ¹ÅÕ°¡¥Í¥½¹Ì¹¥±ÑÈ ¡ìÍÑÑÕÌô¤ôøÍÑÑÕÌôôôÉ©Ñ¤¹±¹Ñ °Ä¤ì(ÍÍÉÐ¹ÅÕ°¡Ý¥ÐÁÉ¥Íµ¹ÍÕÁÁ½ÉÑÉ¹ÑÁÁÉ½Ù°¹½Õ¹Ð¡ìÝ¡ÉèìÉÅÕÍÑ%èÉÅÕÍÐ¹¥ôô¤°Ä¤ì(ô¤ì)ô¤ì(￿￿￿
