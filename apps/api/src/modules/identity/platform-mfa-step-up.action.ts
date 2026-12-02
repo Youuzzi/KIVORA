@@ -130,23 +130,11 @@ export function digestPlatformMfaStepUpAction(action: PlatformMfaStepUpAction): 
         ];
       case 'SUPPORT_GRANT_APPROVE':
       case 'SUPPORT_GRANT_REJECT':
-        return [
-          normalized.purpose,
-          normalized.requestId,
-          normalized.decisionReason,
-        ];
+        return [normalized.purpose, normalized.requestId, normalized.decisionReason];
       case 'SUPPORT_GRANT_CANCEL':
-        return [
-          normalized.purpose,
-          normalized.requestId,
-          normalized.cancellationReason,
-        ];
+        return [normalized.purpose, normalized.requestId, normalized.cancellationReason];
       case 'SUPPORT_GRANT_REVOKE':
-        return [
-          normalized.purpose,
-          normalized.grantId,
-          normalized.revocationReason,
-        ];
+        return [normalized.purpose, normalized.grantId, normalized.revocationReason];
       case 'SUPPORT_GRANT_METADATA_READ':
         return [normalized.purpose, normalized.grantId];
       default:
