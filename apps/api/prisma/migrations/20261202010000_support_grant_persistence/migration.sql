@@ -318,6 +318,11 @@ BEFORE DELETE ON "support_grant_requests"
 FOR EACH ROW
 EXECUTE FUNCTION "reject_support_grant_request_delete"();
 
+CREATE TRIGGER "support_grant_requests_no_truncate"
+BEFORE TRUNCATE ON "support_grant_requests"
+FOR EACH STATEMENT
+EXECUTE FUNCTION "reject_support_grant_request_delete"();
+
 CREATE FUNCTION "validate_support_grant_approval_insert"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -410,6 +415,11 @@ $$;
 CREATE TRIGGER "support_grant_approvals_immutable"
 BEFORE UPDATE OR DELETE ON "support_grant_approvals"
 FOR EACH ROW
+EXECUTE FUNCTION "reject_support_grant_approval_mutation"();
+
+CREATE TRIGGER "support_grant_approvals_no_truncate"
+BEFORE TRUNCATE ON "support_grant_approvals"
+FOR EACH STATEMENT
 EXECUTE FUNCTION "reject_support_grant_approval_mutation"();
 
 CREATE FUNCTION "validate_support_grant_insert"()
@@ -538,6 +548,11 @@ BEFORE DELETE ON "support_grants"
 FOR EACH ROW
 EXECUTE FUNCTION "reject_support_grant_delete"();
 
+CREATE TRIGGER "support_grants_no_truncate"
+BEFORE TRUNCATE ON "support_grants"
+FOR EACH STATEMENT
+EXECUTE FUNCTION "reject_support_grant_delete"();
+
 CREATE FUNCTION "validate_support_grant_organization_metadata_scope_insert"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -599,6 +614,11 @@ $$;
 CREATE TRIGGER "support_grant_organization_metadata_scopes_immutable"
 BEFORE UPDATE OR DELETE ON "support_grant_organization_metadata_scopes"
 FOR EACH ROW
+EXECUTE FUNCTION "reject_support_grant_scope_mutation"();
+
+CREATE TRIGGER "support_grant_organization_metadata_scopes_no_truncate"
+BEFORE TRUNCATE ON "support_grant_organization_metadata_scopes"
+FOR EACH STATEMENT
 EXECUTE FUNCTION "reject_support_grant_scope_mutation"();
 
 CREATE FUNCTION "validate_support_grant_access_event"()
