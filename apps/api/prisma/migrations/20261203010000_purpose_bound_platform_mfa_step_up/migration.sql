@@ -219,6 +219,7 @@ AS $$
 DECLARE
   challenge_staff_identity_id UUID;
   challenge_browser_session_id UUID;
+  challenge_domain "session_principal_domain";
   challenge_ceremony "platform_webauthn_ceremony";
   challenge_purpose "platform_mfa_step_up_purpose";
   challenge_action_digest CHAR(64);
@@ -227,6 +228,7 @@ DECLARE
 BEGIN
   SELECT challenge."staff_identity_id",
          challenge."browser_session_id",
+         challenge."principal_domain",
          challenge."ceremony",
          challenge."purpose",
          challenge."action_digest",
@@ -234,6 +236,7 @@ BEGIN
          challenge."consumed_at"
     INTO challenge_staff_identity_id,
          challenge_browser_session_id,
+         challenge_domain,
          challenge_ceremony,
          challenge_purpose,
          challenge_action_digest,
@@ -246,6 +249,7 @@ BEGIN
   IF NOT FOUND
      OR challenge_staff_identity_id IS DISTINCT FROM NEW."staff_identity_id"
      OR challenge_browser_session_id IS DISTINCT FROM NEW."browser_session_id"
+     OR challenge_domain IS DISTINCT FROM 'PLATFORM'
      OR challenge_ceremony IS DISTINCT FROM 'AUTHENTICATION'
      OR challenge_purpose IS DISTINCT FROM NEW."purpose"
      OR challenge_action_digest IS DISTINCT FROM NEW."action_digest"
