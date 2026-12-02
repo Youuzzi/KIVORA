@@ -17,7 +17,11 @@ Assume hostile clients, leaked project credentials, compromised dependencies, ma
 - Require scoped, approved, time-limited support grants for tenant support access; log grant creation, use, expiry, and revocation.
 - Provide credential rotation and revocation.
 - Rate-limit authentication, recovery, credential issuance, and sensitive operations.
-- Define MFA policy and recovery protections before production launch.
+- Platform staff use WebAuthn/passkeys as the primary MFA method; require server-verified user verification, exact RP ID/origin validation, and session-bound challenges.
+- A persisted MFA assurance label is not proof of a verified or fresh ceremony. High-risk platform actions require purpose-bound, short-lived, one-time step-up evidence.
+- Never store authenticator private keys, raw WebAuthn assertions, raw challenges, OTPs, or recovery secrets in logs or audit metadata.
+- Define MFA enrollment, credential revocation, recovery, and account-compromise procedures before production launch.
+- See [Platform WebAuthn Security](PLATFORM_WEBAUTHN.md) for the platform-staff verification and persistence contract.
 
 ## 3. Tenant isolation
 
