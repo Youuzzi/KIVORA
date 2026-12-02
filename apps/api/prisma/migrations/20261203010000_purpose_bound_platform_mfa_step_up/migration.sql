@@ -216,7 +216,45 @@ CREATE FUNCTION "validate_platform_mfa_step_up_evidence_insert"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
+DECLARE
+  challenge_staff_identity_id UUID;
+  challenge_browser_session_id UUID;
+  challenge_ceremony "platform_webauthn_ceremony";
+  challenge_purpose "platform_mfa_step_up_purpose";
+  challenge_action_digest CHAR(64);
+  challenge_expires_at TIMESTAMPTZ(3);
+  challenge_consumed_at TIMESTAMPTZ(3);
 BEGIN
+  SELECT challenge."staff_identity_id",
+         challenge."browser_session_id",
+         challenge."ceremony",
+         challenge."purpose",
+         challenge."action_digest",
+         challenge."expires_at",
+         challenge."consumed_at"
+    INTO challenge_staff_identity_id,
+         challenge_browser_session_id,
+         challenge_ceremony,
+         challenge_purpose,
+         challenge_action_digest,
+         challenge_expires_at,
+         challenge_consumed_at
+    FROM "platform_webauthn_challenges" AS challenge
+   WHERE challenge."id" = NEW."challenge_id"
+   FOR UPDATE;
+
+  IF NOT FOUND
+     OR challenge_staff_identity_id IS DISTINCT FROM NEW."staff_identity_id"
+     OR challenge_browser_session_id IS DISTINCT FROM NEW."browser_session_id"
+     OR challenge_ceremony IS DISTINCT FROM 'AUTHENTICATION'
+     OR challenge_purpose IS DISTINCT FROM NEW."purpose"
+     OR challenge_action_digest IS DISTINCT FROM NEW."action_digest"
+     OR challenge_consumed_at IS NULL
+     OR challenge_consumed_at > NEW."verified_at"
+     OR NEW."verified_at" > challenge_expires_at THEN
+    RAISE EXCEPTION 'MFA step-up evidence must reference its exact consumed WebAuthn authentication challenge';
+  END IF;
+
   IF NEW."verified_at" > clock_timestamp() + INTERVAL '5 seconds'
      OR NEW."expires_at" <= clock_timestamp()
      OR NEW."expires_at" > clock_timestamp() + INTERVAL '2 minutes' THEN
