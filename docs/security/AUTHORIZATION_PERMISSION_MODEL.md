@@ -1,6 +1,7 @@
 # Stage 2 Authorization and Permission Model
 
-**Status:** Accepted — Stage 2 authorization policy baseline; implementation contract must preserve these boundaries.  
+**Status:** Accepted — Stage 2 authorization policy baseline; implementation contract must preserve these boundaries.
+**Implementation status:** PR #26 adds the internal fail-closed customer/platform role evaluator and its unit tests. It does not yet resolve principals from sessions, enforce resource ownership in repositories, evaluate support grants, connect a live entitlement service, or guard HTTP controllers; those remain separate implementation gates.  
 **Date:** 2026-11-30  
 **Related:** [ADR-0001](../decisions/ADR-0001-identity-tenant-membership-sessions.md), [Product vision](../product/PRODUCT_VISION.md), [Security baseline](SECURITY_BASELINE.md)
 
