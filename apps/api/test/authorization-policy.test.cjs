@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const { AuthorizationPolicyService } = require('../dist/modules/identity/authorization-policy.service.js');
+const {
+  AuthorizationPolicyService,
+} = require('../dist/modules/identity/authorization-policy.service.js');
 
 const policy = new AuthorizationPolicyService();
 
@@ -74,21 +76,33 @@ describe('Customer authorization policy', () => {
       policy.authorizeCustomer(
         admin,
         'role.assign',
-        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'OWNER', stepUpVerified: true }),
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'OWNER',
+          stepUpVerified: true,
+        }),
       ),
     );
     denied(() =>
       policy.authorizeCustomer(
         admin,
         'member.remove',
-        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'OWNER', stepUpVerified: true }),
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'OWNER',
+          stepUpVerified: true,
+        }),
       ),
     );
     assert.doesNotThrow(() =>
       policy.authorizeCustomer(
         admin,
         'role.assign',
-        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'EDITOR', stepUpVerified: true }),
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'EDITOR',
+          stepUpVerified: true,
+        }),
       ),
     );
     assert.doesNotThrow(() =>
@@ -110,20 +124,40 @@ describe('Customer authorization policy', () => {
   it('requires explicit target roles for invitations and member lifecycle operations', () => {
     const owner = customer('OWNER');
 
-    denied(() => policy.authorizeCustomer(owner, 'member.invite', customerContext({ resourceOrganizationId: 'org-1' })));
-    denied(() => policy.authorizeCustomer(owner, 'member.update', customerContext({ resourceOrganizationId: 'org-1' })));
+    denied(() =>
+      policy.authorizeCustomer(
+        owner,
+        'member.invite',
+        customerContext({ resourceOrganizationId: 'org-1' }),
+      ),
+    );
+    denied(() =>
+      policy.authorizeCustomer(
+        owner,
+        'member.update',
+        customerContext({ resourceOrganizationId: 'org-1' }),
+      ),
+    );
     denied(() =>
       policy.authorizeCustomer(
         owner,
         'member.remove',
-        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'EDITOR', stepUpVerified: false }),
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'EDITOR',
+          stepUpVerified: false,
+        }),
       ),
     );
     assert.doesNotThrow(() =>
       policy.authorizeCustomer(
         owner,
         'member.remove',
-        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'EDITOR', stepUpVerified: true }),
+        customerContext({
+          resourceOrganizationId: 'org-1',
+          targetRole: 'EDITOR',
+          stepUpVerified: true,
+        }),
       ),
     );
   });
@@ -158,19 +192,21 @@ describe('Customer authorization policy', () => {
     const editor = customer('EDITOR');
     const resource = customerContext({ resourceOrganizationId: 'org-1' });
 
-    assert.doesNotThrow(() =>
-      policy.authorizeCustomer(editor, 'content_model.update', resource),
-    );
-    assert.doesNotThrow(() =>
-      policy.authorizeCustomer(editor, 'content.publish', resource),
+    assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content_model.update', resource));
+    assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content.publish', resource));
+    denied(() =>
+      policy.authorizeCustomer(
+        editor,
+        'member.invite',
+        customerContext({ resourceOrganizationId: 'org-1', targetRole: 'AUTHOR' }),
+      ),
     );
     denied(() =>
-      policy.authorizeCustomer(editor, 'member.invite', customerContext({ resourceOrganizationId: 'org-1', targetRole: 'AUTHOR' })),
+      policy.authorizeCustomer(editor, 'credential.rotate', {
+        ...resource,
+        stepUpVerified: true,
+      }),
     );
-    denied(() => policy.authorizeCustomer(editor, 'credential.rotate', {
-      ...resource,
-      stepUpVerified: true,
-    }));
   });
 
   it('limits AUTHOR entry access to owned entries and denies publishing', () => {
@@ -279,22 +315,14 @@ describe('Customer authorization policy', () => {
         customerContext({ resourceOrganizationId: 'org-2' }),
       ),
     );
-    denied(() =>
-      policy.authorizeCustomer(
-        customer('OWNER'),
-        'content.read',
-        customerContext(),
-      ),
-    );
+    denied(() => policy.authorizeCustomer(customer('OWNER'), 'content.read', customerContext()));
   });
 
   it('requires explicit entitlement allowance when a permission is gated by plan', () => {
     const editor = customer('EDITOR');
     const context = customerContext({ resourceOrganizationId: 'org-1' });
 
-    assert.doesNotThrow(() =>
-      policy.authorizeCustomer(editor, 'content.publish', context),
-    );
+    assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content.publish', context));
     denied(() =>
       policy.authorizeCustomer(editor, 'content.publish', {
         ...context,
@@ -313,9 +341,7 @@ describe('Customer authorization policy', () => {
         targetRole: 'ADMIN',
       }),
     );
-    denied(() =>
-      policy.authorizeCustomer(owner, 'credential.rotate', context),
-    );
+    denied(() => policy.authorizeCustomer(owner, 'credential.rotate', context));
     assert.doesNotThrow(() =>
       policy.authorizeCustomer(owner, 'credential.rotate', {
         ...context,
@@ -353,26 +379,15 @@ describe('Platform authorization policy', () => {
   it('keeps platform support separate from tenant content and grant approval', () => {
     const support = platform('PLATFORM_SUPPORT');
 
-    assert.doesNotThrow(() =>
-      policy.authorizePlatform(support, 'platform.support.grant.request'),
-    );
-    assert.doesNotThrow(() =>
-      policy.authorizePlatform(support, 'platform.support.case.manage'),
-    );
-    denied(() =>
-      policy.authorizePlatform(support, 'platform.support.grant.approve'),
-    );
-    denied(() =>
-      policy.authorizePlatform(support, 'platform.billing.manage'),
-    );
+    assert.doesNotThrow(() => policy.authorizePlatform(support, 'platform.support.grant.request'));
+    assert.doesNotThrow(() => policy.authorizePlatform(support, 'platform.support.case.manage'));
+    denied(() => policy.authorizePlatform(support, 'platform.support.grant.approve'));
+    denied(() => policy.authorizePlatform(support, 'platform.billing.manage'));
   });
 
   it('restricts support-grant approval to PLATFORM_ADMIN and PLATFORM_SECURITY_ADMIN', () => {
     assert.doesNotThrow(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_ADMIN'),
-        'platform.support.grant.approve',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_ADMIN'), 'platform.support.grant.approve'),
     );
     assert.doesNotThrow(() =>
       policy.authorizePlatform(
@@ -381,59 +396,32 @@ describe('Platform authorization policy', () => {
       ),
     );
     denied(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_OWNER'),
-        'platform.support.grant.approve',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_OWNER'), 'platform.support.grant.approve'),
     );
   });
 
   it('keeps billing, security, and auditor permissions separate', () => {
     assert.doesNotThrow(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_BILLING_ADMIN'),
-        'platform.billing.manage',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_BILLING_ADMIN'), 'platform.billing.manage'),
     );
     denied(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_BILLING_ADMIN'),
-        'platform.security.manage',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_BILLING_ADMIN'), 'platform.security.manage'),
     );
     assert.doesNotThrow(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_SECURITY_ADMIN'),
-        'platform.security.incident',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_SECURITY_ADMIN'), 'platform.security.incident'),
     );
     assert.doesNotThrow(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_AUDITOR'),
-        'platform.audit.read',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_AUDITOR'), 'platform.audit.read'),
     );
     denied(() =>
-      policy.authorizePlatform(
-        platform('PLATFORM_AUDITOR'),
-        'platform.configuration.manage',
-      ),
+      policy.authorizePlatform(platform('PLATFORM_AUDITOR'), 'platform.configuration.manage'),
     );
   });
 
   it('does not grant platform roles customer authorization or vice versa', () => {
     denied(() =>
-      policy.authorizeCustomer(
-        platform('PLATFORM_OWNER'),
-        'organization.read',
-        customerContext(),
-      ),
+      policy.authorizeCustomer(platform('PLATFORM_OWNER'), 'organization.read', customerContext()),
     );
-    denied(() =>
-      policy.authorizePlatform(
-        customer('OWNER'),
-        'platform.configuration.manage',
-      ),
-    );
+    denied(() => policy.authorizePlatform(customer('OWNER'), 'platform.configuration.manage'));
   });
 });
