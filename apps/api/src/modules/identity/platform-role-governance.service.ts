@@ -200,7 +200,7 @@ export class PlatformRoleGovernanceService {
   }
 
   private async assertCurrentPlatformOwner(
-    transaction: Parameters<Parameters<PrismaService['$transaction']>[0]>[0],
+    transaction: Prisma.TransactionClient,
     staffIdentityId: string,
   ): Promise<void> {
     const assignments = await transaction.$queryRawUnsafe<ActiveRoleAssignment[]>(
