@@ -329,9 +329,9 @@ model PlatformMfaStepUpEvidence {
   expiresAt        DateTime                 @map("expires_at") @db.Timestamptz(3)
   consumedAt       DateTime?                @map("consumed_at") @db.Timestamptz(3)
   createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  staffIdentity    PlatformStaffIdentity    @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
-  browserSession   BrowserSession           @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
-  challenge        PlatformWebAuthnChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+  staffIdentity    PlatformStaffIdentity    @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_staff_fkey")
+  browserSession   BrowserSession           @relation(fields: [browserSessionId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_session_fkey")
+  challenge        PlatformWebAuthnChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_challenge_fkey")
 
   @@index([staffIdentityId, expiresAt], map: "platform_mfa_step_up_evidence_staff_expiry_idx")
   @@index([browserSessionId, expiresAt], map: "platform_mfa_step_up_evidence_session_expiry_idx")
