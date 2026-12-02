@@ -31,7 +31,7 @@ export class PlatformWebAuthnConfiguration {
       rpUrl.password ||
       rpUrl.search ||
       rpUrl.hash ||
-      !/^(localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.test(rpId)
+      !/^(localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.test(rpId)
     ) {
       throw new ServiceUnavailableException('Platform WebAuthn configuration is invalid.');
     }
