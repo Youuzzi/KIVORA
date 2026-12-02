@@ -104,6 +104,7 @@ CREATE TABLE "support_grants" (
   CONSTRAINT "support_grants_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "support_grants_request_id_key" UNIQUE ("request_id"),
   CONSTRAINT "support_grants_approval_id_key" UNIQUE ("approval_id"),
+  CONSTRAINT "support_grants_approval_request_key" UNIQUE ("approval_id", "request_id"),
   CONSTRAINT "support_grants_expiry_check"
     CHECK (
       "expires_at" > "effective_at"
