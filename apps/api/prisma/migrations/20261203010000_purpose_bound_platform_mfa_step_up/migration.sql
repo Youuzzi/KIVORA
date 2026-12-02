@@ -326,13 +326,16 @@ BEGIN
   END IF;
 
   IF NEW."metadata" ? 'mfaPurpose'
-     AND NEW."metadata"->>'mfaPurpose' NOT IN (
+     AND (
+       jsonb_typeof(NEW."metadata"->'mfaPurpose') <> 'string'
+       OR NEW."metadata"->>'mfaPurpose' NOT IN (
        'SUPPORT_GRANT_REQUEST',
        'SUPPORT_GRANT_APPROVE',
        'SUPPORT_GRANT_REJECT',
        'SUPPORT_GRANT_CANCEL',
        'SUPPORT_GRANT_REVOKE',
        'SUPPORT_GRANT_METADATA_READ'
+       )
      ) THEN
     RAISE EXCEPTION 'Security audit MFA purpose is unsupported';
   END IF;
