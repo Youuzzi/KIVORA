@@ -15,7 +15,7 @@ CREATE TABLE "platform_webauthn_credentials" (
   "revoked_at" TIMESTAMPTZ(3),
   CONSTRAINT "platform_webauthn_credentials_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "platform_webauthn_credentials_id_format_check"
-    CHECK (char_length("credential_id") BETWEEN 1 AND 1024 AND "credential_id" ~ '^[A-Za-z0-9_-]+
+    CHECK (char_length("credential_id") BETWEEN 1 AND 1024 AND "credential_id" ~ '^[A-Za-z0-9_-]+$'),
   CONSTRAINT "platform_webauthn_credentials_public_key_size_check"
     CHECK (octet_length("public_key") BETWEEN 1 AND 4096),
   CONSTRAINT "platform_webauthn_credentials_sign_count_check"
