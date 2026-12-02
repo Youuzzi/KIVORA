@@ -263,6 +263,56 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
   });
 
   testCase(
+    'requires fresh MFA bound to the exact support-grant request payload',
+    async () => {
+      const requester = await createStaff('support-service-step-up-binding', 'PLATFORM_SUPPORT');
+      const organization = await createOrganization('support-service-step-up-binding');
+      const input = {
+        organizationId: organization.id,
+        caseReference: 'CASE-MFA-BINDING',
+        reason: 'Investigate the exact customer support issue',
+        durationMinutes: 30,
+      };
+      const action = {
+        purpose: 'SUPPORT_GRANT_REQUEST',
+        ...input,
+      };
+      const token = await issueStepUp(requester, 'PLATFORM_SUPPORT', action);
+
+      await assert.rejects(
+        service.requestGrant(
+          principal(requester, 'PLATFORM_SUPPORT'),
+          { ...input, reason: 'Altered reason after MFA verification' },
+          token,
+        ),
+        /fresh purpose-bound MFA step-up/i,
+      );
+      await assert.rejects(
+        service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), input, ''),
+        /fresh purpose-bound MFA step-up/i,
+      );
+
+      const evidenceDigest = digestPlatformMfaStepUpToken(token);
+      const evidence = await prisma.platformMfaStepUpEvidence.findUniqueOrThrow({
+        where: { tokenDigest: evidenceDigest },
+      });
+      assert.equal(evidence.consumedAt, null);
+
+      const request = await service.requestGrant(
+        principal(requester, 'PLATFORM_SUPPORT'),
+        input,
+        token,
+      );
+      assert.equal(request.status, 'PENDING');
+      assert.ok(
+        await prisma.platformMfaStepUpEvidence.findUnique({
+          where: { tokenDigest: evidenceDigest },
+        }).then((stored) => stored.consumedAt),
+      );
+    },
+  );
+
+  testCase(
     'rejects non-support requesters and invalid duration without creating a request',
     async () => {
       const admin = await createStaff('support-service-non-support', 'PLATFORM_ADMIN');
