@@ -18,7 +18,7 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 12. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
 13. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
-ADR-0007 is proposed and defines the review boundary for initial platform trust-root bootstrap and recovery; it does not authorize creating an account or credential.
+ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
 
 ## Document status vocabulary
 
