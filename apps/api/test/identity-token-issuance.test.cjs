@@ -242,7 +242,13 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
   it('rejects insecure public URL configuration', () => {
     assert.throws(
       () =>
-        new IdentityTokenIssuanceService(prisma, outbox, rateLimit, audit, 'http://public.example.test'),
+        new IdentityTokenIssuanceService(
+          prisma,
+          outbox,
+          rateLimit,
+          audit,
+          'http://public.example.test',
+        ),
       /must be HTTPS/,
     );
     const credentialUrl = 'https://credential-user@example.test';
