@@ -1,12 +1,14 @@
 # Platform Support Grant Lifecycle
 
-**Status:** Persistence model and PostgreSQL invariants are being implemented. No support-grant HTTP endpoints or tenant-content access are exposed by this increment.
+**Status:** Persistence and PostgreSQL invariants merged in PR #33. The internal lifecycle service and per-request organization-metadata access enforcement are being implemented in PR #34. No support-grant HTTP endpoints or tenant-content access are exposed.
 
 ## Security boundary
 
 A `PLATFORM_SUPPORT` role never grants tenant access by itself. A support grant is a separate, explicit, approved, time-limited authorization artifact. It does not create a customer membership, impersonate a customer, or convert a platform principal into a customer principal.
 
 The initial persisted scope is deliberately limited to `ORGANIZATION_METADATA_READ` for one active organization. It does not include content entries, schemas, media, project configuration, credentials, billing data, user identity data, authentication/recovery data, exports, or writes. Future resource types require their own typed scope tables with tenant-safe foreign keys and an approved field-redaction policy; do not add a generic polymorphic resource ID.
+
+`PLATFORM_SUPPORT` has no direct `platform.tenant.metadata.read` permission. It must use `platform.support.grant.use` with a currently effective grant created for that exact requester. Support staff may revoke only their own grants; `PLATFORM_OWNER`, `PLATFORM_ADMIN`, and `PLATFORM_SECURITY_ADMIN` may revoke any grant. Approval is limited to a different active `PLATFORM_ADMIN` or `PLATFORM_SECURITY_ADMIN`; `PLATFORM_OWNER` is not an approver.
 
 ## Lifecycle
 
@@ -45,5 +47,7 @@ Request, approval/rejection, cancellation, grant creation, revocation, and succe
 - The persistence increment adds no HTTP routes and does not authorize tenant-content access.
 - The support-grant lifecycle service must use the audited platform authorization wrapper and revalidate live database authority under row locks.
 - Both request and approval require MFA-authenticated platform sessions. Purpose-bound fresh MFA step-up must be enforced by the trusted authentication boundary before any grant approval or access endpoint is exposed.
-- The organization-metadata field allowlist must be enforced by the future read service; returning a full Prisma Organization record is prohibited.
+- The internal read service returns only `id`, `slug`, `displayName`, `status`, `createdAt`, and `updatedAt`; returning a full Prisma Organization record is prohibited.
+- The lifecycle service revalidates current staff status and role assignments from PostgreSQL under row locks and writes mutation/access audit events transactionally.
+- No HTTP endpoint is exposed until purpose-bound fresh MFA step-up is enforced by the trusted authentication boundary.
 - Content, media, and project support scopes remain unavailable until their domain models, typed scope tables, and field-redaction policies exist.
