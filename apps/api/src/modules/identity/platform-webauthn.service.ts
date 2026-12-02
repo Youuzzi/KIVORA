@@ -61,7 +61,10 @@ export interface PlatformWebAuthnChallengeResult<TOptions> {
   options: TOptions;
 }
 
+const verifiedPlatformWebAuthnAssertionBrand: unique symbol = Symbol('verified-platform-webauthn-assertion');
+
 export interface VerifiedPlatformWebAuthnAssertion {
+  readonly [verifiedPlatformWebAuthnAssertionBrand]: true;
   staffIdentityId: string;
   sessionId: string;
   challengeId: string;
@@ -352,6 +355,18 @@ export class PlatformWebAuthnService {
       throw new UnauthorizedException('WebAuthn authentication could not be verified.');
     }
 
+    const expectedUserHandle = Buffer.from(
+      this.webAuthnUserId(principal.staffIdentityId),
+    ).toString('base64url');
+    if (
+      response.response.userHandle !== null &&
+      response.response.userHandle !== undefined &&
+      response.response.userHandle !== expectedUserHandle
+    ) {
+      await this.recordFailure(principal, 'PLATFORM.WEBAUTHN_AUTHENTICATION_FAILED', 'USER_HANDLE_MISMATCH');
+      throw new UnauthorizedException('WebAuthn authentication could not be verified.');
+    }
+
     const settings = this.configuration.getSettings();
     let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
     try {
@@ -440,6 +455,7 @@ export class PlatformWebAuthnService {
         });
 
         return {
+          [verifiedPlatformWebAuthnAssertionBrand]: true,
           staffIdentityId: principal.staffIdentityId,
           sessionId: principal.sessionId!,
           challengeId,
