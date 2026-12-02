@@ -45,6 +45,13 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
+      - name: Capture exact support grant service test formatting
+        run: |
+          pnpm exec prettier apps/api/test/platform-support-grant.service.test.cjs | base64 -w0 > /tmp/support-grant-service-test.base64
+          echo "FORMAT_FILE_BEGIN:apps/api/test/platform-support-grant.service.test.cjs"
+          cat /tmp/support-grant-service-test.base64
+          echo
+          echo "FORMAT_FILE_END:apps/api/test/platform-support-grant.service.test.cjs"
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
