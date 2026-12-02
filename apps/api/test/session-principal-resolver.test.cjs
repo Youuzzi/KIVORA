@@ -129,10 +129,12 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
     return { ...token, session };
   }
 
-  async function cleanupCustomer(principal) {
+  async function cleanupCustomer(principal, additionalUserIds = []) {
     await prisma.browserSession.deleteMany({ where: { userId: principal.user.id } });
     await prisma.organization.delete({ where: { id: principal.organization.id } });
-    await prisma.user.delete({ where: { id: principal.user.id } });
+    await prisma.user.deleteMany({
+      where: { id: { in: [principal.user.id, ...additionalUserIds] } },
+    });
   }
 
   async function cleanupPlatform(principal) {
@@ -197,6 +199,15 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
     'fails closed when the customer account, membership, or organization is inactive',
     async () => {
       const principal = await createCustomerPrincipal();
+      const backupOwner = await createUser('resolver-backup-owner');
+      await prisma.organizationMembership.create({
+        data: {
+          organizationId: principal.organization.id,
+          userId: backupOwner.id,
+          role: 'OWNER',
+          status: 'ACTIVE',
+        },
+      });
       const token = await createCustomerSession(principal.user.id, principal.organization.id);
 
       await prisma.organizationMembership.update({
@@ -233,7 +244,7 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
         resolver.resolveCustomer(token.rawToken),
         /session is invalid or no longer available/i,
       );
-      await cleanupCustomer(principal);
+      await cleanupCustomer(principal, [backupOwner.id]);
     },
   );
 
