@@ -4,6 +4,7 @@ import { HealthModule } from './modules/health/health.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { PlatformRoleGovernanceModule } from './modules/identity/platform-role-governance.module';
 import { PlatformSupportGrantModule } from './modules/identity/platform-support-grant.module';
+import { PlatformWebAuthnModule } from './modules/identity/platform-webauthn.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { PlatformSupportGrantModule } from './modules/identity/platform-support-
     OrganizationsModule,
     PlatformRoleGovernanceModule,
     PlatformSupportGrantModule,
+    PlatformWebAuthnModule,
   ],
 })
 export class AppModule {}
