@@ -1,6 +1,6 @@
 # Platform Support Grant Lifecycle
 
-**Status:** Persistence and PostgreSQL invariants merged in PR #33. The internal lifecycle service and per-request organization-metadata access enforcement are being implemented in PR #34. No support-grant HTTP endpoints or tenant-content access are exposed.
+**Status:** Persistence and PostgreSQL invariants are merged in PR #33; the internal lifecycle service and per-request organization-metadata access enforcement are merged in PR #34. Platform WebAuthn credential/challenge persistence is being added in PR #35. Cryptographic verification and purpose-bound fresh step-up remain pending. No support-grant HTTP endpoints or tenant-content access are exposed.
 
 ## Security boundary
 
@@ -46,7 +46,8 @@ Request, approval/rejection, cancellation, grant creation, revocation, and succe
 
 - The persistence increment adds no HTTP routes and does not authorize tenant-content access.
 - The support-grant lifecycle service must use the audited platform authorization wrapper and revalidate live database authority under row locks.
-- Both request and approval require MFA-authenticated platform sessions. Purpose-bound fresh MFA step-up must be enforced by the trusted authentication boundary before any grant approval or access endpoint is exposed.
+- Both request and approval require MFA-authenticated platform sessions. A session assurance flag is not fresh step-up evidence. Purpose-bound WebAuthn verification must produce a one-time proof bound to the exact staff identity, session, and action before any grant approval or access endpoint is exposed.
+- Platform WebAuthn credential and challenge persistence is defined separately in [Platform WebAuthn Security](../security/PLATFORM_WEBAUTHN.md); persisted challenge state alone is not proof of a valid authenticator response.
 - The internal read service returns only `id`, `slug`, `displayName`, `status`, `createdAt`, and `updatedAt`; returning a full Prisma Organization record is prohibited.
 - The lifecycle service revalidates current staff status and role assignments from PostgreSQL under row locks and writes mutation/access audit events transactionally.
 - No HTTP endpoint is exposed until purpose-bound fresh MFA step-up is enforced by the trusted authentication boundary.
