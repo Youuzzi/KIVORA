@@ -42,41 +42,42 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
   testCase(
     'records customer, platform, and system audit events in caller transactions',
     async () => {
-    const customer = await prisma.$transaction((transaction) =>
-      service.record(transaction, customerEvent()),
-    );
-    assert.equal(customer.actorDomain, 'CUSTOMER');
-    assert.equal(customer.metadata.previousRole, 'AUTHOR');
-    assert.equal(customer.metadata.newRole, 'EDITOR');
+      const customer = await prisma.$transaction((transaction) =>
+        service.record(transaction, customerEvent()),
+      );
+      assert.equal(customer.actorDomain, 'CUSTOMER');
+      assert.equal(customer.metadata.previousRole, 'AUTHOR');
+      assert.equal(customer.metadata.newRole, 'EDITOR');
 
-    const platform = await prisma.$transaction((transaction) =>
-      service.record(transaction, {
-        actorDomain: 'PLATFORM',
-        actorUserId: randomUUID(),
-        actorStaffIdentityId: randomUUID(),
-        eventType: 'PLATFORM.SUPPORT_GRANT_APPROVED',
-        targetType: 'SUPPORT_GRANT',
-        targetId: randomUUID(),
-        outcome: 'SUCCEEDED',
-        reasonCode: 'CUSTOMER_REQUEST',
-        requestId: 'req-' + randomUUID(),
-        metadata: { supportGrantScope: 'ORGANIZATION_METADATA' },
-      }),
-    );
-    assert.equal(platform.actorDomain, 'PLATFORM');
-    assert.ok(platform.actorStaffIdentityId);
+      const platform = await prisma.$transaction((transaction) =>
+        service.record(transaction, {
+          actorDomain: 'PLATFORM',
+          actorUserId: randomUUID(),
+          actorStaffIdentityId: randomUUID(),
+          eventType: 'PLATFORM.SUPPORT_GRANT_APPROVED',
+          targetType: 'SUPPORT_GRANT',
+          targetId: randomUUID(),
+          outcome: 'SUCCEEDED',
+          reasonCode: 'CUSTOMER_REQUEST',
+          requestId: 'req-' + randomUUID(),
+          metadata: { supportGrantScope: 'ORGANIZATION_METADATA' },
+        }),
+      );
+      assert.equal(platform.actorDomain, 'PLATFORM');
+      assert.ok(platform.actorStaffIdentityId);
 
-    const system = await prisma.$transaction((transaction) =>
-      service.record(transaction, {
-        actorDomain: 'SYSTEM',
-        eventType: 'IDENTITY.TOKEN_EXPIRY_CLEANUP',
-        outcome: 'SUCCEEDED',
-        metadata: { sessionRevokedCount: 3 },
-      }),
-    );
-    assert.equal(system.actorDomain, 'SYSTEM');
-    assert.equal(system.actorUserId, null);
-  });
+      const system = await prisma.$transaction((transaction) =>
+        service.record(transaction, {
+          actorDomain: 'SYSTEM',
+          eventType: 'IDENTITY.TOKEN_EXPIRY_CLEANUP',
+          outcome: 'SUCCEEDED',
+          metadata: { sessionRevokedCount: 3 },
+        }),
+      );
+      assert.equal(system.actorDomain, 'SYSTEM');
+      assert.equal(system.actorUserId, null);
+    },
+  );
 
   testCase('rolls back audit insertion with the caller transaction', async () => {
     const requestId = 'rollback-' + randomUUID();
@@ -98,114 +99,117 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
   testCase(
     'rejects invalid actor-domain combinations and malformed event metadata',
     async () => {
-    await assert.rejects(
-      prisma.$transaction((transaction) =>
-        service.record(
-          transaction,
-          customerEvent({
-            actorDomain: 'PLATFORM',
-            actorStaffIdentityId: null,
-          }),
+      await assert.rejects(
+        prisma.$transaction((transaction) =>
+          service.record(
+            transaction,
+            customerEvent({
+              actorDomain: 'PLATFORM',
+              actorStaffIdentityId: null,
+            }),
+          ),
         ),
-      ),
-      /invalid or sensitive data/i,
-    );
+        /invalid or sensitive data/i,
+      );
 
-    await assert.rejects(
-      prisma.$transaction((transaction) =>
-        service.record(
-          transaction,
-          customerEvent({
-            metadata: { password: 'must-never-be-recorded' },
-          }),
+      await assert.rejects(
+        prisma.$transaction((transaction) =>
+          service.record(
+            transaction,
+            customerEvent({
+              metadata: { password: 'must-never-be-recorded' },
+            }),
+          ),
         ),
-      ),
-      /invalid or sensitive data/i,
-    );
+        /invalid or sensitive data/i,
+      );
 
-    await assert.rejects(
-      prisma.$transaction((transaction) =>
-        service.record(
-          transaction,
-          customerEvent({
-            metadata: { failureCategory: 'person@example.test' },
-          }),
+      await assert.rejects(
+        prisma.$transaction((transaction) =>
+          service.record(
+            transaction,
+            customerEvent({
+              metadata: { failureCategory: 'person@example.test' },
+            }),
+          ),
         ),
-      ),
-      /invalid or sensitive data/i,
-    );
+        /invalid or sensitive data/i,
+      );
 
-    await assert.rejects(
-      prisma.$transaction((transaction) =>
-        service.record(
-          transaction,
-          customerEvent({
-            metadata: { targetRole: { nested: 'value' } },
-          }),
+      await assert.rejects(
+        prisma.$transaction((transaction) =>
+          service.record(
+            transaction,
+            customerEvent({
+              metadata: { targetRole: { nested: 'value' } },
+            }),
+          ),
         ),
-      ),
-      /invalid or sensitive data/i,
-    );
-  });
+        /invalid or sensitive data/i,
+      );
+    },
+  );
 
   testCase(
     'enforces actor and metadata constraints even when the service is bypassed',
     async () => {
-    await assert.rejects(
-      prisma.securityAuditEvent.create({
-        data: {
-          actorDomain: 'PLATFORM',
-          actorUserId: null,
-          actorStaffIdentityId: null,
-          eventType: 'PLATFORM.INVALID_ACTOR',
-          outcome: 'DENIED',
-        },
-      }),
-      /security_audit_events_actor_domain_check/,
-    );
+      await assert.rejects(
+        prisma.securityAuditEvent.create({
+          data: {
+            actorDomain: 'PLATFORM',
+            actorUserId: null,
+            actorStaffIdentityId: null,
+            eventType: 'PLATFORM.INVALID_ACTOR',
+            outcome: 'DENIED',
+          },
+        }),
+        /security_audit_events_actor_domain_check/,
+      );
 
-    await assert.rejects(
-      prisma.securityAuditEvent.create({
-        data: {
-          actorDomain: 'CUSTOMER',
-          actorUserId: randomUUID(),
-          eventType: 'IDENTITY.SENSITIVE_METADATA_REJECTED',
-          outcome: 'DENIED',
-          metadata: { password: 'never-store-this' },
-        },
-      }),
-      /unsupported key/,
-    );
-  });
+      await assert.rejects(
+        prisma.securityAuditEvent.create({
+          data: {
+            actorDomain: 'CUSTOMER',
+            actorUserId: randomUUID(),
+            eventType: 'IDENTITY.SENSITIVE_METADATA_REJECTED',
+            outcome: 'DENIED',
+            metadata: { password: 'never-store-this' },
+          },
+        }),
+        /unsupported key/,
+      );
+    },
+  );
 
   testCase(
     'rejects update, delete, and truncate mutations on the append-only table',
     async () => {
-    const event = await prisma.$transaction((transaction) =>
-      service.record(transaction, customerEvent()),
-    );
+      const event = await prisma.$transaction((transaction) =>
+        service.record(transaction, customerEvent()),
+      );
 
-    await assert.rejects(
-      prisma.securityAuditEvent.update({
-        where: { id: event.id },
-        data: { outcome: 'DENIED' },
-      }),
-      /append-only/i,
-    );
+      await assert.rejects(
+        prisma.securityAuditEvent.update({
+          where: { id: event.id },
+          data: { outcome: 'DENIED' },
+        }),
+        /append-only/i,
+      );
 
-    await assert.rejects(
-      prisma.securityAuditEvent.delete({ where: { id: event.id } }),
-      /append-only/i,
-    );
+      await assert.rejects(
+        prisma.securityAuditEvent.delete({ where: { id: event.id } }),
+        /append-only/i,
+      );
 
-    await assert.rejects(
-      prisma.$executeRawUnsafe('TRUNCATE TABLE "security_audit_events"'),
-      /append-only/i,
-    );
+      await assert.rejects(
+        prisma.$executeRawUnsafe('TRUNCATE TABLE "security_audit_events"'),
+        /append-only/i,
+      );
 
-    assert.equal(
-      await prisma.securityAuditEvent.count({ where: { id: event.id } }),
-      1,
-    );
-  });
+      assert.equal(
+        await prisma.securityAuditEvent.count({ where: { id: event.id } }),
+        1,
+      );
+    },
+  );
 });
