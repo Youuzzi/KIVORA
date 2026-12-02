@@ -54,6 +54,7 @@ export type PlatformPermission =
   | 'platform.tenant.lifecycle'
   | 'platform.tenant.metadata.read'
   | 'platform.staff.roles.assign'
+  | 'platform.staff.roles.revoke'
   | 'platform.support.case.manage'
   | 'platform.support.grant.request'
   | 'platform.support.grant.approve'
@@ -186,6 +187,7 @@ const PLATFORM_PERMISSION_MATRIX: Record<PlatformRole, ReadonlySet<PlatformPermi
     'platform.tenant.lifecycle',
     'platform.tenant.metadata.read',
     'platform.staff.roles.assign',
+    'platform.staff.roles.revoke',
     'platform.billing.manage',
     'platform.security.manage',
     'platform.security.incident',
