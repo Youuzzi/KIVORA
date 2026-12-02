@@ -4,7 +4,7 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 
 ## Reading order
 
-1. [Product vision](product/PRODUCT_VISION.md) — scope, users, use cases, and non-goals.
+1. [Product vision](product/PRODUCT_VISION.md) — scope, users, use cases, and non-goals.\n2. [Management experience](product/MANAGEMENT_EXPERIENCE.md) — Tenant Workspace and Platform Console boundaries, navigation, frontend/backend delivery contract, and UI delivery sequence.
 2. [Architecture blueprint](architecture/ARCHITECTURE_BLUEPRINT.md) — system boundaries, modules, data ownership, and integration model.
 3. [Security baseline](security/SECURITY_BASELINE.md) — threat assumptions, controls, and verification expectations.
 4. [Authorization and permission model](security/AUTHORIZATION_PERMISSION_MODEL.md) — accepted customer-role grants, platform boundaries, support access, and enforcement contract.
