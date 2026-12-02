@@ -207,10 +207,10 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
     const principal = await createPrincipal();
     const challenge = await prisma.platformWebAuthnChallenge.create({
       data: challengeData(principal, {
-        expiresAt: new Date(Date.now() + 300),
+        expiresAt: new Date(Date.now() + 1500),
       }),
     });
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    await new Promise((resolve) => setTimeout(resolve, 1700));
 
     await assert.rejects(
       prisma.platformWebAuthnChallenge.update({
