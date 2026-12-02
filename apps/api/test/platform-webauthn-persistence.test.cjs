@@ -24,6 +24,28 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
     const staff = await prisma.platformStaffIdentity.create({
       data: { userId: user.id, status: 'ACTIVE', activatedAt: new Date() },
     });
+    const actorUser = await prisma.user.create({
+      data: { normalizedEmail: label + '-governor-' + randomUUID() + '@example.test' },
+    });
+    const actorStaff = await prisma.platformStaffIdentity.create({
+      data: { userId: actorUser.id, status: 'ACTIVE', activatedAt: new Date() },
+    });
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: actorStaff.id,
+        role: 'PLATFORM_OWNER',
+        assignedByStaffIdentityId: staff.id,
+        assignmentReason: 'WebAuthn persistence test governance fixture',
+      },
+    });
+    await prisma.platformRoleAssignment.create({
+      data: {
+        staffIdentityId: staff.id,
+        role: 'PLATFORM_SECURITY_ADMIN',
+        assignedByStaffIdentityId: actorStaff.id,
+        assignmentReason: 'WebAuthn persistence test principal fixture',
+      },
+    });
     const now = Date.now();
     const session = await prisma.browserSession.create({
       data: {
@@ -37,11 +59,11 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
         assuranceAt: new Date(now - 1000),
       },
     });
-    return { user, staff, session };
+    return { user, staff, actorUser, actorStaff, session };
   }
 
   async function cleanup(principals) {
-    const staffIds = principals.map(({ staff }) => staff.id);
+    const staffIds = principals.flatMap(({ staff, actorStaff }) => [staff.id, actorStaff.id]);
     await prisma.platformWebAuthnChallenge.deleteMany({
       where: { staffIdentityId: { in: staffIds } },
     });
@@ -51,9 +73,18 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
     await prisma.browserSession.deleteMany({
       where: { platformStaffIdentityId: { in: staffIds } },
     });
+    await prisma.platformRoleAssignment.deleteMany({
+      where: {
+        OR: [
+          { staffIdentityId: { in: staffIds } },
+          { assignedByStaffIdentityId: { in: staffIds } },
+          { revokedByStaffIdentityId: { in: staffIds } },
+        ],
+      },
+    });
     await prisma.platformStaffIdentity.deleteMany({ where: { id: { in: staffIds } } });
     await prisma.user.deleteMany({
-      where: { id: { in: principals.map(({ user }) => user.id) } },
+      where: { id: { in: principals.flatMap(({ user, actorUser }) => [user.id, actorUser.id]) } },
     });
   }
 
