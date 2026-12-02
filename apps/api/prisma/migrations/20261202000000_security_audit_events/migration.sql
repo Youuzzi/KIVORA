@@ -68,8 +68,8 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
-    FROM jsonb_object_keys(NEW."metadata") AS metadata_key
-    WHERE metadata_key NOT IN (
+    FROM jsonb_object_keys(NEW."metadata") AS keys(key)
+    WHERE keys.key NOT IN (
       'previousRole',
       'newRole',
       'targetRole',
@@ -119,6 +119,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
   RAISE EXCEPTION 'Security audit events are append-only';
+  RETURN NULL;
 END;
 $$;
 
