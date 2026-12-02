@@ -142,11 +142,7 @@ describe(
     testCase('accepts an invitation created before the recipient User existed', async () => {
       const { owner, organizationId } = await createTenant();
       const recipientEmail = 'new-recipient-' + randomUUID() + '@example.test';
-      const { invitation, token } = await createInvitation(
-        organizationId,
-        owner.id,
-        recipientEmail,
-      );
+      const { invitation, token } = await createInvitation(organizationId, owner.id, recipientEmail);
       const recipient = await prisma.user.create({
         data: { normalizedEmail: recipientEmail, emailVerifiedAt: new Date() },
       });
