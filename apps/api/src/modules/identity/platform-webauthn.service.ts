@@ -300,7 +300,7 @@ export class PlatformWebAuthnService {
         allowCredentials: credentials.map((credential) => ({
           id: credential.credentialId,
           ...(credential.transports.length > 0
-            ? { transports: credential.transports as AuthenticatorTransportFuture[] }
+            ? { transports: credential.transports as AuthenticatorTransport[] }
             : {}),
         })),
       });
@@ -400,7 +400,7 @@ export class PlatformWebAuthnService {
         id: credential.credentialId,
         publicKey: new Uint8Array(credential.publicKey),
         counter: Number(credential.signCount),
-        transports: credential.transports as AuthenticatorTransportFuture[],
+        transports: credential.transports as AuthenticatorTransport[],
       };
 
       verification = await verifyAuthenticationResponse({
@@ -691,7 +691,8 @@ export class PlatformWebAuthnService {
       .update('KIVORA:PLATFORM:WEBAUTHN:USER:')
       .update(staffIdentityId)
       .digest();
-    const userId = new Uint8Array(32);
+    const userIdBuffer = new ArrayBuffer(32);
+    const userId = new Uint8Array(userIdBuffer);
     userId.set(digest);
     return userId;
   }
