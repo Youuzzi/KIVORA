@@ -124,7 +124,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     };
   }
 
-  async function issueStepUp(identity, role, action, overrides = {}) {
+  async function issueStepUp(identity, action, overrides = {}) {
     const token = randomBytes(32).toString('base64url');
     const tokenDigest = digestPlatformMfaStepUpToken(token);
     const actionDigest = digestPlatformMfaStepUpAction(action);
@@ -150,7 +150,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       requestId,
       cancellationReason: reason,
     };
-    const token = await issueStepUp(identity, 'PLATFORM_SUPPORT', action);
+    const token = await issueStepUp(identity, action);
     return service.cancelRequest(
       principal(identity, 'PLATFORM_SUPPORT'),
       requestId,
@@ -165,7 +165,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       grantId,
       revocationReason: reason,
     };
-    const token = await issueStepUp(identity, role, action);
+    const token = await issueStepUp(identity, action);
     return service.revokeGrant(principal(identity, role), grantId, reason, token);
   }
 
@@ -200,7 +200,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       reason: input.reason,
       durationMinutes: input.durationMinutes ?? 30,
     };
-    const token = await issueStepUp(requester, 'PLATFORM_SUPPORT', action);
+    const token = await issueStepUp(requester, action);
     return service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), input, token);
   }
 
@@ -215,7 +215,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       requestId: request.requestId,
       decisionReason: reason,
     };
-    const token = await issueStepUp(approver, role, action);
+    const token = await issueStepUp(approver, action);
     return service.decideRequest(
       principal(approver, role),
       request.requestId,
@@ -674,7 +674,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
           caseReference: 'CASE-AUDIT-FAIL',
           reason: 'This request must roll back with the audit failure',
         };
-        const token = await issueStepUp(requester, 'PLATFORM_SUPPORT', {
+        const token = await issueStepUp(requester, {
           purpose: 'SUPPORT_GRANT_REQUEST',
           ...input,
           durationMinutes: 30,
