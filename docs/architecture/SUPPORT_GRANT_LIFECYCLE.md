@@ -1,6 +1,6 @@
 # Platform Support Grant Lifecycle
 
-**Status:** Persistence and PostgreSQL invariants are merged in PR #33; the internal lifecycle service and per-request organization-metadata access enforcement are merged in PR #34. Platform WebAuthn credential/challenge persistence is merged in PR #35. Cryptographic verification is being implemented in PR #36; purpose-bound fresh step-up remains pending. No support-grant HTTP endpoints or tenant-content access are exposed.
+**Status:** Support-grant persistence and lifecycle enforcement are merged in PRs #33–#34; WebAuthn persistence and verification are merged in PRs #35–#36; PR #37 adds purpose-bound, one-time fresh MFA enforcement to every internal support-grant operation. No support-grant HTTP endpoints or tenant-content access are exposed.
 
 ## Security boundary
 
@@ -27,6 +27,23 @@ The initial persisted scope is deliberately limited to `ORGANIZATION_METADATA_RE
 - Expiry is evaluated against database time on every access. No background cleanup is required for expiry to deny access.
 - Revocation is immediate because access is checked on every request; no cached grant decision may outlive the request.
 
+## Purpose-bound MFA requirements
+
+Every support-grant operation requires a fresh WebAuthn step-up token bound to the exact action payload:
+
+| Operation | Required purpose | Bound action data |
+|---|---|---|
+| Request | `SUPPORT_GRANT_REQUEST` | Organization, case reference, reason, duration |
+| Approve | `SUPPORT_GRANT_APPROVE` | Request ID, decision reason |
+| Reject | `SUPPORT_GRANT_REJECT` | Request ID, decision reason |
+| Cancel | `SUPPORT_GRANT_CANCEL` | Request ID, cancellation reason |
+| Revoke | `SUPPORT_GRANT_REVOKE` | Grant ID, revocation reason |
+| Metadata read | `SUPPORT_GRANT_METADATA_READ` | Grant ID |
+
+Evidence is bound to the exact active platform staff identity and browser session. The raw 256-bit token is returned once; only its digest is stored. Evidence expires no later than two minutes after verification and can be consumed once. The service revalidates the session, user, staff status, active role, purpose, action digest, expiry, and consumption state under PostgreSQL row locks.
+
+Evidence consumption, the support-grant mutation or access event, and success audit events share one transaction. Invalid evidence writes a bounded denial event and denies the operation. If authorization data or audit persistence cannot be read or written, the transaction fails closed. The persisted session assurance flag is never accepted as fresh action-specific proof.
+
 ## Persistence invariants
 
 - Request claims (tenant, requester, case reference, reason, scope, requested expiry) are immutable after insertion.
@@ -46,9 +63,9 @@ Request, approval/rejection, cancellation, grant creation, revocation, and succe
 
 - The persistence increment adds no HTTP routes and does not authorize tenant-content access.
 - The support-grant lifecycle service must use the audited platform authorization wrapper and revalidate live database authority under row locks.
-- Both request and approval require MFA-authenticated platform sessions. A session assurance flag is not fresh step-up evidence. Purpose-bound WebAuthn verification must produce a one-time proof bound to the exact staff identity, session, and action before any grant approval or access endpoint is exposed.
+- Every request, approval, rejection, cancellation, revocation, and metadata read requires the matching purpose-bound WebAuthn evidence described above; a session assurance flag is not fresh step-up evidence.
 - Platform WebAuthn credential and challenge persistence is defined separately in [Platform WebAuthn Security](../security/PLATFORM_WEBAUTHN.md); persisted challenge state alone is not proof of a valid authenticator response.
 - The internal read service returns only `id`, `slug`, `displayName`, `status`, `createdAt`, and `updatedAt`; returning a full Prisma Organization record is prohibited.
 - The lifecycle service revalidates current staff status and role assignments from PostgreSQL under row locks and writes mutation/access audit events transactionally.
-- No HTTP endpoint is exposed until purpose-bound fresh MFA step-up is enforced by the trusted authentication boundary.
+- PR #37 enforces purpose-bound fresh MFA in the internal service layer. No HTTP endpoint is exposed until initial trust-root bootstrap, credential enrollment/revocation/recovery, rate limits, abuse controls, and end-to-end HTTP security tests are complete.
 - Content, media, and project support scopes remain unavailable until their domain models, typed scope tables, and field-redaction policies exist.
