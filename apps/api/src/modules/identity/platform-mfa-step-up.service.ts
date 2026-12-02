@@ -1,11 +1,15 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { SecurityAuditService } from '../audit/security-audit.service';
-import type { PlatformAuthorizationPrincipal } from './authorization-policy.service';
+import {
+  AuthorizationPolicyService,
+  type PlatformAuthorizationPrincipal,
+} from './authorization-policy.service';
 import {
   digestPlatformMfaStepUpAction,
   digestPlatformMfaStepUpToken,
   normalizePlatformMfaStepUpAction,
+  permissionForPlatformMfaStepUpPurpose,
   type PlatformMfaStepUpAction,
 } from './platform-mfa-step-up.action';
 import { PlatformSessionContextService } from './platform-session-context.service';
@@ -27,6 +31,7 @@ export class PlatformMfaStepUpService {
   constructor(
     private readonly audit: SecurityAuditService,
     private readonly sessionContext: PlatformSessionContextService,
+    private readonly authorizationPolicy: AuthorizationPolicyService,
   ) {}
 
   async consume(
@@ -50,6 +55,24 @@ export class PlatformMfaStepUpService {
         principal,
         normalizedAction,
         'SESSION_REVALIDATION_FAILED',
+      );
+      return false;
+    }
+
+    try {
+      this.authorizationPolicy.authorizePlatform(
+        principal,
+        permissionForPlatformMfaStepUpPurpose(normalizedAction.purpose),
+      );
+    } catch (error) {
+      if (!(error instanceof ForbiddenException)) {
+        throw error;
+      }
+      await this.recordDenied(
+        transaction,
+        principal,
+        normalizedAction,
+        'PURPOSE_PERMISSION_DENIED',
       );
       return false;
     }
