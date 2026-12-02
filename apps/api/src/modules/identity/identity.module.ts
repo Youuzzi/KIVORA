@@ -8,6 +8,7 @@ import { IdentityTokenConsumptionService } from './identity-token-consumption.se
 import { PasswordHasher } from './password-hasher';
 import { Argon2idPasswordHasher } from './argon2id-password-hasher';
 import { AuthRateLimitService } from './auth-rate-limit.service';
+import { TrustedClientNetworkResolver } from './trusted-client-network.resolver';
 import {
   AuthRateLimitKeyProvider,
   EnvironmentAuthRateLimitKeyProvider,
