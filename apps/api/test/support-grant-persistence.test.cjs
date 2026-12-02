@@ -399,6 +399,10 @@ describe('Support grant persistence', { skip: !databaseUrl, timeout: 120000 }, (
         prisma.supportGrantAccessEvent.delete({ where: { id: accessEvent.id } }),
         /append-only/i,
       );
+      await assert.rejects(
+        prisma.$executeRawUnsafe('TRUNCATE TABLE "support_grant_access_events"'),
+        /append-only/i,
+      );
 
       await prisma.supportGrant.update({
         where: { id: grant.id },
