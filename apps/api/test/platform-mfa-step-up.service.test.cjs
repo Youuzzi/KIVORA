@@ -32,13 +32,13 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
 
   async function createPrincipal(label = 'mfa-step-up') {
     const user = await prisma.user.create({
-      data: { normalizedEmail: ${label}-${randomUUID()}@example.test },
+      data: { normalizedEmail: `${label}-${randomUUID()}@example.test` },
     });
     const staff = await prisma.platformStaffIdentity.create({
       data: { userId: user.id, status: 'ACTIVE', activatedAt: new Date() },
     });
     const governorUser = await prisma.user.create({
-      data: { normalizedEmail: ${label}-governor-${randomUUID()}@example.test },
+      data: { normalizedEmail: `${label}-governor-${randomUUID()}@example.test` },
     });
     const governor = await prisma.platformStaffIdentity.create({
       data: { userId: governorUser.id, status: 'ACTIVE', activatedAt: new Date() },
