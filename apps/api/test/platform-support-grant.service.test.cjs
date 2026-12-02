@@ -445,6 +445,44 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     },
   );
 
+  testCase('does not convert a successful-access audit outage into a denial', async () => {
+    const { requester, decision } = await createApprovedGrant('support-service-access-audit-failure');
+    const failingAudit = {
+      async record() {
+        throw new Error('audit store unavailable');
+      },
+    };
+    const serviceWithFailingAudit = new PlatformSupportGrantService(
+      prisma,
+      authorization,
+      failingAudit,
+    );
+
+    await assert.rejects(
+      serviceWithFailingAudit.readOrganizationMetadata(
+        principal(requester, 'PLATFORM_SUPPORT'),
+        decision.grantId,
+        'support-access-audit-failure-01',
+      ),
+      /audit store unavailable/i,
+    );
+
+    assert.equal(
+      await prisma.supportGrantAccessEvent.count({ where: { grantId: decision.grantId } }),
+      0,
+    );
+    assert.equal(
+      await prisma.securityAuditEvent.count({
+        where: {
+          eventType: 'PLATFORM.SUPPORT_GRANT_ACCESS_DENIED',
+          targetId: decision.grantId,
+          requestId: 'support-access-audit-failure-01',
+        },
+      }),
+      0,
+    );
+  });
+
   testCase('rolls back a request when its mutation audit cannot be persisted', async () => {
     const requester = await createStaff('support-service-audit-failure', 'PLATFORM_SUPPORT');
     const organization = await createOrganization('support-service-audit-failure');
