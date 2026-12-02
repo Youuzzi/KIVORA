@@ -19,10 +19,8 @@ export interface RecordSecurityAuditEventInput {
   metadata?: SecurityAuditMetadata;
 }
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const EVENT_TYPE_PATTERN =
-  /^[A-Z][A-Z0-9_]{1,63}(\.[A-Z][A-Z0-9_]{1,63})+$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const EVENT_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{1,63}(\.[A-Z][A-Z0-9_]{1,63})+$/;
 const TARGET_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 const TARGET_ID_PATTERN = /^[A-Za-z0-9:_-]{1,128}$/;
 const REASON_CODE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
