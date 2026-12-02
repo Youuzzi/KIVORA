@@ -11,6 +11,9 @@ const {
 const {
   PlatformSupportGrantService,
 } = require('../dist/modules/identity/platform-support-grant.service.js');
+const {
+  PlatformRoleGovernanceService,
+} = require('../dist/modules/identity/platform-role-governance.service.js');
 const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -398,6 +401,46 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       );
     },
   );
+
+  testCase('does not approve a request after its requester loses PLATFORM_SUPPORT authority', async () => {
+    const requester = await createStaff('support-service-revoked-requester', 'PLATFORM_SUPPORT');
+    const approver = await createStaff('support-service-revoked-approver', 'PLATFORM_ADMIN');
+    const owner = await createStaff('support-service-revoked-owner', 'PLATFORM_OWNER');
+    const organization = await createOrganization('support-service-revoked-requester');
+    const request = await requestGrant(requester, organization);
+    const governance = new PlatformRoleGovernanceService(prisma, authorization, audit);
+
+    await governance.revokeRole(
+      principal(owner, 'PLATFORM_OWNER'),
+      requester.staff.id,
+      'Requester left the support rotation',
+    );
+
+    await assert.rejects(
+      service.decideRequest(
+        principal(approver, 'PLATFORM_ADMIN'),
+        request.requestId,
+        'APPROVED',
+        'Cannot approve a request from a no-longer-authorized requester',
+      ),
+      /no longer has PLATFORM_SUPPORT authority/i,
+    );
+    await assert.rejects(
+      prisma.supportGrantApproval.create({
+        data: {
+          requestId: request.requestId,
+          approverStaffIdentityId: approver.staff.id,
+          decision: 'APPROVED',
+          decisionReason: 'Direct database writes must enforce requester eligibility',
+        },
+      }),
+      /retain active PLATFORM_SUPPORT authority/i,
+    );
+    assert.equal(
+      await prisma.supportGrantApproval.count({ where: { requestId: request.requestId } }),
+      0,
+    );
+  });
 
   testCase('rolls back a request when its mutation audit cannot be persisted', async () => {
     const requester = await createStaff('support-service-audit-failure', 'PLATFORM_SUPPORT');
