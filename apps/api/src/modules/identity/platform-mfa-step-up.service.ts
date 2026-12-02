@@ -16,7 +16,9 @@ import {
   permissionForPlatformMfaStepUpPurpose,
   type PlatformMfaStepUpAction,
 } from './platform-mfa-step-up.action';
-import { PlatformSessionContextService } from './platform-session-context.service';
+import {
+  PlatformSessionContextService,
+} from './platform-session-context.service';
 
 interface LockedStepUpEvidence {
   id: string;

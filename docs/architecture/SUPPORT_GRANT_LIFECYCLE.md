@@ -31,14 +31,14 @@ The initial persisted scope is deliberately limited to `ORGANIZATION_METADATA_RE
 
 Every support-grant operation requires a fresh WebAuthn step-up token bound to the exact action payload:
 
-| Operation | Required purpose | Bound action data |
-|---|---|---|
-| Request | `SUPPORT_GRANT_REQUEST` | Organization, case reference, reason, duration |
-| Approve | `SUPPORT_GRANT_APPROVE` | Request ID, decision reason |
-| Reject | `SUPPORT_GRANT_REJECT` | Request ID, decision reason |
-| Cancel | `SUPPORT_GRANT_CANCEL` | Request ID, cancellation reason |
-| Revoke | `SUPPORT_GRANT_REVOKE` | Grant ID, revocation reason |
-| Metadata read | `SUPPORT_GRANT_METADATA_READ` | Grant ID |
+| Operation     | Required purpose              | Bound action data                       |
+| ------------- | ----------------------------- | --------------------------------------- |
+| Request       | `SUPPORT_GRANT_REQUEST`       | Organization, case reference, reason, duration |
+| Approve       | `SUPPORT_GRANT_APPROVE`       | Request ID, decision reason             |
+| Reject        | `SUPPORT_GRANT_REJECT`        | Request ID, decision reason             |
+| Cancel        | `SUPPORT_GRANT_CANCEL`        | Request ID, cancellation reason         |
+| Revoke        | `SUPPORT_GRANT_REVOKE`        | Grant ID, revocation reason             |
+| Metadata read | `SUPPORT_GRANT_METADATA_READ` | Grant ID                                 |
 
 Evidence is bound to the exact active platform staff identity and browser session. The raw 256-bit token is returned once; only its digest is stored. Evidence expires no later than two minutes after verification and can be consumed once. The service revalidates the session, user, staff status, active role, purpose, action digest, expiry, and consumption state under PostgreSQL row locks.
 

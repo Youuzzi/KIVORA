@@ -2,7 +2,9 @@ const assert = require('node:assert/strict');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
-const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
+const {
+  SecurityAuditService,
+} = require('../dist/modules/audit/security-audit.service.js');
 const {
   PlatformMfaStepUpService,
 } = require('../dist/modules/identity/platform-mfa-step-up.service.js');
@@ -20,7 +22,10 @@ const {
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 30000 }, fn);
 
-describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, timeout: 180000 }, () => {
+describe(
+  'Purpose-bound platform MFA step-up service',
+  { skip: !databaseUrl, timeout: 180000 },
+  () => {
   const prisma = new PrismaClient();
   const audit = new SecurityAuditService();
   const stepUp = new PlatformMfaStepUpService(
@@ -114,7 +119,8 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     const token = randomBytes(32).toString('base64url');
     const tokenDigest = digestPlatformMfaStepUpToken(token);
     const actionDigest = digestPlatformMfaStepUpAction(action);
-    const challengeClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const challengeClock =
+      await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
     const challengeCreatedAt = challengeClock[0].database_now;
     const challenge = await prisma.platformWebAuthnChallenge.create({
       data: {
@@ -127,7 +133,8 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
         expiresAt: new Date(challengeCreatedAt.getTime() + 4 * 60 * 1000),
       },
     });
-    const verifiedClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const verifiedClock =
+      await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
     const verifiedAt = verifiedClock[0].database_now;
     await prisma.platformWebAuthnChallenge.update({
       where: { id: challenge.id },
@@ -154,7 +161,9 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     );
   }
 
-  testCase('consumes evidence once for the exact session, purpose, and action digest', async () => {
+  testCase(
+    'consumes evidence once for the exact session, purpose, and action digest',
+    async () => {
     const identity = await createPrincipal('mfa-step-up-valid');
     const action = requestAction();
     const issued = await issueEvidence(identity, action);
@@ -165,7 +174,10 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
       where: { id: issued.evidence.id },
     });
     assert.ok(stored.consumedAt);
-    assert.equal(stored.tokenDigest, digestPlatformMfaStepUpToken(issued.token));
+    assert.equal(
+      stored.tokenDigest,
+      digestPlatformMfaStepUpToken(issued.token),
+    );
     assert.notEqual(stored.tokenDigest, issued.token);
 
     const event = await prisma.securityAuditEvent.findFirstOrThrow({
@@ -179,7 +191,9 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     assert.equal(event.metadata.authMethod, 'WEBAUTHN');
   });
 
-  testCase('denies a changed purpose or action without consuming the valid evidence', async () => {
+  testCase(
+    'denies a changed purpose or action without consuming the valid evidence',
+    async () => {
     const identity = await createPrincipal('mfa-step-up-action-mismatch');
     const action = requestAction();
     const issued = await issueEvidence(identity, action);
@@ -199,7 +213,9 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     assert.equal(await consume(identity, issued.token, action), true);
   });
 
-  testCase('denies expired evidence and records a purpose-specific denial event', async () => {
+  testCase(
+    'denies expired evidence and records a purpose-specific denial event',
+    async () => {
     const identity = await createPrincipal('mfa-step-up-expired');
     const action = requestAction();
     const issued = await issueEvidence(identity, action, 2000);
@@ -220,7 +236,9 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     assert.equal(event.metadata.mfaPurpose, action.purpose);
   });
 
-  testCase('binds evidence to its original staff identity and browser session', async () => {
+  testCase(
+    'binds evidence to its original staff identity and browser session',
+    async () => {
     const first = await createPrincipal('mfa-step-up-first-session');
     const second = await createPrincipal('mfa-step-up-second-session');
     const action = requestAction();
@@ -238,7 +256,10 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
       where: { id: revokedSession.session.id },
       data: { revokedAt: new Date(), revocationReason: 'SECURITY' },
     });
-    assert.equal(await consume(revokedSession, sessionEvidence.token, sessionAction), false);
+    assert.equal(
+      await consume(revokedSession, sessionEvidence.token, sessionAction),
+      false,
+    );
 
     const revokedRole = await createPrincipal('mfa-step-up-revoked-role');
     const action = requestAction();
@@ -254,7 +275,9 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     assert.equal(await consume(revokedRole, roleEvidence.token, action), false);
   });
 
-  testCase('serializes concurrent consumption so only one transaction succeeds', async () => {
+  testCase(
+    'serializes concurrent consumption so only one transaction succeeds',
+    async () => {
     const identity = await createPrincipal('mfa-step-up-concurrent');
     const action = requestAction();
     const issued = await issueEvidence(identity, action);
@@ -267,7 +290,9 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     assert.equal(outcomes.filter((value) => !value).length, 1);
   });
 
-  testCase('rolls back evidence consumption when the success audit cannot be persisted', async () => {
+  testCase(
+    'rolls back evidence consumption when the success audit cannot be persisted',
+    async () => {
     const identity = await createPrincipal('mfa-step-up-audit-failure');
     const action = requestAction();
     const issued = await issueEvidence(identity, action);

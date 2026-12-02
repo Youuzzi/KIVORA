@@ -71,7 +71,9 @@ export function normalizePlatformMfaStepUpAction(
   switch (action.purpose) {
     case 'SUPPORT_GRANT_REQUEST': {
       const caseReference =
-        typeof action.caseReference === 'string' ? action.caseReference.trim() : '';
+        typeof action.caseReference === 'string'
+          ? action.caseReference.trim()
+          : '';
       if (!CASE_REFERENCE_PATTERN.test(caseReference)) {
         throw new BadRequestException('A valid support case reference is required.');
       }
@@ -146,9 +148,17 @@ export function digestPlatformMfaStepUpAction(
           normalized.purpose === 'SUPPORT_GRANT_REJECT'
         ? [normalized.purpose, normalized.requestId, normalized.decisionReason]
         : normalized.purpose === 'SUPPORT_GRANT_CANCEL'
-          ? [normalized.purpose, normalized.requestId, normalized.cancellationReason]
+          ? [
+              normalized.purpose,
+              normalized.requestId,
+              normalized.cancellationReason,
+            ]
           : normalized.purpose === 'SUPPORT_GRANT_REVOKE'
-            ? [normalized.purpose, normalized.grantId, normalized.revocationReason]
+            ? [
+                normalized.purpose,
+                normalized.grantId,
+                normalized.revocationReason,
+              ]
             : [normalized.purpose, normalized.grantId];
 
   return createHash('sha256')

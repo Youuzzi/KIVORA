@@ -598,7 +598,12 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     const secondStart = await service.beginAuthentication(principal.principal, secondAction);
     const noUv = makeAuthenticationResponse(secondStart.options, registered, { flags: 0x01 });
     await assert.rejects(
-      service.completeAuthentication(principal.principal, secondStart.challengeId, secondAction, noUv),
+      service.completeAuthentication(
+        principal.principal,
+        secondStart.challengeId,
+        secondAction,
+        noUv,
+      ),
       /could not be verified/i,
     );
 
@@ -662,8 +667,18 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       const secondResponse = makeAuthenticationResponse(second.options, registered, { counter: 1 });
 
       const outcomes = await Promise.allSettled([
-        service.completeAuthentication(principal.principal, first.challengeId, action, firstResponse),
-        service.completeAuthentication(principal.principal, second.challengeId, action, secondResponse),
+        service.completeAuthentication(
+          principal.principal,
+          first.challengeId,
+          action,
+          firstResponse,
+        ),
+        service.completeAuthentication(
+          principal.principal,
+          second.challengeId,
+          action,
+          secondResponse,
+        ),
       ]);
 
       assert.equal(outcomes.filter(({ status }) => status === 'fulfilled').length, 1);

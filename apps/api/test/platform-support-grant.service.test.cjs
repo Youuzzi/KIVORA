@@ -14,7 +14,9 @@ const {
 const {
   PlatformRoleGovernanceService,
 } = require('../dist/modules/identity/platform-role-governance.service.js');
-const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
+const {
+  SecurityAuditService,
+} = require('../dist/modules/audit/security-audit.service.js');
 const {
   PlatformMfaStepUpService,
 } = require('../dist/modules/identity/platform-mfa-step-up.service.js');
@@ -42,7 +44,12 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     new PlatformSessionContextService(),
     new AuthorizationPolicyService(),
   );
-  const service = new PlatformSupportGrantService(prisma, authorization, audit, stepUp);
+  const service = new PlatformSupportGrantService(
+    prisma,
+    authorization,
+    audit,
+    stepUp,
+  );
   let bootstrapActor;
 
   before(async () => {
@@ -132,7 +139,8 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     const token = randomBytes(32).toString('base64url');
     const tokenDigest = digestPlatformMfaStepUpToken(token);
     const actionDigest = digestPlatformMfaStepUpAction(action);
-    const challengeClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const challengeClock =
+      await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
     const challengeCreatedAt = challengeClock[0].database_now;
     const challenge = await prisma.platformWebAuthnChallenge.create({
       data: {
@@ -145,7 +153,8 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
         expiresAt: new Date(challengeCreatedAt.getTime() + 4 * 60 * 1000),
       },
     });
-    const verifiedClock = await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
+    const verifiedClock =
+      await prisma.$queryRaw`SELECT clock_timestamp() AS "database_now"`;
     const verifiedAt = verifiedClock[0].database_now;
     await prisma.platformWebAuthnChallenge.update({
       where: { id: challenge.id },
@@ -188,10 +197,20 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
       revocationReason: reason,
     };
     const token = await issueStepUp(identity, action);
-    return service.revokeGrant(principal(identity, role), grantId, reason, token);
+    return service.revokeGrant(
+      principal(identity, role),
+      grantId,
+      reason,
+      token,
+    );
   }
 
-  async function readOrganizationMetadata(identity, role, grantId, correlationId) {
+  async function readOrganizationMetadata(
+    identity,
+    role,
+    grantId,
+    correlationId,
+  ) {
     const action = { purpose: 'SUPPORT_GRANT_METADATA_READ', grantId };
     const token = await issueStepUp(identity, action);
     return service.readOrganizationMetadata(
@@ -211,7 +230,9 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     };
     if (
       input.durationMinutes !== undefined &&
-      (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 1 || input.durationMinutes > 60)
+      (!Number.isInteger(input.durationMinutes) ||
+        input.durationMinutes < 1 ||
+        input.durationMinutes > 60)
     ) {
       return service.requestGrant(principal(requester, 'PLATFORM_SUPPORT'), input, '');
     }
@@ -233,7 +254,8 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
         : 'The requested scope is not justified';
     const role = approver.role;
     const action = {
-      purpose: decision === 'APPROVED' ? 'SUPPORT_GRANT_APPROVE' : 'SUPPORT_GRANT_REJECT',
+      purpose:
+        decision === 'APPROVED' ? 'SUPPORT_GRANT_APPROVE' : 'SUPPORT_GRANT_REJECT',
       requestId: request.requestId,
       decisionReason: reason,
     };
@@ -252,7 +274,10 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
     const approver = await createStaff(`${label}-approver`, 'PLATFORM_ADMIN');
     const organization = await createOrganization(label);
     const request = await requestGrant(requester, organization);
-    const decision = await approveGrant(request, { ...approver, role: 'PLATFORM_ADMIN' });
+    const decision = await approveGrant(request, {
+      ...approver,
+      role: 'PLATFORM_ADMIN',
+    });
     return { requester, approver, organization, request, decision };
   }
 
