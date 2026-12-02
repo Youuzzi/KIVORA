@@ -118,44 +118,41 @@ export function normalizePlatformMfaStepUpAction(
 
 export function digestPlatformMfaStepUpAction(action: PlatformMfaStepUpAction): string {
   const normalized = normalizePlatformMfaStepUpAction(action);
-  let canonicalValues: (string | number)[];
-
-  switch (normalized.purpose) {
-    case 'SUPPORT_GRANT_REQUEST':
-      canonicalValues = [
-        normalized.purpose,
-        normalized.organizationId,
-        normalized.caseReference,
-        normalized.reason,
-        normalized.durationMinutes,
-      ];
-      break;
-    case 'SUPPORT_GRANT_APPROVE':
-    case 'SUPPORT_GRANT_REJECT':
-      canonicalValues = [
-        normalized.purpose,
-        normalized.requestId,
-        normalized.decisionReason,
-      ];
-      break;
-    case 'SUPPORT_GRANT_CANCEL':
-      canonicalValues = [
-        normalized.purpose,
-        normalized.requestId,
-        normalized.cancellationReason,
-      ];
-      break;
-    case 'SUPPORT_GRANT_REVOKE':
-      canonicalValues = [
-        normalized.purpose,
-        normalized.grantId,
-        normalized.revocationReason,
-      ];
-      break;
-    case 'SUPPORT_GRANT_METADATA_READ':
-      canonicalValues = [normalized.purpose, normalized.grantId];
-      break;
-  }
+  const canonicalValues = (() => {
+    switch (normalized.purpose) {
+      case 'SUPPORT_GRANT_REQUEST':
+        return [
+          normalized.purpose,
+          normalized.organizationId,
+          normalized.caseReference,
+          normalized.reason,
+          normalized.durationMinutes,
+        ];
+      case 'SUPPORT_GRANT_APPROVE':
+      case 'SUPPORT_GRANT_REJECT':
+        return [
+          normalized.purpose,
+          normalized.requestId,
+          normalized.decisionReason,
+        ];
+      case 'SUPPORT_GRANT_CANCEL':
+        return [
+          normalized.purpose,
+          normalized.requestId,
+          normalized.cancellationReason,
+        ];
+      case 'SUPPORT_GRANT_REVOKE':
+        return [
+          normalized.purpose,
+          normalized.grantId,
+          normalized.revocationReason,
+        ];
+      case 'SUPPORT_GRANT_METADATA_READ':
+        return [normalized.purpose, normalized.grantId];
+      default:
+        throw new BadRequestException('The requested MFA step-up purpose is not supported.');
+    }
+  })();
 
   return createHash('sha256')
     .update('KIVORA:PLATFORM:MFA:STEP_UP_ACTION:v1\0')
