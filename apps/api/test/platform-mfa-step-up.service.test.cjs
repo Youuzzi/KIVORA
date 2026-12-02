@@ -10,6 +10,9 @@ const {
   PlatformSessionContextService,
 } = require('../dist/modules/identity/platform-session-context.service.js');
 const {
+  AuthorizationPolicyService,
+} = require('../dist/modules/identity/authorization-policy.service.js');
+const {
   digestPlatformMfaStepUpAction,
   digestPlatformMfaStepUpToken,
 } = require('../dist/modules/identity/platform-mfa-step-up.action.js');
@@ -20,7 +23,11 @@ const testCase = (name, fn) => it(name, { timeout: 30000 }, fn);
 describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, timeout: 180000 }, () => {
   const prisma = new PrismaClient();
   const audit = new SecurityAuditService();
-  const stepUp = new PlatformMfaStepUpService(audit, new PlatformSessionContextService());
+  const stepUp = new PlatformMfaStepUpService(
+    audit,
+    new PlatformSessionContextService(),
+    new AuthorizationPolicyService(),
+  );
 
   before(async () => {
     await prisma.$connect();
@@ -249,6 +256,7 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
     const failingService = new PlatformMfaStepUpService(
       failingAudit,
       new PlatformSessionContextService(),
+      new AuthorizationPolicyService(),
     );
 
     await assert.rejects(
