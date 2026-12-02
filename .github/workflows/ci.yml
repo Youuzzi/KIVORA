@@ -45,14 +45,6 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Capture exact support grant service formatting
-        run: |
-          for file in apps/api/src/modules/identity/platform-support-grant.service.ts apps/api/test/authorization-policy.test.cjs; do
-            echo "FORMAT_FILE_BEGIN:$file"
-            pnpm exec prettier "$file" | base64 -w0
-            echo
-            echo "FORMAT_FILE_END:$file"
-          done
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
