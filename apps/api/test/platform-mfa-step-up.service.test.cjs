@@ -172,8 +172,8 @@ describe('Purpose-bound platform MFA step-up service', { skip: !databaseUrl, tim
   testCase('denies expired evidence and records a purpose-specific denial event', async () => {
     const identity = await createPrincipal('mfa-step-up-expired');
     const action = requestAction();
-    const issued = await issueEvidence(identity, action, 1000);
-    await new Promise((resolve) => setTimeout(resolve, 1250));
+    const issued = await issueEvidence(identity, action, 2000);
+    await new Promise((resolve) => setTimeout(resolve, 2250));
 
     assert.equal(await consume(identity, issued.token, action), false);
     const stored = await prisma.platformMfaStepUpEvidence.findUniqueOrThrow({
