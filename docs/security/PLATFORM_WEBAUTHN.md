@@ -1,6 +1,6 @@
 # Platform WebAuthn Security
 
-**Status:** Credential and challenge persistence is introduced in PR #35. Server-side WebAuthn verification, purpose-bound step-up, and public authentication endpoints are not implemented. This document describes the persistence boundary, not a claim of complete MFA.
+**Status:** Credential and challenge persistence is merged in PR #35. PR #36 adds internal server-side ceremony verification using the pinned @simplewebauthn/server 14.1.0 package. Purpose-bound step-up and public authentication endpoints remain unimplemented. This document does not claim that the entire MFA release gate is complete.
 
 ## Security boundary
 
