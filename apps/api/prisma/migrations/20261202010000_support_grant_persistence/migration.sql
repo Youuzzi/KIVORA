@@ -535,9 +535,9 @@ DECLARE
   actor_user_state "user_status";
   actor_role "platform_role";
 BEGIN
-  SELECT grant."expires_at",
-         grant."effective_at",
-         grant."revoked_at",
+  SELECT support_grant."expires_at",
+         support_grant."effective_at",
+         support_grant."revoked_at",
          request."organization_id",
          request."requester_staff_identity_id",
          request."scope",
@@ -551,11 +551,11 @@ BEGIN
          request_scope,
          request_state,
          organization_state
-    FROM "support_grants" AS grant
-    INNER JOIN "support_grant_requests" AS request ON request."id" = grant."request_id"
+    FROM "support_grants" AS support_grant
+    INNER JOIN "support_grant_requests" AS request ON request."id" = support_grant."request_id"
     INNER JOIN "organizations" AS organization ON organization."id" = request."organization_id"
-   WHERE grant."id" = NEW."grant_id"
-   FOR UPDATE OF grant;
+   WHERE support_grant."id" = NEW."grant_id"
+   FOR UPDATE OF support_grant;
 
   SELECT staff."status", account."status"
     INTO actor_state, actor_user_state
