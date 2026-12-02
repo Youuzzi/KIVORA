@@ -289,3 +289,43 @@ model AuthRateLimitBucket {
   @@index([expiresAt], map: "auth_rate_limit_buckets_expiry_idx")
   @@map("auth_rate_limit_buckets")
 }
+
+enum SecurityAuditActorDomain {
+  CUSTOMER
+  PLATFORM
+  SYSTEM
+
+  @@map("security_audit_actor_domain")
+}
+
+enum SecurityAuditOutcome {
+  SUCCEEDED
+  DENIED
+  FAILED
+
+  @@map("security_audit_outcome")
+}
+
+model SecurityAuditEvent {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  actorDomain            SecurityAuditActorDomain @map("actor_domain")
+  actorUserId            String?                 @map("actor_user_id") @db.Uuid
+  actorStaffIdentityId   String?                 @map("actor_staff_identity_id") @db.Uuid
+  organizationId         String?                 @map("organization_id") @db.Uuid
+  sessionId              String?                 @map("session_id") @db.Uuid
+  eventType              String                  @map("event_type") @db.VarChar(128)
+  targetType             String?                 @map("target_type") @db.VarChar(64)
+  targetId               String?                 @map("target_id") @db.VarChar(128)
+  outcome                SecurityAuditOutcome
+  reasonCode             String?                 @map("reason_code") @db.VarChar(64)
+  requestId              String?                 @map("request_id") @db.VarChar(128)
+  metadata               Json                    @default("{}") @db.JsonB
+  occurredAt             DateTime                @default(now()) @map("occurred_at") @db.Timestamptz(3)
+
+  @@index([organizationId, occurredAt(sort: Desc)], map: "security_audit_events_org_occurred_idx")
+  @@index([actorUserId, occurredAt(sort: Desc)], map: "security_audit_events_user_occurred_idx")
+  @@index([actorStaffIdentityId, occurredAt(sort: Desc)], map: "security_audit_events_staff_occurred_idx")
+  @@index([eventType, occurredAt(sort: Desc)], map: "security_audit_events_type_occurred_idx")
+  @@index([requestId], map: "security_audit_events_request_idx")
+  @@map("security_audit_events")
+}
