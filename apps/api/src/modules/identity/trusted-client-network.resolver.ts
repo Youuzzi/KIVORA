@@ -50,11 +50,7 @@ export class TrustedClientNetworkResolver {
   }
 
   resolveClientNetwork(clientIp: string): string {
-    if (
-      typeof clientIp !== 'string' ||
-      clientIp.length === 0 ||
-      clientIp !== clientIp.trim()
-    ) {
+    if (typeof clientIp !== 'string' || clientIp.length === 0 || clientIp !== clientIp.trim()) {
       throw new Error('A trusted client IP address is required for rate limiting.');
     }
 
