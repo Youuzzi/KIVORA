@@ -1,6 +1,6 @@
 # Platform WebAuthn Security
 
-**Status:** Credential and challenge persistence is merged in PR #35. PR #36 adds internal server-side ceremony verification using the pinned @simplewebauthn/server 14.1.0 package. Purpose-bound step-up and public authentication endpoints remain unimplemented. This document does not claim that the entire MFA release gate is complete.
+**Status:** Credential/challenge persistence is merged in PR #35; server-side WebAuthn verification is merged in PR #36; PR #37 implements internal purpose-bound, one-time MFA step-up for support-grant actions. No public authentication, enrollment, recovery, or support-grant endpoints are exposed. Initial trust-root bootstrap, credential lifecycle, rate limits, and abuse controls remain release gates.
 
 ## Security boundary
 
@@ -45,9 +45,9 @@ Each challenge is bound to:
 
 Challenge claims cannot be changed. The internal service claims and audits a challenge in a transaction before attempting cryptographic verification; therefore invalid responses also consume the challenge and cannot be retried. Consumption is terminal and must occur once, before expiry, while the exact session and staff/user identities remain active. PostgreSQL row locks serialize concurrent consumption. Expired or consumed challenges are rejected even if cleanup has not run.
 
-## Required server-side verification
+## Server-side verification contract
 
-Before creating a credential or consuming a challenge, the future verifier must validate at minimum:
+PR #36 enforces the following checks before accepting registration or authentication ceremonies:
 
 1. Exact ceremony type and one-time challenge match.
 2. Exact configured RP ID and strict allowed-origin match.
@@ -61,12 +61,22 @@ Before creating a credential or consuming a challenge, the future verifier must 
 
 The verifier uses the maintained @simplewebauthn/server package pinned to 14.1.0. The package documents support for Node.js LTS 22 and higher, matching the repository runtime. Registration and authentication call the package verification functions with an expected-challenge digest callback, explicit RP ID, allowed origin(s), and requireUserVerification=true. Registration options require user verification and a discoverable credential; attestation is set to none to avoid collecting authenticator identity while still validating credential structure and user-verification flags. The supported credential algorithms are explicitly limited to ES256 and RS256. RP ID and allowed origins come from validated deployment configuration, never request headers supplied by an untrusted client.
 
-## Purpose-bound step-up is a separate gate
+## Purpose-bound step-up evidence (ADR-0006 / PR #37)
 
-A valid authentication ceremony is not automatically authorization for every privileged action. The next increment must issue short-lived, one-time step-up evidence bound to the exact staff identity, session, and closed purpose/action identifier. At minimum, support-grant request, approval/rejection, revoke, and metadata-read use must have distinct purposes. Consumption must revalidate session, user, staff status, current role, and purpose under transaction locks; replay, cross-session use, expiry, and audit failure must fail closed.
+A successful assertion now issues an opaque 256-bit evidence token only after the verifier validates the assertion, required user verification, exact RP ID/origin, credential counter, and live session/role context.
+
+- The authentication challenge stores a closed purpose and digest of the canonical action payload. Completion must repeat the exact same purpose and action; mismatch consumes the challenge but issues no evidence.
+- The raw evidence token is returned once. PostgreSQL stores only its domain-separated SHA-256 digest.
+- Evidence binds the exact staff identity, exact PLATFORM browser session, purpose, and action digest. Its lifetime is at most two minutes.
+- The supported purposes are `SUPPORT_GRANT_REQUEST`, `SUPPORT_GRANT_APPROVE`, `SUPPORT_GRANT_REJECT`, `SUPPORT_GRANT_CANCEL`, `SUPPORT_GRANT_REVOKE`, and `SUPPORT_GRANT_METADATA_READ`.
+- The canonical action digest covers the organization/case/reason/duration for requests; request/decision/reason for approval or rejection; request/reason for cancellation; grant/reason for revocation; and grant ID for metadata reads.
+- The support-grant service consumes evidence exactly once in the same transaction as the protected action/access event and success audit. It locks and revalidates the active session, user, staff identity, and current role.
+- Missing, expired, replayed, cross-session, wrong-purpose, changed-action, revoked-session, and revoked-role evidence is denied. Auth-data or audit persistence failures fail closed.
+
+The evidence service is internal only. It does not make a session assurance label a substitute for fresh proof and does not add public routes.
 
 ## Audit and exposure
 
-Credential registration, credential revocation, successful authentication, failed verification, and step-up issuance/consumption require security audit events in the same transaction as the relevant state change where applicable. Audit metadata must never include raw challenges, credential assertions, attestation objects, public-key bytes, tokens, OTPs, or recovery secrets.
+Credential registration, successful authentication, failed verification, step-up issuance, step-up consumption, and step-up denial require security audit events in the same transaction as the relevant state change where applicable. Audit metadata must never include raw challenges, credential assertions, attestation objects, public-key bytes, tokens, OTPs, or recovery secrets.
 
-This persistence increment adds no HTTP routes and does not enable support-grant use. Do not relax the current release gate until cryptographic verification and purpose-bound step-up have passed positive, negative, replay, concurrency, and PostgreSQL integration tests.
+PR #37 adds no HTTP routes. Support-grant service operations now require purpose-bound evidence internally, but no support-grant HTTP route may be exposed until initial trust-root bootstrap, credential enrollment/revocation/recovery, rate limits, abuse controls, and end-to-end HTTP security tests are complete.
