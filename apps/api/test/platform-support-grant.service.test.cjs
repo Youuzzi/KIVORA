@@ -171,7 +171,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
 
   async function readOrganizationMetadata(identity, role, grantId, correlationId) {
     const action = { purpose: 'SUPPORT_GRANT_METADATA_READ', grantId };
-    const token = await issueStepUp(identity, role, action);
+    const token = await issueStepUp(identity, action);
     return service.readOrganizationMetadata(
       principal(identity, role),
       grantId,
@@ -277,7 +277,7 @@ describe('Platform support grant service', { skip: !databaseUrl, timeout: 180000
         purpose: 'SUPPORT_GRANT_REQUEST',
         ...input,
       };
-      const token = await issueStepUp(requester, 'PLATFORM_SUPPORT', action);
+      const token = await issueStepUp(requester, action);
 
       await assert.rejects(
         service.requestGrant(
