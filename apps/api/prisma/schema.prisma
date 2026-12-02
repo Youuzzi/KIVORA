@@ -162,7 +162,7 @@ model Organization {
   updatedAt   DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   memberships             OrganizationMembership[]
   supportGrantRequests    SupportGrantRequest[]
-  supportGrantAccessEvents SupportGrantAccessEvent[]
+  supportGrantOrganizationMetadataScopes SupportGrantOrganizationMetadataScope[]
 
   @@map("organizations")
 }
@@ -301,6 +301,7 @@ model SupportGrantRequest {
   cancelledBy              PlatformStaffIdentity?   @relation("SupportGrantCanceller", fields: [cancelledByStaffIdentityId], references: [id], onDelete: Restrict)
   approval                 SupportGrantApproval?
   grant                    SupportGrant?
+  organizationMetadataScope SupportGrantOrganizationMetadataScope?
 
   @@unique([id, organizationId], map: "support_grant_requests_id_org_key")
   @@index([organizationId, status, requestedExpiresAt], map: "support_grant_requests_org_status_expiry_idx")
@@ -337,24 +338,40 @@ model SupportGrant {
   request                  SupportGrantRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
   approval                 SupportGrantApproval  @relation(fields: [approvalId, requestId], references: [id, requestId], onDelete: Restrict)
   revokedBy                PlatformStaffIdentity? @relation("SupportGrantRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
-  accessEvents             SupportGrantAccessEvent[]
+  organizationMetadataScope SupportGrantOrganizationMetadataScope?
 
+  @@unique([id, requestId], map: "support_grants_id_request_key")
   @@unique([approvalId, requestId], map: "support_grants_approval_request_key")
   @@index([expiresAt, revokedAt], map: "support_grants_expiry_revocation_idx")
   @@map("support_grants")
 }
 
+model SupportGrantOrganizationMetadataScope {
+  grantId       String                   @id @map("grant_id") @db.Uuid
+  requestId     String                   @map("request_id") @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  grant         SupportGrant             @relation(fields: [grantId, requestId], references: [id, requestId], onDelete: Restrict)
+  request       SupportGrantRequest      @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  organization  Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  accessEvents  SupportGrantAccessEvent[]
+
+  @@unique([grantId, requestId], map: "support_grant_org_metadata_scopes_grant_request_key")
+  @@unique([grantId, organizationId], map: "support_grant_org_metadata_scopes_grant_org_key")
+  @@unique([requestId, organizationId], map: "support_grant_org_metadata_scopes_request_org_key")
+  @@map("support_grant_organization_metadata_scopes")
+}
+
 model SupportGrantAccessEvent {
-  id                    String                @id @default(uuid()) @db.Uuid
-  grantId               String                @map("grant_id") @db.Uuid
-  organizationId        String                @map("organization_id") @db.Uuid
-  actorStaffIdentityId  String                @map("actor_staff_identity_id") @db.Uuid
+  id                    String                              @id @default(uuid()) @db.Uuid
+  grantId               String                              @map("grant_id") @db.Uuid
+  organizationId        String                              @map("organization_id") @db.Uuid
+  actorStaffIdentityId  String                              @map("actor_staff_identity_id") @db.Uuid
   scope                 SupportGrantScope
-  requestCorrelationId  String?               @map("request_correlation_id") @db.VarChar(128)
-  occurredAt            DateTime              @default(now()) @map("occurred_at") @db.Timestamptz(3)
-  grant                 SupportGrant          @relation(fields: [grantId], references: [id], onDelete: Restrict)
-  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  actor                 PlatformStaffIdentity @relation("SupportGrantAccessActor", fields: [actorStaffIdentityId], references: [id], onDelete: Restrict)
+  requestCorrelationId  String?                             @map("request_correlation_id") @db.VarChar(128)
+  occurredAt            DateTime                            @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  organizationMetadataScope SupportGrantOrganizationMetadataScope @relation(fields: [grantId, organizationId], references: [grantId, organizationId], onDelete: Restrict)
+  actor                 PlatformStaffIdentity               @relation("SupportGrantAccessActor", fields: [actorStaffIdentityId], references: [id], onDelete: Restrict)
 
   @@index([grantId, occurredAt], map: "support_grant_access_events_grant_time_idx")
   @@index([organizationId, occurredAt], map: "support_grant_access_events_org_time_idx")
