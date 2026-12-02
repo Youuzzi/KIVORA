@@ -45,6 +45,7 @@ Every ADR should contain:
 - [ADR-0003: Stage 2 Schema and Security Decisions](ADR-0003-stage-2-schema-security-decisions.md) — ratified invitation/membership lifecycle, domain-bound sessions, platform role cardinality, active-OWNER integrity, typed support scopes, MFA assurance, audit retention, and RLS sequencing.
 - [ADR-0004: Platform WebAuthn Credential and Challenge Persistence](ADR-0004-platform-webauthn-persistence.md) — accepted platform credential registry, session-bound short-lived challenge persistence, and PostgreSQL lifecycle invariants.
 - [ADR-0005: Platform WebAuthn Verification Library and Policy](ADR-0005-platform-webauthn-verifier.md) — pins the maintained server verifier and sets strict RP/origin, user-verification, attestation, and algorithm policy.
+- [ADR-0006: Purpose-Bound Platform MFA Step-Up Evidence](ADR-0006-purpose-bound-platform-mfa-step-up.md) — binds WebAuthn assertions to exact support-grant actions, sessions, short-lived one-time evidence, and transactional consumption.
 
 ## Review rules
 
