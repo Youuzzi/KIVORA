@@ -286,7 +286,11 @@ export class AuthorizationPolicyService {
     }
 
     if (permission === 'role.assign' || permission === 'member.invite') {
-      if (!context.targetRole || !CUSTOMER_ROLES.has(context.targetRole) || context.targetRole === 'OWNER') {
+      if (
+        !context.targetRole ||
+        !CUSTOMER_ROLES.has(context.targetRole) ||
+        context.targetRole === 'OWNER'
+      ) {
         deny();
       }
       if (
@@ -300,7 +304,9 @@ export class AuthorizationPolicyService {
 
     if (
       ['member.update', 'member.suspend', 'member.remove'].includes(permission) &&
-      (!context.targetRole || !CUSTOMER_ROLES.has(context.targetRole) || context.targetRole === 'OWNER')
+      (!context.targetRole ||
+        !CUSTOMER_ROLES.has(context.targetRole) ||
+        context.targetRole === 'OWNER')
     ) {
       deny();
     }
