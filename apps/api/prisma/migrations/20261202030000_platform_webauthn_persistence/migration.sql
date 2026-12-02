@@ -186,8 +186,6 @@ DECLARE
   session_user_id UUID;
   session_staff_id UUID;
   session_domain "session_principal_domain";
-  session_staff_id UUID;
-  session_domain "session_principal_domain";
   session_revoked_at TIMESTAMPTZ(3);
   session_idle_expiry TIMESTAMPTZ(3);
   session_absolute_expiry TIMESTAMPTZ(3);
@@ -243,6 +241,8 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
+  session_staff_id UUID;
+  session_domain "session_principal_domain";
   session_revoked_at TIMESTAMPTZ(3);
   session_idle_expiry TIMESTAMPTZ(3);
   session_absolute_expiry TIMESTAMPTZ(3);
