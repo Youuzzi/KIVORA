@@ -73,7 +73,7 @@ BEGIN
   END IF;
 
   IF NEW."consumed_at" IS NULL OR OLD."expires_at" <= clock_timestamp()
-     OR NEW."consumed_at" < OLD."created_at"
+     OR NEW."consumed_at" < clock_timestamp() - INTERVAL '5 seconds'
      OR NEW."consumed_at" > OLD."expires_at"
      OR NEW."consumed_at" > clock_timestamp() + INTERVAL '5 seconds' THEN
     RAISE EXCEPTION 'WebAuthn challenge may only be consumed once while valid';
@@ -309,6 +309,7 @@ BEGIN
      OR OLD."expires_at" <= clock_timestamp()
      OR NEW."consumed_at" < OLD."verified_at"
      OR NEW."consumed_at" > OLD."expires_at"
+     OR NEW."consumed_at" < clock_timestamp() - INTERVAL '5 seconds'
      OR NEW."consumed_at" > clock_timestamp() + INTERVAL '5 seconds' THEN
     RAISE EXCEPTION 'MFA step-up evidence may only be consumed once while valid';
   END IF;
