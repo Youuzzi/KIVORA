@@ -26,6 +26,7 @@ const CHALLENGE_TTL_MS = 4 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CREDENTIAL_ID_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/;
+const AAGUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface LockedPlatformContext {
   session_id: string;
@@ -179,7 +180,7 @@ export class PlatformWebAuthnService {
     if (
       !CREDENTIAL_ID_PATTERN.test(credential.id) ||
       Buffer.from(credential.id, 'base64url').toString('base64url') !== credential.id ||
-      !UUID_PATTERN.test(info.aaguid) ||
+      !AAGUID_PATTERN.test(info.aaguid) ||
       !Number.isInteger(credential.counter) ||
       credential.counter < 0
     ) {
@@ -400,11 +401,12 @@ export class PlatformWebAuthnService {
           FOR UPDATE
         `;
 
+        const currentCredential = locked[0];
         if (
-          locked.length !== 1 ||
-          locked[0].revoked_at !== null ||
-          locked[0].sign_count !== credential.signCount ||
-          (locked[0].last_used_at?.getTime() ?? null) !==
+          !currentCredential ||
+          currentCredential.revoked_at !== null ||
+          currentCredential.sign_count !== credential.signCount ||
+          (currentCredential.last_used_at?.getTime() ?? null) !==
             (credential.lastUsedAt?.getTime() ?? null)
         ) {
           return null;
@@ -464,7 +466,6 @@ export class PlatformWebAuthnService {
   private async authorizeCredentialManagement(
     principal: PlatformAuthorizationPrincipal,
   ): Promise<void> {
-    await this.authorization.authorizePlatform(principal, 'platform.mfa.credential.manage');
     if (
       principal.domain !== 'PLATFORM' ||
       principal.sessionPrincipalDomain !== 'PLATFORM' ||
@@ -475,6 +476,7 @@ export class PlatformWebAuthnService {
     ) {
       throw new UnauthorizedException('An active platform session is required.');
     }
+    await this.authorization.authorizePlatform(principal, 'platform.mfa.credential.manage');
   }
 
   private async assertCurrentPlatformContext(
@@ -563,7 +565,8 @@ export class PlatformWebAuthnService {
           FOR UPDATE
         `;
 
-        if (rows.length !== 1) {
+        const challengeRow = rows[0];
+        if (!challengeRow) {
           throw new UnauthorizedException('WebAuthn challenge is invalid or no longer available.');
         }
 
@@ -585,7 +588,7 @@ export class PlatformWebAuthnService {
           metadata: { authMethod: 'WEBAUTHN' },
         });
 
-        return { challenge_digest: rows[0].challenge_digest };
+        return { challenge_digest: challengeRow.challenge_digest };
       });
     } catch (error) {
       if (error instanceof UnauthorizedException) {
@@ -618,10 +621,12 @@ export class PlatformWebAuthnService {
   }
 
   private webAuthnUserId(staffIdentityId: string): Uint8Array {
-    return createHash('sha256')
-      .update('KIVORA:PLATFORM:WEBAUTHN:USER:')
-      .update(staffIdentityId)
-      .digest();
+    return new Uint8Array(
+      createHash('sha256')
+        .update('KIVORA:PLATFORM:WEBAUTHN:USER:')
+        .update(staffIdentityId)
+        .digest(),
+    );
   }
 
   private digestChallenge(challenge: string): string {
