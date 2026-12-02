@@ -686,13 +686,13 @@ export class PlatformWebAuthnService {
     );
   }
 
-  private webAuthnUserId(staffIdentityId: string): Uint8Array {
+  private webAuthnUserId(staffIdentityId: string): Uint8Array<ArrayBuffer> {
     const digest = createHash('sha256')
       .update('KIVORA:PLATFORM:WEBAUTHN:USER:')
       .update(staffIdentityId)
       .digest();
     const userIdBuffer = new ArrayBuffer(32);
-    const userId = new Uint8Array(userIdBuffer);
+    const userId = new Uint8Array(userIdBuffer) as Uint8Array<ArrayBuffer>;
     userId.set(digest);
     return userId;
   }
