@@ -60,6 +60,28 @@ enum PlatformRole {
   @@map("platform_role")
 }
 
+enum SupportGrantRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+
+  @@map("support_grant_request_status")
+}
+
+enum SupportGrantDecision {
+  APPROVED
+  REJECTED
+
+  @@map("support_grant_decision")
+}
+
+enum SupportGrantScope {
+  ORGANIZATION_METADATA_READ
+
+  @@map("support_grant_scope")
+}
+
 enum SessionPrincipalDomain {
   CUSTOMER
   PLATFORM
@@ -138,7 +160,9 @@ model Organization {
   archivedAt  DateTime?                @map("archived_at") @db.Timestamptz(3)
   createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  memberships OrganizationMembership[]
+  memberships             OrganizationMembership[]
+  supportGrantRequests    SupportGrantRequest[]
+  supportGrantAccessEvents SupportGrantAccessEvent[]
 
   @@map("organizations")
 }
@@ -193,6 +217,11 @@ model PlatformStaffIdentity {
   roleAssignments PlatformRoleAssignment[] @relation("PlatformRoleTarget")
   assignedRoleAssignments PlatformRoleAssignment[] @relation("PlatformRoleAssigner")
   revokedRoleAssignments PlatformRoleAssignment[] @relation("PlatformRoleRevoker")
+  requestedSupportGrants SupportGrantRequest[] @relation("SupportGrantRequester")
+  cancelledSupportGrants SupportGrantRequest[] @relation("SupportGrantCanceller")
+  approvedSupportGrants SupportGrantApproval[] @relation("SupportGrantApprover")
+  revokedSupportGrants SupportGrant[] @relation("SupportGrantRevoker")
+  supportGrantAccessEvents SupportGrantAccessEvent[] @relation("SupportGrantAccessActor")
 
   @@unique([id, userId], map: "platform_staff_identities_id_user_key")
   @@map("platform_staff_identities")
@@ -251,6 +280,85 @@ enum EmailOutboxStatus {
   DEAD
 
   @@map("email_outbox_status")
+}
+
+model SupportGrantRequest {
+  id                       String                   @id @default(uuid()) @db.Uuid
+  organizationId           String                   @map("organization_id") @db.Uuid
+  requesterStaffIdentityId String                   @map("requester_staff_identity_id") @db.Uuid
+  caseReference            String                   @map("case_reference") @db.VarChar(100)
+  reason                   String                   @db.VarChar(500)
+  scope                    SupportGrantScope
+  requestedExpiresAt       DateTime                 @map("requested_expires_at") @db.Timestamptz(3)
+  status                   SupportGrantRequestStatus @default(PENDING)
+  cancelledAt              DateTime?                @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByStaffIdentityId String?                @map("cancelled_by_staff_identity_id") @db.Uuid
+  cancellationReason       String?                  @map("cancellation_reason") @db.VarChar(500)
+  createdAt                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization             Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  requester                PlatformStaffIdentity    @relation("SupportGrantRequester", fields: [requesterStaffIdentityId], references: [id], onDelete: Restrict)
+  cancelledBy              PlatformStaffIdentity?   @relation("SupportGrantCanceller", fields: [cancelledByStaffIdentityId], references: [id], onDelete: Restrict)
+  approval                 SupportGrantApproval?
+  grant                    SupportGrant?
+
+  @@unique([id, organizationId], map: "support_grant_requests_id_org_key")
+  @@index([organizationId, status, requestedExpiresAt], map: "support_grant_requests_org_status_expiry_idx")
+  @@index([requesterStaffIdentityId, status, createdAt], map: "support_grant_requests_requester_status_idx")
+  @@map("support_grant_requests")
+}
+
+model SupportGrantApproval {
+  id                    String                @id @default(uuid()) @db.Uuid
+  requestId             String                @unique(map: "support_grant_approvals_request_id_key") @map("request_id") @db.Uuid
+  approverStaffIdentityId String              @map("approver_staff_identity_id") @db.Uuid
+  decision              SupportGrantDecision
+  decisionReason        String                @map("decision_reason") @db.VarChar(500)
+  decidedAt             DateTime              @default(now()) @map("decided_at") @db.Timestamptz(3)
+  request               SupportGrantRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  approver              PlatformStaffIdentity @relation("SupportGrantApprover", fields: [approverStaffIdentityId], references: [id], onDelete: Restrict)
+  grant                 SupportGrant?
+
+  @@unique([id, requestId], map: "support_grant_approvals_id_request_key")
+  @@index([approverStaffIdentityId, decidedAt], map: "support_grant_approvals_approver_time_idx")
+  @@map("support_grant_approvals")
+}
+
+model SupportGrant {
+  id                       String                @id @default(uuid()) @db.Uuid
+  requestId                String                @unique(map: "support_grants_request_id_key") @map("request_id") @db.Uuid
+  approvalId               String                @unique(map: "support_grants_approval_id_key") @map("approval_id") @db.Uuid
+  effectiveAt              DateTime              @default(now()) @map("effective_at") @db.Timestamptz(3)
+  expiresAt                DateTime              @map("expires_at") @db.Timestamptz(3)
+  revokedAt                DateTime?             @map("revoked_at") @db.Timestamptz(3)
+  revokedByStaffIdentityId String?               @map("revoked_by_staff_identity_id") @db.Uuid
+  revocationReason         String?               @map("revocation_reason") @db.VarChar(500)
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  request                  SupportGrantRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  approval                 SupportGrantApproval  @relation(fields: [approvalId, requestId], references: [id, requestId], onDelete: Restrict)
+  revokedBy                PlatformStaffIdentity? @relation("SupportGrantRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
+  accessEvents             SupportGrantAccessEvent[]
+
+  @@index([expiresAt, revokedAt], map: "support_grants_expiry_revocation_idx")
+  @@map("support_grants")
+}
+
+model SupportGrantAccessEvent {
+  id                    String                @id @default(uuid()) @db.Uuid
+  grantId               String                @map("grant_id") @db.Uuid
+  organizationId        String                @map("organization_id") @db.Uuid
+  actorStaffIdentityId  String                @map("actor_staff_identity_id") @db.Uuid
+  scope                 SupportGrantScope
+  requestCorrelationId  String?               @map("request_correlation_id") @db.VarChar(128)
+  occurredAt            DateTime              @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  grant                 SupportGrant          @relation(fields: [grantId], references: [id], onDelete: Restrict)
+  organization          Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  actor                 PlatformStaffIdentity @relation("SupportGrantAccessActor", fields: [actorStaffIdentityId], references: [id], onDelete: Restrict)
+
+  @@index([grantId, occurredAt], map: "support_grant_access_events_grant_time_idx")
+  @@index([organizationId, occurredAt], map: "support_grant_access_events_org_time_idx")
+  @@index([actorStaffIdentityId, occurredAt], map: "support_grant_access_events_actor_time_idx")
+  @@map("support_grant_access_events")
 }
 
 model EmailOutboxMessage {
