@@ -21,6 +21,9 @@ Assume hostile clients, leaked project credentials, compromised dependencies, ma
 - A persisted MFA assurance label is not proof of a verified or fresh ceremony. Support-grant requests, approvals, rejections, cancellations, revocations, and metadata reads require purpose-bound WebAuthn evidence, bound to the exact staff identity, session, and canonical action digest, expiring within two minutes and consumed once in the protected transaction.
 - Never store authenticator private keys, raw WebAuthn assertions, raw challenges, OTPs, or recovery secrets in logs or audit metadata.
 - Define MFA enrollment, credential revocation, recovery, and account-compromise procedures before production launch.
+- Establish the first PLATFORM_OWNER only through an accepted, one-time, out-of-band, dual-control bootstrap procedure; never through a public setup endpoint, universal seed, or routine role-governance bypass.
+- Keep trust-root recovery separate from ordinary role governance and support grants. Recovery requires independent identity proofing, protected recovery custody, transaction-bound audit, and fail-closed behavior.
+- WebAuthn challenge issuance/completion, credential lifecycle, bootstrap, and recovery require dedicated abuse controls before any corresponding public route is exposed.
 - See [Platform WebAuthn Security](PLATFORM_WEBAUTHN.md) for the platform-staff verification and persistence contract.
 
 ## 3. Tenant isolation
