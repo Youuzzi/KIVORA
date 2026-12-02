@@ -46,7 +46,10 @@ jobs:
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
       - name: Check formatting
-        run: pnpm exec prettier apps/api/test/trusted-client-network-resolver.test.cjs
+        run: |
+          pnpm exec prettier --version
+          pnpm --filter @kivora/api exec prettier --version
+          pnpm --filter @kivora/api exec prettier test/trusted-client-network-resolver.test.cjs
       - name: Lint workspaces
         run: pnpm lint
       - name: Typecheck
