@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
 import { PasswordHasher } from './password-hasher';
 import { AuthRateLimitService, AuthRateLimitAction } from './auth-rate-limit.service';
+import { SecurityAuditService } from '../audit/security-audit.service';
 
 interface TokenOwnerRecord {
   user_id: string;
@@ -32,6 +33,7 @@ export class IdentityTokenConsumptionService {
     private readonly prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
     private readonly rateLimit: AuthRateLimitService,
+    private readonly audit: SecurityAuditService,
   ) {}
 
   async consumeEmailVerification(rawToken: string, networkIdentifier: string): Promise<void> {
@@ -83,6 +85,15 @@ export class IdentityTokenConsumptionService {
         await transaction.emailVerificationToken.updateMany({
           where: { userId: user.id, consumedAt: null },
           data: { consumedAt: now },
+        });
+
+        await this.audit.record(transaction, {
+          actorDomain: 'CUSTOMER',
+          actorUserId: user.id,
+          eventType: 'IDENTITY.EMAIL_VERIFICATION_COMPLETED',
+          targetType: 'IDENTITY_TOKEN',
+          targetId: token.id,
+          outcome: 'SUCCEEDED',
         });
       },
       { maxWait: 5000, timeout: 10000 },
@@ -164,6 +175,16 @@ export class IdentityTokenConsumptionService {
         await transaction.passwordResetToken.updateMany({
           where: { userId: user.id, consumedAt: null },
           data: { consumedAt: now },
+        });
+
+        await this.audit.record(transaction, {
+          actorDomain: 'CUSTOMER',
+          actorUserId: user.id,
+          eventType: 'IDENTITY.PASSWORD_RESET_COMPLETED',
+          targetType: 'IDENTITY_TOKEN',
+          targetId: token.id,
+          outcome: 'SUCCEEDED',
+          metadata: { sessionRevokedCount: revokedSessions.count },
         });
 
         return { revokedSessionCount: revokedSessions.count };
