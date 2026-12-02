@@ -2,38 +2,39 @@
 
 **Status:** Implemented baseline; each gate remains subject to its recorded CI evidence.
 
-## Required pull-request checks
+## Workflow triggers
+
+GitHub Actions runs the quality workflow for pull requests and for pushes to `main`, `feat/**`, `fix/**`, and `chore/**` branches. Feature-branch push validation provides a pre-PR gate; pull-request validation remains required before merge.
+
+## Required CI checks
 
 The GitHub Actions workflow runs these checks in order:
 
 1. Frozen pnpm workspace installation.
-2. Prettier formatting check.
-3. Workspace lint.
-4. TypeScript typecheck.
-5. Production builds for workspaces that define a build script.
-6. Workspace tests.
-7. Prisma schema validation using a disposable CI-only connection string.
+2. Prisma schema validation.
+3. Prisma Client generation.
+4. Apply all committed migrations to a disposable PostgreSQL 16 database.
+5. Prettier formatting check.
+6. Workspace lint.
+7. TypeScript typecheck.
+8. Production builds for workspaces that define a build script.
+9. Workspace tests, including PostgreSQL-backed integration tests when the CI database is configured.
 
-The Prisma validation step parses and validates the schema; it does not connect to or provision a database.
+The PostgreSQL service and connection string are CI-only. They do not provision or connect to a developer or production database.
 
 ## API test baseline
 
-API unit tests use Node.js built-in `node:test` and run against the compiled API output. The initial suite verifies runtime configuration parsing:
+API tests use Node.js built-in `node:test` and run against the compiled API output. The suite includes focused unit tests and PostgreSQL-backed integration tests for schema constraints, transaction behavior, lifecycle services, authorization, and audit persistence.
 
-- Default API port and local CORS origin.
-- Valid custom port and multiple allowed origins.
-- Rejection of non-integer and out-of-range ports.
-- Rejection of empty, malformed, non-HTTP, path-bearing, or credential-bearing CORS values.
-
-Runtime configuration is validated before NestJS starts listening. Invalid configuration must fail startup rather than silently falling back to an unsafe value.
+A passing test suite is evidence for the tested behaviors and fixtures only; it does not imply that unimplemented HTTP authentication, authorization, or business workflows are complete.
 
 ## Scope and limitations
 
 - The current health endpoint is a process-level health check, not a database readiness check.
-- Prisma schema validation does not prove database connectivity, migration safety, or tenant isolation.
-- The initial API tests do not constitute authentication, authorization, or integration coverage.
+- Applying migrations to disposable PostgreSQL verifies that the committed migration chain can be applied from an empty database; it does not prove production migration safety, rollback strategy, or upgrade behavior for every historical database state.
+- PostgreSQL integration tests verify only the covered persistence and service contracts; they do not establish complete tenant isolation across future business modules.
 - Production deployment, secret management, observability, and database lifecycle remain future work.
 
 ## Evidence
 
-The pull-request CI run is the authoritative evidence for the exact commit under review. A previous successful run does not validate later commits. Do not mark a gate verified until the workflow for the current commit has completed successfully.
+A successful workflow run for the exact head commit is the authoritative CI evidence. A previous successful run does not validate later commits. Branch-push CI should be green before opening or marking a pull request ready for review; pull-request CI must also complete successfully before merge. Do not mark a gate verified until the workflow for the current commit has completed successfully.
