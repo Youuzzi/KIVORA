@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type {
-  Prisma,
-  SecurityAuditActorDomain,
-  SecurityAuditOutcome,
-} from '@prisma/client';
+import type { Prisma, SecurityAuditActorDomain, SecurityAuditOutcome } from '@prisma/client';
 
 export type SecurityAuditMetadataValue = string | number | boolean | null;
 export type SecurityAuditMetadata = Record<string, SecurityAuditMetadataValue>;
@@ -59,10 +55,7 @@ function validateOptionalUuid(value: string | null | undefined): void {
 
 @Injectable()
 export class SecurityAuditService {
-  async record(
-    transaction: Prisma.TransactionClient,
-    input: RecordSecurityAuditEventInput,
-  ) {
+  async record(transaction: Prisma.TransactionClient, input: RecordSecurityAuditEventInput) {
     const actorUserId = input.actorUserId ?? null;
     const actorStaffIdentityId = input.actorStaffIdentityId ?? null;
     const organizationId = input.organizationId ?? null;
@@ -79,11 +72,9 @@ export class SecurityAuditService {
     validateOptionalUuid(sessionId);
 
     if (
-      (input.actorDomain === 'CUSTOMER' &&
-        (!actorUserId || actorStaffIdentityId !== null)) ||
+      (input.actorDomain === 'CUSTOMER' && (!actorUserId || actorStaffIdentityId !== null)) ||
       (input.actorDomain === 'PLATFORM' && (!actorUserId || !actorStaffIdentityId)) ||
-      (input.actorDomain === 'SYSTEM' &&
-        (actorUserId !== null || actorStaffIdentityId !== null)) ||
+      (input.actorDomain === 'SYSTEM' && (actorUserId !== null || actorStaffIdentityId !== null)) ||
       !['CUSTOMER', 'PLATFORM', 'SYSTEM'].includes(input.actorDomain) ||
       !['SUCCEEDED', 'DENIED', 'FAILED'].includes(input.outcome) ||
       !EVENT_TYPE_PATTERN.test(input.eventType) ||
@@ -112,9 +103,7 @@ export class SecurityAuditService {
           value === null ||
           typeof value === 'boolean' ||
           (typeof value === 'number' && Number.isFinite(value)) ||
-          (typeof value === 'string' &&
-            value.length <= 256 &&
-            !EMAIL_PATTERN.test(value))
+          (typeof value === 'string' && value.length <= 256 && !EMAIL_PATTERN.test(value))
         )
       ) {
         invalidAuditEvent();
