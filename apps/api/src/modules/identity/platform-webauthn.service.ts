@@ -526,6 +526,7 @@ export class PlatformWebAuthnService {
           data: {
             staffIdentityId: principal.staffIdentityId,
             browserSessionId: principal.sessionId!,
+            challengeId: challenge.id,
             purpose: challenge.purpose,
             actionDigest: challenge.action_digest,
             tokenDigest,
