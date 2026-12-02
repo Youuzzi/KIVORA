@@ -541,7 +541,7 @@ EXECUTE FUNCTION "reject_support_grant_delete"();
 CREATE FUNCTION "validate_support_grant_organization_metadata_scope_insert"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 DECLARE
   request_organization UUID;
   request_scope "support_grant_scope";
@@ -579,7 +579,7 @@ BEGIN
 
   RETURN NEW;
 END;
-$;
+$$;
 
 CREATE TRIGGER "support_grant_organization_metadata_scopes_insert_guard"
 BEFORE INSERT ON "support_grant_organization_metadata_scopes"
@@ -589,12 +589,12 @@ EXECUTE FUNCTION "validate_support_grant_organization_metadata_scope_insert"();
 CREATE FUNCTION "reject_support_grant_scope_mutation"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Support grant resource scopes are immutable';
   RETURN NULL;
 END;
-$;
+$$;
 
 CREATE TRIGGER "support_grant_organization_metadata_scopes_immutable"
 BEFORE UPDATE OR DELETE ON "support_grant_organization_metadata_scopes"
