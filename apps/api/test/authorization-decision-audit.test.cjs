@@ -154,7 +154,9 @@ describe('Authorization decision audit service', () => {
   });
 
   it('fails closed when the audit writer cannot persist an allowed decision', async () => {
-    const { service } = harness({ auditError: new Error('audit store unavailable') });
+    const { service } = harness({
+      auditError: new Error('audit store unavailable'),
+    });
 
     await assert.rejects(
       service.authorizeCustomer(customer(), 'organization.read', {
