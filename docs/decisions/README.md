@@ -44,6 +44,7 @@ Every ADR should contain:
 - [ADR-0002: Customer Authorization and Platform Staff Governance](ADR-0002-customer-authorization-platform-governance.md) — accepted four customer roles, six separate platform roles, support-grant controls, and MFA requirements.
 - [ADR-0003: Stage 2 Schema and Security Decisions](ADR-0003-stage-2-schema-security-decisions.md) — ratified invitation/membership lifecycle, domain-bound sessions, platform role cardinality, active-OWNER integrity, typed support scopes, MFA assurance, audit retention, and RLS sequencing.
 - [ADR-0004: Platform WebAuthn Credential and Challenge Persistence](ADR-0004-platform-webauthn-persistence.md) — accepted platform credential registry, session-bound short-lived challenge persistence, and PostgreSQL lifecycle invariants.
+- [ADR-0005: Platform WebAuthn Verification Library and Policy](ADR-0005-platform-webauthn-verifier.md) — pins the maintained server verifier and sets strict RP/origin, user-verification, attestation, and algorithm policy.
 
 ## Review rules
 
