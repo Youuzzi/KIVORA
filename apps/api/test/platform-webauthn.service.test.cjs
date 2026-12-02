@@ -536,6 +536,7 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
       assert.ok(verified.expiresAt > Date.now());
       assert.equal(evidence.staffIdentityId, principal.staff.id);
       assert.equal(evidence.browserSessionId, principal.session.id);
+      assert.equal(evidence.challengeId, started.challengeId);
       assert.equal(evidence.purpose, action.purpose);
       assert.equal(evidence.actionDigest, digestPlatformMfaStepUpAction(action));
       assert.equal(evidence.tokenDigest, tokenDigest);
