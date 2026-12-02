@@ -2,7 +2,8 @@ import { ConflictException, ForbiddenException, Injectable } from '@nestjs/commo
 import type { PlatformRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { SecurityAuditService } from '../audit/security-audit.service';
-import { AuthorizationDecisionService, type PlatformAuthorizationPrincipal } from './authorization-decision.service';
+import { AuthorizationDecisionService } from './authorization-decision.service';
+import type { PlatformAuthorizationPrincipal } from './authorization-policy.service';
 
 interface LockedStaffIdentity {
   id: string;
@@ -179,7 +180,7 @@ export class PlatformRoleGovernanceService {
          INNER JOIN "users" AS account ON account."id" = staff."user_id"
         WHERE staff."id" IN ($1::uuid, $2::uuid)
         ORDER BY staff."id"
-        FOR UPDATE OF staff`,
+        FOR UPDATE OF staff, account`,
       actorStaffIdentityId,
       targetStaffIdentityId,
     );
