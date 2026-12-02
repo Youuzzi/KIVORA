@@ -166,12 +166,12 @@ EXECUTE FUNCTION "protect_platform_webauthn_credential_update"();
 CREATE FUNCTION "reject_platform_webauthn_credential_delete"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'Platform WebAuthn credentials are retained; revoke instead of deleting';
   RETURN NULL;
 END;
-$;
+$$;
 
 CREATE TRIGGER "platform_webauthn_credentials_no_delete"
 BEFORE DELETE ON "platform_webauthn_credentials"
