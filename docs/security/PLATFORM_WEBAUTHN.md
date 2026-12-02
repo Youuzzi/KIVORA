@@ -18,7 +18,7 @@ platform_webauthn_credentials stores credentials owned by one PlatformStaffIdent
 - Optional AAGUID, credential device type, backup-state flag, and allowlisted transports.
 - Creation, last-use, and terminal revocation timestamps.
 
-Credential identity, owner, public key, AAGUID, device type, transports, and creation time are immutable. Signature counters cannot decrease. Last-use timestamps cannot move backward. A revoked credential cannot be used or modified, and revocation cannot be reversed. Credential rows are retained as security evidence and cannot be deleted through ordinary lifecycle operations.
+Credential identity, owner, public key, AAGUID, device type, transports, and creation time are immutable. Signature counters cannot decrease. Last-use timestamps cannot move backward. A revoked credential cannot be used or modified, and revocation cannot be reversed. Credential lifecycle operations should revoke rather than delete; historical retention and privileged database maintenance remain operational controls.
 
 A zero or unchanged signature counter can be legitimate for synced passkeys. The database only prevents rollback; the cryptographic verifier must interpret counter behavior according to WebAuthn and authenticator characteristics.
 
