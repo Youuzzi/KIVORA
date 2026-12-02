@@ -50,6 +50,10 @@ export class AuthorizationDecisionService {
       throw error;
     }
 
+    if (!principal) {
+      throw new ForbiddenException('The requested action is not authorized.');
+    }
+
     await this.recordDecision({
       actorDomain: 'CUSTOMER',
       actorUserId: principal.userId,
@@ -88,6 +92,10 @@ export class AuthorizationDecisionService {
         });
       }
       throw error;
+    }
+
+    if (!principal) {
+      throw new ForbiddenException('The requested action is not authorized.');
     }
 
     await this.recordDecision({
