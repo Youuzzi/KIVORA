@@ -34,7 +34,10 @@ export type PlatformMfaStepUpAction =
       grantId: string;
     };
 
-const PURPOSE_PERMISSION: Record<PlatformMfaStepUpAction['purpose'], PlatformPermission> = {
+const PURPOSE_PERMISSION: Record<
+  PlatformMfaStepUpAction['purpose'],
+  PlatformPermission
+> = {
   SUPPORT_GRANT_REQUEST: 'platform.support.grant.request',
   SUPPORT_GRANT_APPROVE: 'platform.support.grant.approve',
   SUPPORT_GRANT_REJECT: 'platform.support.grant.approve',
@@ -93,19 +96,28 @@ export function normalizePlatformMfaStepUpAction(
       return {
         purpose: action.purpose,
         requestId: normalizeUuid(action.requestId, 'Support grant request ID'),
-        decisionReason: normalizeText(action.decisionReason, 'Support grant decision reason'),
+        decisionReason: normalizeText(
+          action.decisionReason,
+          'Support grant decision reason',
+        ),
       };
     case 'SUPPORT_GRANT_CANCEL':
       return {
         purpose: action.purpose,
         requestId: normalizeUuid(action.requestId, 'Support grant request ID'),
-        cancellationReason: normalizeText(action.cancellationReason, 'Support grant cancellation reason'),
+        cancellationReason: normalizeText(
+          action.cancellationReason,
+          'Support grant cancellation reason',
+        ),
       };
     case 'SUPPORT_GRANT_REVOKE':
       return {
         purpose: action.purpose,
         grantId: normalizeUuid(action.grantId, 'Support grant ID'),
-        revocationReason: normalizeText(action.revocationReason, 'Support grant revocation reason'),
+        revocationReason: normalizeText(
+          action.revocationReason,
+          'Support grant revocation reason',
+        ),
       };
     case 'SUPPORT_GRANT_METADATA_READ':
       return {
@@ -117,7 +129,9 @@ export function normalizePlatformMfaStepUpAction(
   }
 }
 
-export function digestPlatformMfaStepUpAction(action: PlatformMfaStepUpAction): string {
+export function digestPlatformMfaStepUpAction(
+  action: PlatformMfaStepUpAction,
+): string {
   const normalized = normalizePlatformMfaStepUpAction(action);
   const canonicalValues =
     normalized.purpose === 'SUPPORT_GRANT_REQUEST'
