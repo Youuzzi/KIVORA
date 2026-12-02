@@ -1,6 +1,6 @@
 # Platform WebAuthn Security
 
-**Status:** Credential/challenge persistence is merged in PR #35; server-side WebAuthn verification is merged in PR #36; PR #37 implements internal purpose-bound, one-time MFA step-up for support-grant actions. No public authentication, enrollment, recovery, or support-grant endpoints are exposed. Initial trust-root bootstrap, credential lifecycle, rate limits, and abuse controls remain release gates.
+**Status:** Credential/challenge persistence is merged in PR #35; server-side WebAuthn verification is merged in PR #36; PR #37 implements internal purpose-bound, one-time MFA step-up for support-grant actions. ADR-0007 is proposed for controlled trust-root bootstrap, credential lifecycle, recovery, and WebAuthn abuse protection. No public authentication, enrollment, recovery, or support-grant endpoints are exposed. No real PLATFORM_OWNER account or credential has been created by this proposal; bootstrap, credential lifecycle, rate limits, and abuse controls remain release gates.
 
 ## Security boundary
 
