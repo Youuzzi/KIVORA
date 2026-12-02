@@ -118,7 +118,7 @@ describe('Platform WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 
     });
 
     assert.equal(credential.staffIdentityId, principal.staff.id);
-    assert.ok(Buffer.isBuffer(credential.publicKey));
+    assert.ok(credential.publicKey instanceof Uint8Array);
     assert.equal(credential.signCount, 0n);
     assert.equal(credential.revokedAt, null);
     await cleanup([principal]);
