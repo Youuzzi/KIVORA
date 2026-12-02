@@ -45,12 +45,6 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Diagnose exact Prettier diff for governance changes
-        run: |
-          for file in apps/api/src/app.module.ts apps/api/src/modules/identity/authorization-policy.service.ts apps/api/src/modules/identity/platform-role-governance.service.ts apps/api/src/modules/identity/platform-role-governance.module.ts apps/api/test/authorization-policy.test.cjs apps/api/test/platform-role-governance.service.test.cjs docs/decisions/ADR-0002-customer-authorization-platform-governance.md docs/architecture/SECURITY_AUDIT_EVENTS.md docs/security/AUTHORIZATION_PERMISSION_MODEL.md docs/roadmap/IMPLEMENTATION_ROADMAP.md .github/workflows/ci.yml; do
-            pnpm exec prettier "$file" > /tmp/prettier-output
-            diff -u "$file" /tmp/prettier-output || true
-          done
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
