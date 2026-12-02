@@ -15,6 +15,7 @@ const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
 describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
   const resolver = new SessionPrincipalResolver(prisma);
+  const organizationLifecycle = new OrganizationLifecycleService(prisma);
 
   before(async () => {
     await prisma.$connect();
