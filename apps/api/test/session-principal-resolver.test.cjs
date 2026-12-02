@@ -5,6 +5,9 @@ const { PrismaClient } = require('@prisma/client');
 const {
   SessionPrincipalResolver,
 } = require('../dist/modules/identity/session-principal.resolver.js');
+const {
+  OrganizationLifecycleService,
+} = require('../dist/modules/organizations/organization-lifecycle.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
@@ -32,18 +35,20 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
 
   async function createCustomerPrincipal() {
     const user = await createUser('resolver-customer');
-    const organization = await prisma.organization.create({
-      data: {
-        slug: 'resolver-' + randomUUID(),
-        displayName: 'Session Resolver Tenant',
-      },
+    const created = await organizationLifecycle.createOrganizationWithOwner({
+      ownerUserId: user.id,
+      slug: 'resolver-' + randomUUID(),
+      displayName: 'Session Resolver Tenant',
     });
-    const membership = await prisma.organizationMembership.create({
-      data: {
-        organizationId: organization.id,
-        userId: user.id,
-        role: 'OWNER',
-        status: 'ACTIVE',
+    const organization = await prisma.organization.findUniqueOrThrow({
+      where: { id: created.organizationId },
+    });
+    const membership = await prisma.organizationMembership.findUniqueOrThrow({
+      where: {
+        organizationId_userId: {
+          organizationId: organization.id,
+          userId: user.id,
+        },
       },
     });
     return { user, organization, membership };
