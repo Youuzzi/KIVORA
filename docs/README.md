@@ -16,20 +16,20 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 10. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
 11. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
 12. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
+13. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ADR-0007 is proposed and defines the review boundary for initial platform trust-root bootstrap and recovery; it does not authorize creating an account or credential.
-13. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ## Document status vocabulary
 
-| Status      | Meaning                                                |
-| ----------- | ------------------------------------------------------ |
+| Status      | Meaning                                                 |
+| ----------- | ------------------------------------------------------- |
 | Proposed    | Under discussion; not an implementation contract yet.  |
 | Accepted    | Direction agreed; implementation may still be pending. |
-| Planned     | Sequenced work; not implemented.                       |
-| Implemented | Code exists; verification may still be pending.        |
+| Planned     | Sequenced work; not implemented.                        |
+| Implemented | Code exists; verification may still be pending.         |
 | Verified    | Evidence-backed tests or operational checks passed.    |
-| Deprecated  | Superseded; retained for history.                      |
+| Deprecated  | Superseded; retained for history.                       |
 
 A target-state document is not proof that the described capability exists.
 
