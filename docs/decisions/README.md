@@ -46,6 +46,7 @@ Every ADR should contain:
 - [ADR-0004: Platform WebAuthn Credential and Challenge Persistence](ADR-0004-platform-webauthn-persistence.md) — accepted platform credential registry, session-bound short-lived challenge persistence, and PostgreSQL lifecycle invariants.
 - [ADR-0005: Platform WebAuthn Verification Library and Policy](ADR-0005-platform-webauthn-verifier.md) — pins the maintained server verifier and sets strict RP/origin, user-verification, attestation, and algorithm policy.
 - [ADR-0006: Purpose-Bound Platform MFA Step-Up Evidence](ADR-0006-purpose-bound-platform-mfa-step-up.md) — binds WebAuthn assertions to exact support-grant actions, sessions, short-lived one-time evidence, and transactional consumption.
+- [ADR-0007: Platform Trust-Root Bootstrap and Recovery](ADR-0007-platform-trust-root-bootstrap-and-recovery.md) — accepts one-time out-of-band first-owner bootstrap, credential lifecycle, 2-of-3 offline recovery custody, dual-control review, and WebAuthn abuse protection; implementation and operational rehearsal remain pending.
 
 ## Review rules
 
