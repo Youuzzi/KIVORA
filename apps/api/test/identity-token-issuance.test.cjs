@@ -98,11 +98,6 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     assert.equal(auditEvent.actorUserId, user.id);
     assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
-    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
-      where: { eventType: 'IDENTITY.PASSWORD_RESET_TOKEN_ISSUED', targetId: token.id },
-    });
-    assert.equal(auditEvent.actorUserId, user.id);
-    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
     assert.equal(actionUrl.origin, 'https://app.example.test');
     assert.equal(actionUrl.pathname, '/verify-email');
@@ -159,6 +154,11 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
     const rawToken = actionUrl.searchParams.get('token');
 
     assert.equal(token.tokenDigest, createHash('sha256').update(rawToken).digest('hex'));
+    const auditEvent = await prisma.securityAuditEvent.findFirstOrThrow({
+      where: { eventType: 'IDENTITY.PASSWORD_RESET_TOKEN_ISSUED', targetId: token.id },
+    });
+    assert.equal(auditEvent.actorUserId, user.id);
+    assert.equal(auditEvent.outcome, 'SUCCEEDED');
     assert.equal(Buffer.from(rawToken, 'base64url').length, 32);
     assert.equal(actionUrl.pathname, '/reset-password');
     assert.ok(token.expiresAt > token.createdAt);
@@ -211,12 +211,12 @@ describe('Stage 2 identity token issuance', { skip: !databaseUrl }, () => {
   it('rejects insecure public URL configuration', () => {
     assert.throws(
       () =>
-        new IdentityTokenIssuanceService(prisma, outbox, rateLimit, 'http://public.example.test'),
+        new IdentityTokenIssuanceService(prisma, outbox, rateLimit, audit, 'http://public.example.test'),
       /must be HTTPS/,
     );
     const credentialUrl = 'https://credential-user@example.test';
     assert.throws(
-      () => new IdentityTokenIssuanceService(prisma, outbox, rateLimit, credentialUrl),
+      () => new IdentityTokenIssuanceService(prisma, outbox, rateLimit, audit, credentialUrl),
       /must be HTTPS/,
     );
   });
