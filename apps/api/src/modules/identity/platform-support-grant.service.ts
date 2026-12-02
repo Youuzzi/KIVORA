@@ -235,7 +235,9 @@ export class PlatformSupportGrantService {
       ]);
       const decisionNow = await this.databaseNow(transaction);
       if (request.requested_expires_at <= decisionNow) {
-        throw new ConflictException('The support grant request expired before the decision committed.');
+        throw new ConflictException(
+          'The support grant request expired before the decision committed.',
+        );
       }
 
       const approval = await transaction.supportGrantApproval.create({
@@ -362,7 +364,9 @@ export class PlatformSupportGrantService {
       await this.assertCurrentPlatformRole(transaction, principal, ['PLATFORM_SUPPORT']);
       const cancellationNow = await this.databaseNow(transaction);
       if (request.requested_expires_at <= cancellationNow) {
-        throw new ConflictException('The support grant request expired before cancellation committed.');
+        throw new ConflictException(
+          'The support grant request expired before cancellation committed.',
+        );
       }
       await transaction.supportGrantRequest.update({
         where: { id },
