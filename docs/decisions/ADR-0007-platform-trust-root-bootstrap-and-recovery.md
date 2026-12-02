@@ -146,9 +146,9 @@ Rejected. It mixes trust-root creation with normal governance and risks leaving 
 
 Rejected as the supported operating procedure. Direct database access may remain part of disaster recovery under separately governed infrastructure controls, but it is not a normal bootstrap or recovery workflow and must not bypass audit/evidence requirements.
 
-### Permanent multi-owner or automatic fallback role
+### Automatic fallback or break-glass role
 
-Deferred. The current model permits at most one active platform role per staff identity but does not yet define a complete trust-root succession policy. Multiple simultaneous PLATFORM_OWNER assignments, automatic fallback, and break-glass role semantics require a separate explicit decision.
+Deferred. ADR-0002 already permits an active `PLATFORM_OWNER` to delegate another `PLATFORM_OWNER`; multiple simultaneous owners are therefore part of the accepted role-governance model. This ADR does not add a global singleton-owner constraint. Automatic fallback and break-glass role semantics remain deferred and require a separate explicit decision.
 
 ## 5. Security and tenant-isolation impact
 
@@ -188,7 +188,7 @@ No production bootstrap should occur until the operational runbook, identity-pro
 1. Exact out-of-band identity-proofing standard and acceptable evidence.
 2. Which operational roles may serve as the two bootstrap/recovery reviewers, and how reviewer eligibility is established before the first PLATFORM_OWNER exists.
 3. Recovery material format, custody, access quorum, rotation, and disaster-recovery ownership.
-4. Whether governance continuity permits more than one active PLATFORM_OWNER, and the exact last-owner succession procedure.
+4. The exact last-owner succession and emergency continuity procedure, including the case where all active `PLATFORM_OWNER` identities are unavailable. Multiple simultaneous `PLATFORM_OWNER` assignments are already permitted by accepted ADR-0002 and are not reopened by this proposal.
 5. The approved restricted operator invocation mechanism and how its access is logged independently of the application audit database.
 6. WebAuthn rate-limit thresholds, canonical network keying, and retention windows based on threat modeling and expected operational traffic.
 
