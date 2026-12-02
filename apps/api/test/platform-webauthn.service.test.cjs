@@ -546,6 +546,39 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     },
   );
 
+  testCase('rejects an authentication completion for a changed purpose or action', async () => {
+    const principal = await createPrincipal('webauthn-action-binding');
+    const registered = await registerCredential(principal);
+    const action = createStepUpAction();
+    const started = await service.beginAuthentication(principal.principal, action);
+    const changedAction = {
+      ...action,
+      decisionReason: 'A different decision reason after challenge creation',
+    };
+    const response = makeAuthenticationResponse(started.options, registered);
+
+    await assert.rejects(
+      service.completeAuthentication(
+        principal.principal,
+        started.challengeId,
+        changedAction,
+        response,
+      ),
+      /could not be verified/i,
+    );
+
+    const challenge = await prisma.platformWebAuthnChallenge.findUniqueOrThrow({
+      where: { id: started.challengeId },
+    });
+    assert.ok(challenge.consumedAt);
+    assert.equal(
+      await prisma.platformMfaStepUpEvidence.count({
+        where: { staffIdentityId: principal.staff.id },
+      }),
+      0,
+    );
+  });
+
   testCase('rejects invalid authentication signatures and missing user verification', async () => {
     const principal = await createPrincipal('webauthn-invalid-assertion');
     const registered = await registerCredential(principal);
