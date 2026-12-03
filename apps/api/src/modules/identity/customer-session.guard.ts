@@ -2,12 +2,12 @@ import {
   CanActivate,
   createParamDecorator,
   ExecutionContext,
-  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import type { CustomerAuthorizationPrincipal } from './authorization-policy.service';
+import { assertCustomerOrigin } from './customer-origin.policy';
 import { SessionPrincipalResolver } from './session-principal.resolver';
 
 export const CUSTOMER_SESSION_COOKIE_NAME = '__Host-kivora_customer_session';
@@ -26,7 +26,7 @@ export type CustomerAuthenticatedRequest = Request & {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const INVALID_SESSION_MESSAGE = 'Customer session is invalid or no longer available.';
 
-function readCookieValue(cookieHeader: string | undefined): string {
+export function readCustomerSessionCookie(cookieHeader: string | undefined): string {
   if (typeof cookieHeader !== 'string' || cookieHeader.length > 8192) {
     throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
   }
@@ -57,61 +57,16 @@ function readCookieValue(cookieHeader: string | undefined): string {
   return token;
 }
 
-function configuredOrigins(): ReadonlySet<string> {
-  const rawOrigins = process.env.CORS_ORIGINS ?? 'http://localhost:3000';
-  const origins = rawOrigins
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
-
-  if (origins.length === 0) {
-    throw new Error('CORS_ORIGINS must contain at least one trusted browser origin.');
-  }
-
-  for (const origin of origins) {
-    let parsed: URL;
-    try {
-      parsed = new URL(origin);
-    } catch {
-      throw new Error('CORS_ORIGINS contains an invalid origin.');
-    }
-
-    if (
-      !['http:', 'https:'].includes(parsed.protocol) ||
-      parsed.origin !== origin ||
-      parsed.username ||
-      parsed.password
-    ) {
-      throw new Error('CORS_ORIGINS entries must be bare HTTP or HTTPS origins.');
-    }
-  }
-
-  return new Set(origins);
-}
-
 @Injectable()
 export class CustomerSessionGuard implements CanActivate {
-  private readonly allowedOrigins = configuredOrigins();
-
   constructor(private readonly sessions: SessionPrincipalResolver) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<CustomerAuthenticatedRequest>();
-    const origin = request.headers.origin;
-
-    if (
-      (typeof origin === 'string' && !this.allowedOrigins.has(origin)) ||
-      (origin !== undefined && typeof origin !== 'string')
-    ) {
-      throw new ForbiddenException('Request origin is not allowed.');
-    }
-
     const method = request.method.toUpperCase();
-    if (!SAFE_METHODS.has(method) && (typeof origin !== 'string' || !origin)) {
-      throw new ForbiddenException('A trusted Origin header is required for this request.');
-    }
+    assertCustomerOrigin(request.headers.origin, !SAFE_METHODS.has(method));
 
-    const token = readCookieValue(request.headers.cookie);
+    const token = readCustomerSessionCookie(request.headers.cookie);
     const principal = await this.sessions.resolveCustomer(token);
     if (principal.domain !== 'CUSTOMER' || principal.sessionPrincipalDomain !== 'CUSTOMER') {
       throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
