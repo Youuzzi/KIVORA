@@ -253,7 +253,7 @@ export class ContentAuthoringService {
         throw new ConflictException({
           code: 'CONTENT_TYPE_HAS_ACTIVE_ENTRIES',
           message:
-            'Archive all entries and withdraw published content before archiving this content type.',
+            'Archive all entries and withdraw published content before archiving this type.',
         });
       }
 
