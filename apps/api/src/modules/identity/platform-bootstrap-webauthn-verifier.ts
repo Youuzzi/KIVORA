@@ -1,11 +1,10 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { verifyRegistrationResponse, type RegistrationResponseJSON } from '@simplewebauthn/server';
 import { PlatformWebAuthnConfiguration } from './platform-webauthn.configuration';
-import policy = require('./platform-bootstrap-webauthn-policy.cjs');
+import * as policy from './platform-bootstrap-webauthn-policy';
+import type { VerifiedPlatformBootstrapCredential } from './platform-bootstrap-webauthn-policy';
 
-export type VerifiedPlatformBootstrapCredential = ReturnType<
-  typeof policy.normalizeVerifiedPlatformBootstrapCredential
->;
+export type { VerifiedPlatformBootstrapCredential };
 
 /**
  * Cryptographic registration verifier shared by ordinary enrollment and the
