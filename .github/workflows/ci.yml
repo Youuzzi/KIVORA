@@ -39,16 +39,16 @@ jobs:
         run: corepack enable
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Verify Prettier version
+        run: test "$(pnpm exec prettier --version)" = "3.10.1"
+      - name: Check formatting
+        run: pnpm format:check
       - name: Validate Prisma schema
         run: pnpm db:validate
       - name: Generate Prisma Client
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Verify Prettier version
-        run: test "$(pnpm exec prettier --version)" = "3.10.1"
-      - name: Check formatting
-        run: pnpm format:check
       - name: Lint workspaces
         run: pnpm lint
       - name: Typecheck
