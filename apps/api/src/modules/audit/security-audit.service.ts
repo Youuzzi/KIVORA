@@ -53,6 +53,11 @@ const ALLOWED_METADATA_KEYS = new Set([
   'externalAuditEventId',
   'identityProofingCaseRef',
   'operatorApprovalId',
+  'assignmentSource',
+  'bootstrapAttemptId',
+  'externalAuditEventId',
+  'identityProofingCaseRef',
+  'operatorApprovalId',
 ]);
 
 function invalidAuditEvent(): never {
