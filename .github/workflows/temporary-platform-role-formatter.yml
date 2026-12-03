@@ -22,8 +22,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Format changed files
         run: >-
+          pnpm --filter @kivora/api exec prisma format
           pnpm exec prettier --write
-          apps/api/prisma/schema.prisma
           apps/api/test/platform-role-assignment-persistence.test.cjs
           apps/api/test/security-audit-persistence.test.cjs
           docs/architecture/PLATFORM_BOOTSTRAP_PERSISTENCE.md
