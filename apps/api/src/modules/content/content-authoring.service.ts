@@ -655,7 +655,7 @@ export class ContentAuthoringService {
     nextState: ContentEntryStatus,
     eventType: string,
     reasonCode: string,
-    extraData: Prisma.ContentEntryUpdateInput = {},
+    extraData: Prisma.ContentEntryUncheckedUpdateInput = {},
   ) {
     this.assertUuid(entryId, 'Content entry');
     this.assertExpectedRevision(expectedRevisionNumber);
