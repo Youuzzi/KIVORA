@@ -14,7 +14,6 @@ import type {
 } from './authorization-policy.service';
 
 interface SessionRecord {
-  id: string;
   user_id: string;
   principal_domain: SessionPrincipalDomain;
   organization_id: string | null;
@@ -26,6 +25,7 @@ interface SessionRecord {
 }
 
 interface CustomerSessionRecord extends SessionRecord {
+  id: string;
   membership_id: string;
   membership_role: MembershipRole;
   membership_status: MembershipStatus;
