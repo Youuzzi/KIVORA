@@ -7,7 +7,8 @@ export type AuthRateLimitAction =
   | 'EMAIL_VERIFICATION_ISSUE'
   | 'PASSWORD_RESET_ISSUE'
   | 'EMAIL_VERIFICATION_CONSUME'
-  | 'PASSWORD_RESET_CONSUME';
+  | 'PASSWORD_RESET_CONSUME'
+  | 'CUSTOMER_LOGIN';
 
 interface DimensionPolicy {
   maxAttempts: number;
@@ -53,6 +54,10 @@ const RATE_LIMIT_POLICIES: Record<AuthRateLimitAction, ActionPolicy> = {
     network: { maxAttempts: 30, windowMs: FIFTEEN_MINUTES_MS, blockMs: FIFTEEN_MINUTES_MS },
   },
   PASSWORD_RESET_CONSUME: {
+    account: { maxAttempts: 5, windowMs: FIFTEEN_MINUTES_MS, blockMs: FIFTEEN_MINUTES_MS },
+    network: { maxAttempts: 30, windowMs: FIFTEEN_MINUTES_MS, blockMs: FIFTEEN_MINUTES_MS },
+  },
+  CUSTOMER_LOGIN: {
     account: { maxAttempts: 5, windowMs: FIFTEEN_MINUTES_MS, blockMs: FIFTEEN_MINUTES_MS },
     network: { maxAttempts: 30, windowMs: FIFTEEN_MINUTES_MS, blockMs: FIFTEEN_MINUTES_MS },
   },
