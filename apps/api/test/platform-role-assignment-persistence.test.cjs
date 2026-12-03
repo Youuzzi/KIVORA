@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { randomUUID } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 
@@ -141,6 +141,83 @@ describe('Stage 2 platform role assignments', { skip: !databaseUrl, timeout: 120
       1,
     );
     await cleanupStaff(target, governor);
+  });
+
+  test('restricts trust-root assignment to a consumed candidate-bound bootstrap challenge', async () => {
+    const unchallengedUser = await prisma.user.create({
+      data: {
+        normalizedEmail: `bootstrap-no-challenge-${randomUUID()}@example.test`,
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const unchallengedStaff = await prisma.platformStaffIdentity.create({
+      data: {
+        userId: unchallengedUser.id,
+        status: 'ACTIVE',
+        activatedAt: new Date(),
+      },
+    });
+
+    await assert.rejects(
+      prisma.platformRoleAssignment.create({
+        data: {
+          staffIdentityId: unchallengedStaff.id,
+          role: 'PLATFORM_OWNER',
+          assignmentSource: 'TRUST_ROOT_BOOTSTRAP',
+          assignedByStaffIdentityId: null,
+          assignmentReason: 'Controlled trust-root bootstrap',
+        },
+      }),
+      /consumed candidate-bound WebAuthn challenge/i,
+    );
+
+    const rollback = new Error('Rollback successful bootstrap test fixture');
+    await assert.rejects(
+      prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            normalizedEmail: `bootstrap-valid-${randomUUID()}@example.test`,
+            emailVerifiedAt: new Date(),
+          },
+        });
+        const staff = await tx.platformStaffIdentity.create({
+          data: {
+            userId: user.id,
+            status: 'ACTIVE',
+            activatedAt: new Date(),
+          },
+        });
+        const challenge = await tx.platformBootstrapChallenge.create({
+          data: {
+            attemptId: randomUUID(),
+            candidateUserId: user.id,
+            staffIdentityId: staff.id,
+            challengeDigest: createHash('sha256').update(randomBytes(32)).digest('hex'),
+            expiresAt: new Date(Date.now() + 2 * 60 * 1000),
+          },
+        });
+
+        await tx.platformBootstrapChallenge.update({
+          where: { id: challenge.id },
+          data: { consumedAt: new Date() },
+        });
+
+        const assignment = await tx.platformRoleAssignment.create({
+          data: {
+            staffIdentityId: staff.id,
+            role: 'PLATFORM_OWNER',
+            assignmentSource: 'TRUST_ROOT_BOOTSTRAP',
+            assignedByStaffIdentityId: null,
+            assignmentReason: 'Controlled trust-root bootstrap',
+          },
+        });
+
+        assert.equal(assignment.assignmentSource, 'TRUST_ROOT_BOOTSTRAP');
+        assert.equal(assignment.assignedByStaffIdentityId, null);
+        throw rollback;
+      }),
+      (error) => error === rollback,
+    );
   });
 
   test('allows multiple PLATFORM_OWNER identities until trust-root governance is separately decided', async () => {

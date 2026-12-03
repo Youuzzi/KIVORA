@@ -60,6 +60,13 @@ enum PlatformRole {
   @@map("platform_role")
 }
 
+enum PlatformRoleAssignmentSource {
+  STAFF_GOVERNANCE
+  TRUST_ROOT_BOOTSTRAP
+
+  @@map("platform_role_assignment_source")
+}
+
 enum SupportGrantRequestStatus {
   PENDING
   APPROVED
@@ -345,7 +352,8 @@ model PlatformRoleAssignment {
   id                       String             @id @default(uuid()) @db.Uuid
   staffIdentityId          String             @map("staff_identity_id") @db.Uuid
   role                     PlatformRole
-  assignedByStaffIdentityId String            @map("assigned_by_staff_identity_id") @db.Uuid
+  assignmentSource         PlatformRoleAssignmentSource @default(STAFF_GOVERNANCE) @map("assignment_source")
+  assignedByStaffIdentityId String?            @map("assigned_by_staff_identity_id") @db.Uuid
   assignmentReason         String             @map("assignment_reason") @db.VarChar(500)
   assignedAt               DateTime           @default(now()) @map("assigned_at") @db.Timestamptz(3)
   effectiveAt              DateTime           @default(now()) @map("effective_at") @db.Timestamptz(3)
@@ -353,7 +361,7 @@ model PlatformRoleAssignment {
   revokedAt                DateTime?          @map("revoked_at") @db.Timestamptz(3)
   revocationReason         String?            @map("revocation_reason") @db.VarChar(500)
   staffIdentity            PlatformStaffIdentity @relation("PlatformRoleTarget", fields: [staffIdentityId], references: [id], onDelete: Restrict)
-  assignedBy               PlatformStaffIdentity @relation("PlatformRoleAssigner", fields: [assignedByStaffIdentityId], references: [id], onDelete: Restrict)
+  assignedBy               PlatformStaffIdentity? @relation("PlatformRoleAssigner", fields: [assignedByStaffIdentityId], references: [id], onDelete: Restrict)
   revokedBy                PlatformStaffIdentity? @relation("PlatformRoleRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
 
   @@index([staffIdentityId, effectiveAt], map: "platform_role_assignments_staff_effective_idx")
