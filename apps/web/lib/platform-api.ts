@@ -41,15 +41,43 @@ export interface PlatformRequestOptions extends Omit<RequestInit, 'credentials'>
 const PLATFORM_API_PREFIX = '/api/platform';
 
 function platformPath(path: string): string {
-  if (!path.startsWith('/') || path.startsWith('//')) {
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
     throw new TypeError('Platform API paths must be absolute same-origin paths.');
   }
 
-  if (path !== PLATFORM_API_PREFIX && !path.startsWith(`${PLATFORM_API_PREFIX}/`)) {
+  let parsed: URL;
+  try {
+    parsed = new URL(path, 'https://platform.invalid');
+  } catch {
+    throw new TypeError('Platform API path is invalid.');
+  }
+
+  if (parsed.origin !== 'https://platform.invalid' || parsed.hash) {
+    throw new TypeError('Platform API paths must remain same-origin and cannot include fragments.');
+  }
+
+  let decodedSegments: string[];
+  try {
+    decodedSegments = parsed.pathname.split('/').map((segment) => decodeURIComponent(segment));
+  } catch {
+    throw new TypeError('Platform API path contains invalid encoding.');
+  }
+
+  if (
+    decodedSegments.some(
+      (segment) =>
+        segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\'),
+    )
+  ) {
+    throw new TypeError('Platform API path contains an invalid path segment.');
+  }
+
+  const decodedPath = `/${decodedSegments.slice(1).join('/')}`;
+  if (decodedPath !== PLATFORM_API_PREFIX && !decodedPath.startsWith(`${PLATFORM_API_PREFIX}/`)) {
     throw new TypeError('Platform API requests must remain inside /api/platform.');
   }
 
-  return path;
+  return `${parsed.pathname}${parsed.search}`;
 }
 
 async function readError(response: Response): Promise<PlatformApiError> {
