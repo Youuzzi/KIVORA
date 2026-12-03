@@ -13,6 +13,13 @@ export interface ContentEntryQuery {
   pageSize?: number;
 }
 
+export interface CreateContentTypeInput {
+  key: string;
+  displayName: string;
+  description?: string | null;
+  fieldSchema: { fields: Array<Record<string, unknown>> };
+}
+
 export interface CreateContentEntryInput {
   contentTypeId: string;
   slug: string;
@@ -22,6 +29,13 @@ export interface CreateContentEntryInput {
 export interface SaveContentEntryInput {
   expectedRevisionNumber: number;
   content: Record<string, unknown>;
+}
+
+export async function createContentType(input: CreateContentTypeInput) {
+  return customerRequest<ContentType>('/organizations/current/content-types', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 }
 
 export async function listContentTypes() {
