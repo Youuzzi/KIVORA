@@ -146,7 +146,11 @@ export class CustomerMfaStepUpService {
     const clockRows = await transaction.$queryRaw<DatabaseClockRow[]>`
       SELECT clock_timestamp() AS "database_now"
     `;
-    const databaseNow = clockRows[0].database_now;
+    const databaseClock = clockRows[0];
+    if (!databaseClock) {
+      throw new Error('Database clock could not be read for CUSTOMER MFA step-up.');
+    }
+    const databaseNow = databaseClock.database_now;
     if (
       evidence.verified_at.getTime() > databaseNow.getTime() ||
       evidence.expires_at.getTime() <= databaseNow.getTime()
