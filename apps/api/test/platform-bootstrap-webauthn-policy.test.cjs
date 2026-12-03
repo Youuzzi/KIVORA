@@ -6,7 +6,7 @@ const {
   matchesPlatformBootstrapChallenge,
   assertPlatformBootstrapResponseSize,
   normalizeVerifiedPlatformBootstrapCredential,
-} = require('../src/modules/identity/platform-bootstrap-webauthn-policy.cjs');
+} = require('../dist/modules/identity/platform-bootstrap-webauthn-policy.js');
 
 describe('Platform bootstrap WebAuthn validation policy', () => {
   it('stores and compares only a SHA-256 challenge digest', () => {
