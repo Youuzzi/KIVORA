@@ -172,10 +172,14 @@ export class CustomerMfaStepUpService {
     }
 
     try {
-      this.authorizationPolicy.authorizeCustomer(principal, normalizedAction.permission, {
-        ...normalizedAction.context,
-        stepUpVerified: true,
-      });
+      this.authorizationPolicy.authorizeCustomer(
+        principal,
+        normalizedAction.permission,
+        {
+          ...normalizedAction.context,
+          stepUpVerified: true,
+        },
+      );
     } catch (error) {
       if (!(error instanceof ForbiddenException)) {
         throw error;
