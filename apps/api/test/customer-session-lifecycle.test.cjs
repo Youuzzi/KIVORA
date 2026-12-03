@@ -143,29 +143,29 @@ describe('Customer session lifecycle', { skip: !databaseUrl, timeout: 180000 }, 
   testCase(
     'revokes a CUSTOMER session on logout and makes repeated logout idempotent',
     async () => {
-    const fixture = await createCustomer();
-    const requestId = 'session-logout-' + randomUUID();
+      const fixture = await createCustomer();
+      const requestId = 'session-logout-' + randomUUID();
 
-    assert.deepEqual(await lifecycle.logout(fixture.sessionToken, requestId), { revoked: true });
-    assert.deepEqual(await lifecycle.logout(fixture.sessionToken, requestId), { revoked: false });
+      assert.deepEqual(await lifecycle.logout(fixture.sessionToken, requestId), { revoked: true });
+      assert.deepEqual(await lifecycle.logout(fixture.sessionToken, requestId), { revoked: false });
 
-    const revoked = await prisma.browserSession.findUniqueOrThrow({
-      where: { id: fixture.session.id },
-    });
-    assert.equal(revoked.revocationReason, 'LOGOUT');
-    assert.ok(revoked.revokedAt);
-    await assert.rejects(
-      resolver.resolveCustomer(fixture.sessionToken),
-      /session is invalid or no longer available/i,
-    );
+      const revoked = await prisma.browserSession.findUniqueOrThrow({
+        where: { id: fixture.session.id },
+      });
+      assert.equal(revoked.revocationReason, 'LOGOUT');
+      assert.ok(revoked.revokedAt);
+      await assert.rejects(
+        resolver.resolveCustomer(fixture.sessionToken),
+        /session is invalid or no longer available/i,
+      );
 
-    const events = await prisma.securityAuditEvent.count({
-      where: {
-        eventType: 'AUTHENTICATION.CUSTOMER_SESSION_REVOKED',
-        targetId: fixture.session.id,
-      },
-    });
-    assert.equal(events, 1);
+      const events = await prisma.securityAuditEvent.count({
+        where: {
+          eventType: 'AUTHENTICATION.CUSTOMER_SESSION_REVOKED',
+          targetId: fixture.session.id,
+        },
+      });
+      assert.equal(events, 1);
       await cleanup(fixture);
     },
   );
