@@ -56,6 +56,7 @@ Frontend prototypes may use clearly labeled fixtures while the API is under deve
 - `/workspace/**` is reserved for the authenticated Tenant Workspace.
 - `/platform/**` is reserved for the authenticated Platform Console.
 - `/preview/workspace` and `/preview/platform` are static design previews using sample data only.
+- `/preview/workspace/content` is a static Tenant Workspace content-library preview. Its entry list, content-type cards, metrics, search field, and filters are illustrative only; they do not read or mutate tenant data.
 - No route under `/preview/**` may display real account, staff, tenant, or security-event data.
 - Before protected routes are enabled, implement server-side session resolution and route protection consistent with the backend CUSTOMER/PLATFORM domain boundary. Do not rely on middleware-only UI hiding or client-side role checks.
 
