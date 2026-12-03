@@ -31,10 +31,7 @@ export default function ContentEntryEditorPreviewPage() {
     'Explore a practical approach to creating clear, useful digital content.',
   );
   const [showSeoFields, setShowSeoFields] = useState(false);
-  const wordCount = useMemo(
-    () => body.trim().split(/\s+/).filter(Boolean).length,
-    [body],
-  );
+  const wordCount = useMemo(() => body.trim().split(/\s+/).filter(Boolean).length, [body]);
 
   return (
     <main className="workspace-preview">
