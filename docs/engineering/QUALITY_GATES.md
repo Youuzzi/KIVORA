@@ -11,10 +11,10 @@ GitHub Actions runs the quality workflow for pull requests and for pushes to `ma
 The GitHub Actions workflow runs these checks in order:
 
 1. Frozen pnpm workspace installation.
-2. Prisma schema validation.
-3. Prisma Client generation.
-4. Apply all committed migrations to a disposable PostgreSQL 16 database.
-5. Verify the pinned Prettier version and check repository formatting.
+2. Verify the pinned Prettier version and check repository formatting.
+3. Prisma schema validation.
+4. Prisma Client generation.
+5. Apply all committed migrations to a disposable PostgreSQL 16 database.
 6. Workspace lint.
 7. TypeScript typecheck.
 8. Production builds for workspaces that define a build script.
