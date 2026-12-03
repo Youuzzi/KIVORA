@@ -64,7 +64,15 @@ describe('Customer session lifecycle', { skip: !databaseUrl, timeout: 180000 }, 
   }
 
   async function cleanup(fixture) {
-    await prisma.browserSession.deleteMany({ where: { userId: fixture.user.id } });
+    const sessions = await prisma.browserSession.findMany({
+      where: { userId: fixture.user.id },
+    });
+    for (const session of sessions.filter(({ rotatedFromSessionId }) => rotatedFromSessionId)) {
+      await prisma.browserSession.delete({ where: { id: session.id } });
+    }
+    for (const session of sessions.filter(({ rotatedFromSessionId }) => !rotatedFromSessionId)) {
+      await prisma.browserSession.delete({ where: { id: session.id } });
+    }
     await prisma.organization.delete({ where: { id: fixture.organization.organizationId } });
     await prisma.user.delete({ where: { id: fixture.user.id } });
   }
