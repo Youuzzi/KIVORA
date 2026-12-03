@@ -66,6 +66,11 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
       await promise;
       assert.fail('Expected the login operation to fail.');
     } catch (error) {
+      assert.equal(
+        typeof error?.getStatus,
+        'function',
+        error instanceof Error ? error.stack : String(error),
+      );
       return error;
     }
   }
