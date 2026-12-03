@@ -1,8 +1,14 @@
 # Content Authoring Contract
 
-**Status:** Accepted product and API design contract; implementation is pending.  
+**Status:** Accepted product and API design contract; tenant-scoped persistence and immutable revision constraints are implemented. Application services, authenticated APIs, validation, authorization, audit integration, and publishing workflows remain pending.  
 **Scope:** Tenant Workspace content types, entries, review, revisions, and publishing.  
 **Security status:** This document does not enable authenticated routes or claim that content operations are available.
+
+## Persistence foundation implemented
+
+The initial database foundation adds tenant-owned content types, entries, and immutable revisions. Composite foreign keys bind entries to content types and revisions to their entries within the same organization. Tenant membership references bind the recorded author/editor identity to the owning organization. PostgreSQL enforces sequential revision numbers, current schema-version matching, append-only revision snapshots, explicit entry lifecycle transitions, and a same-entry published-revision reference.
+
+This is persistence only. No authenticated content route, application service, field-schema validation engine, media integration, audit command, or publish/unpublish API is enabled by this foundation.
 
 ## 1. Product boundary
 
