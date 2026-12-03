@@ -216,6 +216,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const originalAction = {
       purpose: 'ROLE_ASSIGN',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'EDITOR',
     };
     const changedAction = { ...originalAction, targetRole: 'AUTHOR' };
@@ -236,12 +237,14 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const firstAction = {
       purpose: 'MEMBER_REMOVE',
       membershipId: firstTarget.membership.id,
+      targetUserId: firstTarget.user.id,
       targetRole: 'AUTHOR',
     };
     const { evidence, rawToken } = await createEvidence(first, firstAction);
     const secondAction = {
       purpose: 'MEMBER_REMOVE',
       membershipId: secondTarget.membership.id,
+      targetUserId: secondTarget.user.id,
       targetRole: 'AUTHOR',
     };
 
@@ -296,6 +299,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'ROLE_ASSIGN',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'EDITOR',
     };
     const { evidence, rawToken } = await createEvidence(context, action);
@@ -329,6 +333,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'ROLE_ASSIGN',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'EDITOR',
     };
     const { rawToken } = await createEvidence(context, action);
@@ -347,6 +352,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'ROLE_ASSIGN',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'EDITOR',
     };
 
