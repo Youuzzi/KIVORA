@@ -23,6 +23,8 @@ interface ContentEntryEditorProps {
   values: Record<string, unknown>;
   slug: string;
   onSlugChange: (value: string) => void;
+  slugReadOnly?: boolean;
+  submitDisabled?: boolean;
   onFieldChange: (key: string, value: unknown) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   submitLabel: string;
@@ -48,6 +50,8 @@ export function ContentEntryEditor({
   values,
   slug,
   onSlugChange,
+  slugReadOnly = false,
+  submitDisabled = false,
   onFieldChange,
   onSubmit,
   submitLabel,
@@ -95,6 +99,7 @@ export function ContentEntryEditor({
               <input
                 value={slug}
                 onChange={(event) => onSlugChange(event.target.value)}
+                readOnly={slugReadOnly}
                 placeholder="your-entry-slug"
                 maxLength={128}
                 required
@@ -108,7 +113,7 @@ export function ContentEntryEditor({
           {error ? <p className="customer-inline-error" role="alert">{error}</p> : null}
           <div className="customer-editor-submit-row">
             <a className="customer-subtle-link" href="/workspace/content">Cancel</a>
-            <button className="customer-primary-button" type="submit" disabled={saving}>
+            <button className="customer-primary-button" type="submit" disabled={saving || submitDisabled}>
               {saving ? 'Saving…' : submitLabel}
             </button>
           </div>
