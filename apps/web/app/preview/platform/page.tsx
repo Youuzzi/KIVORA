@@ -278,34 +278,47 @@ export default function PlatformPreviewPage() {
                   <span className={styles.bootstrapNumber}>01</span>
                   <div>
                     <strong>Independent identity proofing</strong>
-                    <p>Government identity evidence and supervised presence checks, reviewed by two independent people.</p>
+                    <p>
+                      Government identity evidence and supervised presence checks, reviewed by two
+                      independent people.
+                    </p>
                   </div>
                 </article>
                 <article>
                   <span className={styles.bootstrapNumber}>02</span>
                   <div>
                     <strong>Verified WebAuthn registration</strong>
-                    <p>Configured platform origin, mandatory user verification, candidate-bound and one-time challenge.</p>
+                    <p>
+                      Configured platform origin, mandatory user verification, candidate-bound and
+                      one-time challenge.
+                    </p>
                   </div>
                 </article>
                 <article>
                   <span className={styles.bootstrapNumber}>03</span>
                   <div>
                     <strong>Atomic trust-root establishment</strong>
-                    <p>Credential, first owner assignment, audit evidence, and completed state commit together or roll back.</p>
+                    <p>
+                      Credential, first owner assignment, audit evidence, and completed state commit
+                      together or roll back.
+                    </p>
                   </div>
                 </article>
                 <article>
                   <span className={styles.bootstrapNumber}>04</span>
                   <div>
                     <strong>Recovery custody outside KIVORA</strong>
-                    <p>Recovery material remains outside the app and database, protected by a 2-of-3 custodian quorum.</p>
+                    <p>
+                      Recovery material remains outside the app and database, protected by a 2-of-3
+                      custodian quorum.
+                    </p>
                   </div>
                 </article>
               </div>
               <p className={styles.bootstrapBoundary}>
-                This console preview has no bootstrap action, public setup endpoint, operator command, or live readiness status.
-                Production use remains blocked until the operational controls are implemented and rehearsed.
+                This console preview has no bootstrap action, public setup endpoint, operator
+                command, or live readiness status. Production use remains blocked until the
+                operational controls are implemented and rehearsed.
               </p>
             </section>
 
