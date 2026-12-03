@@ -196,10 +196,7 @@ describe('Content Engine persistence', { skip: !databaseUrl, timeout: 180000 }, 
     assert.equal(typeB.key, typeA.key);
     assert.notEqual(typeB.organizationId, typeA.organizationId);
 
-    await assert.rejects(
-      createContentType(tenantA),
-      /unique constraint/i,
-    );
+    await assert.rejects(createContentType(tenantA), /unique constraint/i);
   });
 
   testCase('requires an initial revision before an entry transaction can commit', async () => {
@@ -222,43 +219,46 @@ describe('Content Engine persistence', { skip: !databaseUrl, timeout: 180000 }, 
     );
   });
 
-  testCase('requires explicit schema version increments and keeps archived types terminal', async () => {
-    const tenant = await createTenant('content-engine-schema-version');
-    const contentType = await createContentType(tenant);
+  testCase(
+    'requires explicit schema version increments and keeps archived types terminal',
+    async () => {
+      const tenant = await createTenant('content-engine-schema-version');
+      const contentType = await createContentType(tenant);
 
-    await assert.rejects(
-      prisma.contentType.update({
+      await assert.rejects(
+        prisma.contentType.update({
+          where: { id: contentType.id },
+          data: { fieldSchema: { fields: [{ key: 'title', kind: 'short_text' }] } },
+        }),
+        /schema version increment/i,
+      );
+
+      const updated = await prisma.contentType.update({
         where: { id: contentType.id },
-        data: { fieldSchema: { fields: [{ key: 'title', kind: 'short_text' }] } },
-      }),
-      /schema version increment/i,
-    );
-
-    const updated = await prisma.contentType.update({
-      where: { id: contentType.id },
-      data: {
-        schemaVersion: 2,
-        fieldSchema: { fields: [{ key: 'title', kind: 'short_text' }] },
-      },
-    });
-    assert.equal(updated.schemaVersion, 2);
-
-    await prisma.contentType.update({
-      where: { id: contentType.id },
-      data: { status: 'ARCHIVED' },
-    });
-
-    await assert.rejects(
-      prisma.contentEntry.create({
         data: {
-          organizationId: tenant.organizationId,
-          contentTypeId: contentType.id,
-          slug: 'archived-type-entry',
-          createdByMembershipId: tenant.membershipId,
-          updatedByMembershipId: tenant.membershipId,
+          schemaVersion: 2,
+          fieldSchema: { fields: [{ key: 'title', kind: 'short_text' }] },
         },
-      }),
-      /active content type/i,
-    );
-  });
+      });
+      assert.equal(updated.schemaVersion, 2);
+
+      await prisma.contentType.update({
+        where: { id: contentType.id },
+        data: { status: 'ARCHIVED' },
+      });
+
+      await assert.rejects(
+        prisma.contentEntry.create({
+          data: {
+            organizationId: tenant.organizationId,
+            contentTypeId: contentType.id,
+            slug: 'archived-type-entry',
+            createdByMembershipId: tenant.membershipId,
+            updatedByMembershipId: tenant.membershipId,
+          },
+        }),
+        /active content type/i,
+      );
+    },
+  );
 });
