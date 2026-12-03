@@ -8,12 +8,9 @@ import {
   getContentEntry,
   saveContentEntry,
   transitionContentEntry,
-} from '../../../../lib/content-api';
-import {
-  normalizeContentValues,
-  type ContentEntry,
   type ContentEntryAction,
-} from '../../../../lib/content-types';
+} from '../../../../lib/content-api';
+import { normalizeContentValues, type ContentEntry } from '../../../../lib/content-types';
 
 export default function EditCustomerContentEntryPage() {
   const params = useParams<{ entryId: string }>();
