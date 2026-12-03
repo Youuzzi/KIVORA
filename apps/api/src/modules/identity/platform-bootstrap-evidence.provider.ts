@@ -62,10 +62,7 @@ export abstract class PlatformBootstrapEvidenceProvider {
   abstract verifyReviewerApprovals(
     candidateUserId: string,
     attemptId: string,
-    evidence: readonly [
-      PlatformBootstrapEvidenceReference,
-      PlatformBootstrapEvidenceReference,
-    ],
+    evidence: readonly [PlatformBootstrapEvidenceReference, PlatformBootstrapEvidenceReference],
   ): Promise<VerifiedPlatformBootstrapReviewerApprovals>;
 
   abstract appendIndependentAuditRecord(
@@ -101,10 +98,7 @@ export class FailClosedPlatformBootstrapEvidenceProvider extends PlatformBootstr
   async verifyReviewerApprovals(
     _candidateUserId: string,
     _attemptId: string,
-    _evidence: readonly [
-      PlatformBootstrapEvidenceReference,
-      PlatformBootstrapEvidenceReference,
-    ],
+    _evidence: readonly [PlatformBootstrapEvidenceReference, PlatformBootstrapEvidenceReference],
   ): Promise<VerifiedPlatformBootstrapReviewerApprovals> {
     return this.unavailable();
   }
