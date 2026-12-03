@@ -49,7 +49,10 @@ export abstract class PlatformBootstrapEvidenceProvider {
   abstract verifyReviewerApprovals(
     candidateUserId: string,
     attemptId: string,
-    evidence: readonly [PlatformBootstrapEvidenceReference, PlatformBootstrapEvidenceReference],
+    evidence: readonly [
+      PlatformBootstrapEvidenceReference,
+      PlatformBootstrapEvidenceReference,
+    ],
   ): Promise<VerifiedPlatformBootstrapReviewerApprovals>;
 
   abstract appendIndependentAuditRecord(
@@ -63,7 +66,9 @@ export abstract class PlatformBootstrapEvidenceProvider {
  */
 export class FailClosedPlatformBootstrapEvidenceProvider extends PlatformBootstrapEvidenceProvider {
   private unavailable(): never {
-    throw new Error('Platform bootstrap is blocked: trusted evidence and independent audit adapters are not configured.');
+    throw new Error(
+      'Platform bootstrap is blocked: trusted evidence and independent audit adapters are not configured.',
+    );
   }
 
   async verifyIdentityProofing(
