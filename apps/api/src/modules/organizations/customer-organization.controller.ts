@@ -11,9 +11,7 @@ export class CustomerOrganizationController {
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  getCurrentOrganization(
-    @CurrentCustomerPrincipal() principal: CustomerAuthorizationPrincipal,
-  ) {
+  getCurrentOrganization(@CurrentCustomerPrincipal() principal: CustomerAuthorizationPrincipal) {
     return this.organizations.getCurrentOrganization(principal);
   }
 
