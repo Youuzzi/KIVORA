@@ -84,4 +84,4 @@ The page is a frontend design deliverable only; no authenticated settings route 
 
 A static entry-editor design preview is available at `/preview/workspace/content/new`, linked from the content library. It demonstrates the intended authoring hierarchy: title and slug, excerpt, rich-text body, publishing state, content type, author, collection, and search metadata. All values are synthetic and all fields are read-only. No draft save, revision creation, permission check, scheduling, publishing, or backend request is performed.
 
-The preview is a UX artifact only. Production authoring must wait for tenant-scoped content contracts, persistence, revision history, permission enforcement, audit behavior, and the corresponding API integration tests.
+The preview is a UX artifact only. Tenant-scoped persistence and immutable revision history are now implemented as a backend foundation. Production authoring still waits for application/API integration, field-schema validation, permission enforcement, transactional audit behavior, media ownership checks, and end-to-end tests.
