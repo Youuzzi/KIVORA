@@ -68,9 +68,7 @@ function assertExactKeys(
 
 function isIntegerInRange(value: unknown, minimum: number, maximum: number): value is number {
   return (
-    Number.isSafeInteger(value) &&
-    (value as number) >= minimum &&
-    (value as number) <= maximum
+    Number.isSafeInteger(value) && (value as number) >= minimum && (value as number) <= maximum
   );
 }
 
@@ -148,10 +146,7 @@ function validateFieldValue(field: ContentFieldDefinition, value: unknown): void
       }
       return;
     case 'datetime':
-      if (
-        typeof value !== 'string' ||
-        !isCanonicalDateTime(value)
-      ) {
+      if (typeof value !== 'string' || !isCanonicalDateTime(value)) {
         invalidContent('Field "' + field.key + '" must be a canonical UTC ISO datetime.');
       }
       return;
@@ -227,9 +222,7 @@ export class ContentSchemaValidator {
         candidate.label.trim().length < 1 ||
         candidate.label.length > 120
       ) {
-        invalidSchema(
-          'Field "' + candidate.key + '" requires a label of at most 120 characters.',
-        );
+        invalidSchema('Field "' + candidate.key + '" requires a label of at most 120 characters.');
       }
 
       if (
@@ -260,10 +253,8 @@ export class ContentSchemaValidator {
       }
       if (
         isText &&
-        ((candidate.minLength !== undefined &&
-          !isIntegerInRange(candidate.minLength, 0, 50000)) ||
-          (candidate.maxLength !== undefined &&
-            !isIntegerInRange(candidate.maxLength, 1, 50000)) ||
+        ((candidate.minLength !== undefined && !isIntegerInRange(candidate.minLength, 0, 50000)) ||
+          (candidate.maxLength !== undefined && !isIntegerInRange(candidate.maxLength, 1, 50000)) ||
           (candidate.minLength !== undefined &&
             candidate.maxLength !== undefined &&
             candidate.minLength > candidate.maxLength))
