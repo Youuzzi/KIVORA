@@ -54,13 +54,7 @@ export class CustomerMfaStepUpService {
     const normalizedAction = normalizeCustomerMfaStepUpAction(principal, action);
     const tokenDigest = digestCustomerMfaStepUpToken(rawToken);
     if (!tokenDigest) {
-      await this.recordDenied(
-        transaction,
-        principal,
-        normalizedAction,
-        null,
-        'EVIDENCE_NOT_FOUND',
-      );
+      await this.recordDenied(transaction, principal, normalizedAction, null, 'EVIDENCE_NOT_FOUND');
       return false;
     }
 
@@ -172,14 +166,10 @@ export class CustomerMfaStepUpService {
     }
 
     try {
-      this.authorizationPolicy.authorizeCustomer(
-        principal,
-        normalizedAction.permission,
-        {
-          ...normalizedAction.context,
-          stepUpVerified: true,
-        },
-      );
+      this.authorizationPolicy.authorizeCustomer(principal, normalizedAction.permission, {
+        ...normalizedAction.context,
+        stepUpVerified: true,
+      });
     } catch (error) {
       if (!(error instanceof ForbiddenException)) {
         throw error;
