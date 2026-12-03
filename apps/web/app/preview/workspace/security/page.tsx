@@ -180,11 +180,7 @@ export default function CustomerSecurityPreviewPage() {
                 {checks.map((check) => (
                   <div className={styles.checkRow} key={check.label}>
                     <span
-                      className={
-                        check.tone === 'ready'
-                          ? styles.checkReady
-                          : styles.checkPending
-                      }
+                      className={check.tone === 'ready' ? styles.checkReady : styles.checkPending}
                     >
                       {check.tone === 'ready' ? '✓' : '–'}
                     </span>
@@ -193,11 +189,7 @@ export default function CustomerSecurityPreviewPage() {
                       <span>{check.detail}</span>
                     </div>
                     <small
-                      className={
-                        check.tone === 'ready'
-                          ? styles.stateReady
-                          : styles.statePending
-                      }
+                      className={check.tone === 'ready' ? styles.stateReady : styles.statePending}
                     >
                       {check.status}
                     </small>
