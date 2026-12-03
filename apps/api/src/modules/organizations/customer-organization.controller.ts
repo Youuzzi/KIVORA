@@ -1,8 +1,5 @@
 import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
-import {
-  CurrentCustomerPrincipal,
-  CustomerSessionGuard,
-} from '../identity/customer-session.guard';
+import { CurrentCustomerPrincipal, CustomerSessionGuard } from '../identity/customer-session.guard';
 import type { CustomerAuthorizationPrincipal } from '../identity/authorization-policy.service';
 import { CustomerOrganizationQueryService } from './customer-organization-query.service';
 import { CustomerOrganizationMembersQueryDto } from './customer-organization-members-query.dto';
