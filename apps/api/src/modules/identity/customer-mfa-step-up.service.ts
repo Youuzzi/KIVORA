@@ -74,7 +74,7 @@ export class CustomerMfaStepUpService {
       return false;
     }
 
-    const evidenceRows = await transaction.$queryRaw<CustomerMfaEvidenceRow[]>\`
+    const evidenceRows = await transaction.$queryRaw<CustomerMfaEvidenceRow[]>`
       SELECT
         "id",
         "user_id",
@@ -89,7 +89,7 @@ export class CustomerMfaStepUpService {
       FROM "customer_mfa_step_up_evidence"
       WHERE "token_digest" = ${tokenDigest}::char(64)
       FOR UPDATE
-    \`;
+    `;
     const evidence = evidenceRows[0];
     if (!evidence) {
       await this.recordDenied(
@@ -143,9 +143,9 @@ export class CustomerMfaStepUpService {
       return false;
     }
 
-    const clockRows = await transaction.$queryRaw<DatabaseClockRow[]>\`
+    const clockRows = await transaction.$queryRaw<DatabaseClockRow[]>`
       SELECT clock_timestamp() AS "database_now"
-    \`;
+    `;
     const databaseNow = clockRows[0].database_now;
     if (
       evidence.verified_at.getTime() > databaseNow.getTime() ||
