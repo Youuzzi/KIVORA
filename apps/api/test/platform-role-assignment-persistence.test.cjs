@@ -192,9 +192,7 @@ describe('Stage 2 platform role assignments', { skip: !databaseUrl, timeout: 120
             attemptId: randomUUID(),
             candidateUserId: user.id,
             staffIdentityId: staff.id,
-            challengeDigest: createHash('sha256')
-              .update(randomBytes(32))
-              .digest('hex'),
+            challengeDigest: createHash('sha256').update(randomBytes(32)).digest('hex'),
             expiresAt: new Date(Date.now() + 2 * 60 * 1000),
           },
         });
