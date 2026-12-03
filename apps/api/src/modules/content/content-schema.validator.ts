@@ -305,7 +305,9 @@ export class ContentSchemaValidator {
         ...(candidate.min !== undefined ? { min: candidate.min as number } : {}),
         ...(candidate.max !== undefined ? { max: candidate.max as number } : {}),
         ...(isSelect ? { allowedValues: candidate.allowedValues as string[] } : {}),
-        ...(candidate.defaultValue !== undefined ? { defaultValue: candidate.defaultValue as unknown } : {}),
+        ...(candidate.defaultValue !== undefined
+          ? { defaultValue: candidate.defaultValue as unknown }
+          : {}),
       };
 
       if (field.defaultValue !== undefined) {
