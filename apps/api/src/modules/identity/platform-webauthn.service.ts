@@ -192,7 +192,7 @@ export class PlatformWebAuthnService {
             aaguid: credential.aaguid,
             credentialDeviceType: credential.credentialDeviceType,
             backedUp: credential.backedUp,
-            transports: credential.transports ?? [],
+            transports: [...credential.transports],
           },
           select: { id: true, createdAt: true },
         });
