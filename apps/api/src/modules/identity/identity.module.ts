@@ -8,6 +8,7 @@ import { EmailOutboxService } from '../email/email-outbox.service';
 import { IdentityTokenIssuanceService } from './identity-token-issuance.service';
 import { IdentityTokenConsumptionService } from './identity-token-consumption.service';
 import { CustomerSessionIssuanceService } from './customer-session-issuance.service';
+import { CustomerSessionLifecycleService } from './customer-session-lifecycle.service';
 import { PasswordHasher } from './password-hasher';
 import { Argon2idPasswordHasher } from './argon2id-password-hasher';
 import { AuthRateLimitService } from './auth-rate-limit.service';
@@ -30,6 +31,7 @@ import {
     { provide: PasswordHasher, useExisting: Argon2idPasswordHasher },
     IdentityTokenConsumptionService,
     CustomerSessionIssuanceService,
+    CustomerSessionLifecycleService,
     {
       provide: IdentityTokenIssuanceService,
       useFactory: (
@@ -52,6 +54,7 @@ import {
     IdentityTokenIssuanceService,
     IdentityTokenConsumptionService,
     CustomerSessionIssuanceService,
+    CustomerSessionLifecycleService,
     Argon2idPasswordHasher,
     AuthRateLimitService,
     TrustedClientNetworkResolver,

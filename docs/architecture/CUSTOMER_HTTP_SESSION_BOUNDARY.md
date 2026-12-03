@@ -1,6 +1,6 @@
 # CUSTOMER HTTP Session Boundary
 
-**Status:** Implemented CUSTOMER guard, request-principal adapter, internal password session issuance, and sliding idle renewal; HTTP route and cookie emission remain pending.  
+**Status:** Implemented CUSTOMER guard, request-principal adapter, internal password session issuance, sliding idle renewal, and internal session rotation/logout lifecycle; HTTP routes and cookie emission remain pending.  
 **Scope:** Browser-authenticated CUSTOMER management requests.  
 **Security status:** This increment introduces no HTTP controller, public login route, or production workspace endpoint.
 
@@ -23,7 +23,7 @@ The reserved cookie name is `__Host-kivora_customer_session`. The exported cooki
 
 The cookie value is an opaque 32-byte base64url token represented by 43 canonical characters. The database stores only its SHA-256 digest. Duplicate cookies with the reserved name, missing values, malformed values, and oversized Cookie headers are rejected.
 
-The internal password session-issuance service creates a 32-byte opaque token and persists only its SHA-256 digest. It returns the raw token only to its trusted caller; it does not issue or clear an HTTP cookie. A future controller must use these exact cookie options and must never expose the raw token to logs or persistent browser storage.
+The internal password session-issuance and rotation services create 32-byte opaque tokens and persist only their SHA-256 digests. Rotation locks and revalidates the active CUSTOMER session and tenant membership, atomically revokes the predecessor with reason `ROTATED`, creates exactly one linked successor, preserves the original absolute expiry and assurance level, and writes its audit event in the same transaction. The logout lifecycle revokes an active CUSTOMER session with reason `LOGOUT`, writes an audit event atomically, and is idempotent for unknown or already-revoked tokens. Both services return raw tokens only to trusted internal callers; neither issues nor clears an HTTP cookie. A future controller must use these exact cookie options and must never expose raw tokens to logs or persistent browser storage.
 
 ## 3. Origin and CSRF boundary
 
@@ -46,7 +46,7 @@ Every application service must still call the accepted authorization decision/po
 
 ## 5. Implemented behavior and verification
 
-The guard rejects missing, malformed, duplicate, and bearer-only credentials; rejects unsafe requests without a trusted Origin; rejects cross-origin requests before database resolution; resolves only CUSTOMER principals; and attaches the validated principal to the request. The internal password session-issuance service validates the account, verified email, active organization, and active membership; revalidates those records under row locks; creates a CUSTOMER session; and writes its success audit event in the same transaction. Failed login responses do not distinguish an unknown account from invalid credentials. CUSTOMER principal resolution refreshes idle expiry after activity, coalescing writes to at most once per five minutes and never extending beyond the eight-hour absolute expiry.
+The guard rejects missing, malformed, duplicate, and bearer-only credentials; rejects unsafe requests without a trusted Origin; rejects cross-origin requests before database resolution; resolves only CUSTOMER principals; and attaches the validated principal to the request. The internal password session-issuance service validates the account, verified email, active organization, and active membership; revalidates those records under row locks; creates a CUSTOMER session; and writes its success audit event in the same transaction. The lifecycle service rotates a session under row locks, serializes concurrent attempts, and atomically commits predecessor revocation, linked successor creation, and audit. Logout revocation and audit are also atomic. Failed login responses do not distinguish an unknown account from invalid credentials. CUSTOMER principal resolution refreshes idle expiry after activity, coalescing writes to at most once per five minutes and never extending beyond the eight-hour absolute expiry.
 
 Unit coverage is provided for those behaviors. The underlying session resolver retains its PostgreSQL-backed tests for active membership, tenant binding, revocation, expiry, and CUSTOMER/PLATFORM domain separation.
 
@@ -55,7 +55,7 @@ Unit coverage is provided for those behaviors. The underlying session resolver r
 This guard is a boundary component, not a complete authentication system. The following remain pending:
 
 1. A validated CUSTOMER login controller/DTO, trusted network adapter, and response cookie issuance using the defined cookie contract.
-2. Session rotation, logout/revocation, and end-to-end browser tests for cookie behavior.
+2. HTTP controller/DTO integration, trusted request-network adaptation, cookie issuance/clearing, and end-to-end browser tests for cookie behavior. Internal rotation and logout/revocation services are implemented but are not exposed over HTTP.
 3. Registration and email-verification activation flow.
 4. Password recovery and credential-reset session invalidation at HTTP level.
 5. Controller-by-controller adoption, production configuration of the IdentityModule, and deployment verification.

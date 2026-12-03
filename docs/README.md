@@ -23,7 +23,7 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 17. [Platform bootstrap persistence verification](architecture/PLATFORM_BOOTSTRAP_PERSISTENCE_VERIFICATION.md) — PostgreSQL integration coverage for singleton, candidate binding, expiry, one-time consumption, and immutable history.
 18. [Platform API client boundary](product/PLATFORM_API_CLIENT_BOUNDARY.md) — same-origin cookie-session client boundary for future Platform Console pages; authenticated endpoints remain pending.
 19. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
-20. [CUSTOMER HTTP session boundary](architecture/CUSTOMER_HTTP_SESSION_BOUNDARY.md) — implemented cookie-session guard, exact Origin checks, internal password session issuance, sliding idle renewal, and remaining HTTP lifecycle gates.
+20. [CUSTOMER HTTP session boundary](architecture/CUSTOMER_HTTP_SESSION_BOUNDARY.md) — implemented cookie-session guard, exact Origin checks, internal password session issuance, sliding idle renewal, internal rotation/logout lifecycle, and remaining HTTP lifecycle gates.
 
 ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
 
