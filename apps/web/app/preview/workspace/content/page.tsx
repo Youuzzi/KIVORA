@@ -140,7 +140,9 @@ export default function ContentLibraryPreviewPage() {
                 Create, organize, and review the content that powers your projects.
               </p>
             </div>
-            <span className="content-preview-action">＋ New entry · Preview only</span>
+            <a className="content-preview-action" href="/preview/workspace/content/new">
+              ＋ New entry · Preview only
+            </a>
           </section>
 
           <section
