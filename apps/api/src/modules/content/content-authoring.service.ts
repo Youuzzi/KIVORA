@@ -249,8 +249,7 @@ export class ContentAuthoringService {
       if (activeEntries > 0) {
         throw new ConflictException({
           code: 'CONTENT_TYPE_HAS_ACTIVE_ENTRIES',
-          message:
-            'Archive all entries and withdraw published content before archiving this type.',
+          message: 'Archive all entries and withdraw published content before archiving this type.',
         });
       }
 
@@ -375,16 +374,16 @@ export class ContentAuthoringService {
       };
 
       const items = await transaction.contentEntry.findMany({
-          where,
-          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-          skip: (page - 1) * pageSize,
-          take: pageSize,
-          include: {
-            contentType: { select: { id: true, key: true, displayName: true } },
-            createdByMembership: { select: { userId: true } },
-            revisions: { orderBy: { revisionNumber: 'desc' }, take: 1 },
-          },
-        });
+        where,
+        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: {
+          contentType: { select: { id: true, key: true, displayName: true } },
+          createdByMembership: { select: { userId: true } },
+          revisions: { orderBy: { revisionNumber: 'desc' }, take: 1 },
+        },
+      });
       const total = await transaction.contentEntry.count({ where });
 
       return { items, page, pageSize, total };
@@ -757,7 +756,8 @@ export class ContentAuthoringService {
     permission: CustomerPermission,
     options: {
       resourceOwnerUserId?: string;
-      resourceState?: 'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'ARCHIVED';
+      resourceState?:
+        'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'ARCHIVED';
     } = {},
   ): void {
     this.authorizationPolicy.authorizeCustomer(principal, permission, {
