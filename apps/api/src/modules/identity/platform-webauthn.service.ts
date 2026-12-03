@@ -3,7 +3,6 @@ import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
   verifyAuthenticationResponse,
-  verifyRegistrationResponse,
   type AuthenticationResponseJSON,
   type AuthenticatorTransport,
   type RegistrationResponseJSON,
@@ -17,6 +16,7 @@ import { AuthorizationDecisionService } from './authorization-decision.service';
 import type { PlatformAuthorizationPrincipal } from './authorization-policy.service';
 import { PlatformWebAuthnConfiguration } from './platform-webauthn.configuration';
 import { PlatformSessionContextService } from './platform-session-context.service';
+import { PlatformBootstrapWebAuthnVerifier } from './platform-bootstrap-webauthn-verifier';
 import {
   digestPlatformMfaStepUpAction,
   digestPlatformMfaStepUpToken,
@@ -29,8 +29,6 @@ const SUPPORTED_ALGORITHM_IDS = [-7, -257];
 const CHALLENGE_TTL_MS = 4 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const CREDENTIAL_ID_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/;
-const AAGUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface LockedChallenge {
   id: string;
@@ -71,6 +69,7 @@ export class PlatformWebAuthnService {
     private readonly audit: SecurityAuditService,
     private readonly configuration: PlatformWebAuthnConfiguration,
     private readonly sessionContext: PlatformSessionContextService,
+    private readonly registrationVerifier: PlatformBootstrapWebAuthnVerifier,
   ) {}
 
   async beginRegistration(
@@ -146,19 +145,12 @@ export class PlatformWebAuthnService {
     this.assertResponseSize(response);
 
     const challenge = await this.consumeChallenge(principal, challengeId, 'REGISTRATION');
-    const settings = this.configuration.getSettings();
-
-    let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+    let credential: Awaited<ReturnType<PlatformBootstrapWebAuthnVerifier['verifyRegistration']>>;
     try {
-      verification = await verifyRegistrationResponse({
+      credential = await this.registrationVerifier.verifyRegistration(
         response,
-        expectedChallenge: (candidate) =>
-          this.digestChallenge(candidate) === challenge.challenge_digest,
-        expectedOrigin: settings.allowedOrigins,
-        expectedRPID: settings.rpId,
-        requireUserVerification: true,
-        supportedAlgorithmIDs: SUPPORTED_ALGORITHM_IDS,
-      });
+        challenge.challenge_digest,
+      );
     } catch {
       await this.recordFailure(
         principal,
@@ -168,37 +160,11 @@ export class PlatformWebAuthnService {
       throw new UnauthorizedException('WebAuthn registration could not be verified.');
     }
 
-    if (!verification.verified || !verification.registrationInfo?.userVerified) {
-      await this.recordFailure(
-        principal,
-        'PLATFORM.WEBAUTHN_REGISTRATION_FAILED',
-        'USER_VERIFICATION_REQUIRED',
-      );
-      throw new UnauthorizedException('WebAuthn registration could not be verified.');
-    }
-
-    const info = verification.registrationInfo;
-    const credential = info.credential;
-    if (
-      !CREDENTIAL_ID_PATTERN.test(credential.id) ||
-      Buffer.from(credential.id, 'base64url').toString('base64url') !== credential.id ||
-      !AAGUID_PATTERN.test(info.aaguid) ||
-      !Number.isInteger(credential.counter) ||
-      credential.counter < 0
-    ) {
-      await this.recordFailure(
-        principal,
-        'PLATFORM.WEBAUTHN_REGISTRATION_FAILED',
-        'INVALID_CREDENTIAL_DATA',
-      );
-      throw new UnauthorizedException('WebAuthn registration could not be verified.');
-    }
-
     try {
       const saved = await this.prisma.$transaction(async (transaction) => {
         const context = await this.sessionContext.lockActivePlatformSession(transaction, principal);
         const duplicate = await transaction.platformWebAuthnCredential.findUnique({
-          where: { credentialId: credential.id },
+          where: { credentialId: credential.credentialId },
           select: { id: true },
         });
         if (duplicate) {
@@ -220,12 +186,12 @@ export class PlatformWebAuthnService {
         const record = await transaction.platformWebAuthnCredential.create({
           data: {
             staffIdentityId: principal.staffIdentityId,
-            credentialId: credential.id,
+            credentialId: credential.credentialId,
             publicKey: Buffer.from(credential.publicKey),
-            signCount: BigInt(credential.counter),
-            aaguid: info.aaguid,
-            credentialDeviceType: info.credentialDeviceType,
-            backedUp: info.credentialBackedUp,
+            signCount: BigInt(credential.signCount),
+            aaguid: credential.aaguid,
+            credentialDeviceType: credential.credentialDeviceType,
+            backedUp: credential.backedUp,
             transports: credential.transports ?? [],
           },
           select: { id: true, createdAt: true },
