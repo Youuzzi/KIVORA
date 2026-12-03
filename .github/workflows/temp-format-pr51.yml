@@ -1,0 +1,25 @@
+name: Temporary format PR 51
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/platform-bootstrap-operator-evidence
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prettier --write apps/api/src/modules/identity/platform-bootstrap-evidence.provider.ts
+      - name: Commit formatted file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/api/src/modules/identity/platform-bootstrap-evidence.provider.ts
+          git commit -m "style(api): apply repository Prettier formatting"
+          git push origin HEAD:feat/platform-bootstrap-operator-evidence
