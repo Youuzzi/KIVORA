@@ -15,19 +15,25 @@ const checks = [
     label: 'Password sign-in',
     detail: 'Available for this account',
     status: 'Configured',
-    tone: 'ready',
+    statusClass: styles.stateReady,
+    iconClass: styles.checkReady,
+    icon: '✓',
   },
   {
     label: 'Passkey verification',
     detail: 'No passkey has been enrolled',
     status: 'Not enrolled',
-    tone: 'pending',
+    statusClass: styles.statePending,
+    iconClass: styles.checkPending,
+    icon: '–',
   },
   {
     label: 'Recovery options',
     detail: 'Recovery workflow is not available yet',
     status: 'Not configured',
-    tone: 'pending',
+    statusClass: styles.statePending,
+    iconClass: styles.checkPending,
+    icon: '–',
   },
 ];
 
@@ -179,20 +185,12 @@ export default function CustomerSecurityPreviewPage() {
               <div className={styles.checkList}>
                 {checks.map((check) => (
                   <div className={styles.checkRow} key={check.label}>
-                    <span
-                      className={check.tone === 'ready' ? styles.checkReady : styles.checkPending}
-                    >
-                      {check.tone === 'ready' ? '✓' : '–'}
-                    </span>
+                    <span className={check.iconClass}>{check.icon}</span>
                     <div>
                       <strong>{check.label}</strong>
                       <span>{check.detail}</span>
                     </div>
-                    <small
-                      className={check.tone === 'ready' ? styles.stateReady : styles.statePending}
-                    >
-                      {check.status}
-                    </small>
+                    <small className={check.statusClass}>{check.status}</small>
                   </div>
                 ))}
               </div>
