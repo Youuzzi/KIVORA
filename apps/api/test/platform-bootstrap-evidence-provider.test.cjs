@@ -4,12 +4,22 @@ const {
   FailClosedPlatformBootstrapEvidenceProvider,
 } = require('../dist/modules/identity/platform-bootstrap-evidence.provider.js');
 
+const unavailable = /trusted evidence and independent audit adapters are not configured/;
+
 describe('Platform bootstrap trusted evidence boundary', () => {
+  it('rejects operator authorization when no trusted adapter is configured', async () => {
+    const provider = new FailClosedPlatformBootstrapEvidenceProvider();
+    await assert.rejects(
+      provider.verifyOperatorAuthorization('attempt-1', { reference: 'operator-proof' }),
+      unavailable,
+    );
+  });
+
   it('rejects identity proofing when no trusted adapter is configured', async () => {
     const provider = new FailClosedPlatformBootstrapEvidenceProvider();
     await assert.rejects(
-      provider.verifyIdentityProofing('candidate-user', { reference: 'untrusted-reference' }),
-      /trusted evidence and independent audit adapters are not configured/,
+      provider.verifyIdentityProofing('candidate-user', { reference: 'proofing-case' }),
+      unavailable,
     );
   });
 
@@ -20,7 +30,7 @@ describe('Platform bootstrap trusted evidence boundary', () => {
         { reference: 'review-1' },
         { reference: 'review-2' },
       ]),
-      /trusted evidence and independent audit adapters are not configured/,
+      unavailable,
     );
   });
 
@@ -36,7 +46,7 @@ describe('Platform bootstrap trusted evidence boundary', () => {
         occurredAt: new Date(),
         reasonCode: 'BOOTSTRAP_ATTEMPT',
       }),
-      /trusted evidence and independent audit adapters are not configured/,
+      unavailable,
     );
   });
 });
