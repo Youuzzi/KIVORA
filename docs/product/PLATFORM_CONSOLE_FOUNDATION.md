@@ -68,3 +68,9 @@ The Platform Console preview includes an informational panel for the accepted tr
 The static console preview distinguishes policy definition from implementation readiness. It may show that the evidence-provider interface is defined while trusted proofing/reviewer adapters, the transactional coordinator, and the controlled operator ceremony/independent audit sink are not yet implemented or configured. These labels are authored project-status copy, not runtime health checks, deployment telemetry, or permission to begin bootstrap. They must be updated alongside the corresponding merged implementation and must never be presented as live readiness.
 
 The panel remains informational: no bootstrap mutation, public route, operator invocation, or production account/session is available from the frontend.
+
+### Operator and reviewer workflow boundary
+
+The bootstrap preview tracks operator authorization separately from identity proofing and reviewer verification. A future controlled workflow must verify the operator against an independently governed deployment-control system, bind that operator to a single attempt, and verify that two reviewers were appointed before the attempt and are distinct from the candidate and operator. A typed evidence reference or a name entered into a form is not verification.
+
+The preview does not collect identity documents, reviewer decisions, operator credentials, or bootstrap evidence. It exposes no action or API for starting the ceremony. The project-status list is static copy and must remain explicit that operator authorization, proofing/reviewer adapters, the transactional coordinator, and independent audit integration are not configured or implemented until verified by merged backend work.

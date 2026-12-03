@@ -329,7 +329,11 @@ export default function PlatformPreviewPage() {
                     <b className={styles.policyDefined}>DEFINED</b>
                   </li>
                   <li>
-                    <span>Trusted proofing and reviewer adapters</span>
+                    <span>Operator authorization and controlled invocation adapter</span>
+                    <b className={styles.policyPending}>NOT CONFIGURED</b>
+                  </li>
+                  <li>
+                    <span>Trusted proofing and appointed reviewer adapters</span>
                     <b className={styles.policyPending}>NOT CONFIGURED</b>
                   </li>
                   <li>
