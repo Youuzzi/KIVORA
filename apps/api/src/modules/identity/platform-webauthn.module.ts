@@ -4,6 +4,7 @@ import { SecurityAuditModule } from '../audit/security-audit.module';
 import { AuthorizationModule } from './authorization.module';
 import { PlatformWebAuthnConfiguration } from './platform-webauthn.configuration';
 import { PlatformWebAuthnService } from './platform-webauthn.service';
+import { PlatformBootstrapWebAuthnVerifier } from './platform-bootstrap-webauthn-verifier';
 
 @Module({
   imports: [DatabaseModule, SecurityAuditModule, AuthorizationModule],
@@ -12,8 +13,9 @@ import { PlatformWebAuthnService } from './platform-webauthn.service';
       provide: PlatformWebAuthnConfiguration,
       useFactory: () => new PlatformWebAuthnConfiguration(),
     },
+    PlatformBootstrapWebAuthnVerifier,
     PlatformWebAuthnService,
   ],
-  exports: [PlatformWebAuthnService],
+  exports: [PlatformWebAuthnService, PlatformBootstrapWebAuthnVerifier],
 })
 export class PlatformWebAuthnModule {}
