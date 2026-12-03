@@ -65,7 +65,11 @@ export class CustomerOrganizationQueryService {
 
   async listCurrentOrganizationMembers(
     principal: CustomerAuthorizationPrincipal,
-  ): Promise<{ items: CurrentOrganizationMember[] }> {
+    query: { limit?: number; cursor?: string } = {},
+  ): Promise<{
+    items: CurrentOrganizationMember[];
+    page: { limit: number; hasNextPage: boolean; nextCursor: string | null };
+  }> {
     await this.authorization.authorizeCustomer(
       principal,
       'member.read',
@@ -76,12 +80,43 @@ export class CustomerOrganizationQueryService {
       { requestId: randomUUID() },
     );
 
+    const limit = query.limit ?? 50;
+    if (query.cursor) {
+      const cursorMembership = await this.prisma.organizationMembership.findUnique({
+        where: {
+          organizationId_id: {
+            organizationId: principal.organizationId,
+            id: query.cursor,
+          },
+        },
+        select: { id: true, status: true },
+      });
+      if (
+        !cursorMembership ||
+        (cursorMembership.status !== 'ACTIVE' && cursorMembership.status !== 'SUSPENDED')
+      ) {
+        throw new NotFoundException('Member cursor is not available.');
+      }
+    }
+
     const memberships = await this.prisma.organizationMembership.findMany({
       where: {
         organizationId: principal.organizationId,
         status: { in: ['ACTIVE', 'SUSPENDED'] },
       },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: limit + 1,
+      ...(query.cursor
+        ? {
+            cursor: {
+              organizationId_id: {
+                organizationId: principal.organizationId,
+                id: query.cursor,
+              },
+            },
+            skip: 1,
+          }
+        : {}),
       select: {
         id: true,
         userId: true,
@@ -97,8 +132,10 @@ export class CustomerOrganizationQueryService {
       },
     });
 
+    const hasNextPage = memberships.length > limit;
+    const pageMemberships = memberships.slice(0, limit);
     return {
-      items: memberships.map((membership) => ({
+      items: pageMemberships.map((membership) => ({
         membershipId: membership.id,
         userId: membership.userId,
         email: membership.user.normalizedEmail,
@@ -107,6 +144,11 @@ export class CustomerOrganizationQueryService {
         emailVerified: membership.user.emailVerifiedAt !== null,
         joinedAt: membership.activatedAt,
       })),
+      page: {
+        limit,
+        hasNextPage,
+        nextCursor: hasNextPage ? pageMemberships[pageMemberships.length - 1].id : null,
+      },
     };
   }
 }
