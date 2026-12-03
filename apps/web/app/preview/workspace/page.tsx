@@ -1,10 +1,10 @@
 const navigation = [
-  { label: 'Overview', active: true, marker: '◫' },
-  { label: 'Content', marker: '▤' },
-  { label: 'Collections', marker: '▦' },
-  { label: 'Media library', marker: '▧' },
-  { label: 'Projects', marker: '◇' },
-  { label: 'Integrations', marker: '⌘' },
+  { label: 'Overview', active: true, marker: '◫', href: '/preview/workspace' },
+  { label: 'Content', marker: '▤', href: '/preview/workspace/content' },
+  { label: 'Collections', marker: '▦', href: '#' },
+  { label: 'Media library', marker: '▧', href: '#' },
+  { label: 'Projects', marker: '◇', href: '#' },
+  { label: 'Integrations', marker: '⌘', href: '#' },
 ];
 
 const metrics = [
@@ -66,7 +66,7 @@ export default function WorkspacePreviewPage() {
           {navigation.map((item) => (
             <a
               className={item.active ? 'workspace-nav-link active' : 'workspace-nav-link'}
-              href="#"
+              href={item.href}
               key={item.label}
               aria-current={item.active ? 'page' : undefined}
             >
