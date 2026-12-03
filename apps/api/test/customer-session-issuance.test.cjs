@@ -2,18 +2,10 @@ const assert = require('node:assert/strict');
 const { createHash, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
-const {
-  AuthRateLimitService,
-} = require('../dist/modules/identity/auth-rate-limit.service.js');
-const {
-  CustomerSessionIssuanceService,
-} = require('../dist/modules/identity/customer-session-issuance.service.js');
-const {
-  SessionPrincipalResolver,
-} = require('../dist/modules/identity/session-principal.resolver.js');
-const {
-  OrganizationLifecycleService,
-} = require('../dist/modules/organizations/organization-lifecycle.service.js');
+const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
+const { CustomerSessionIssuanceService } = require('../dist/modules/identity/customer-session-issuance.service.js');
+const { SessionPrincipalResolver } = require('../dist/modules/identity/session-principal.resolver.js');
+const { OrganizationLifecycleService } = require('../dist/modules/organizations/organization-lifecycle.service.js');
 const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -71,7 +63,9 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     }
   }
 
-  testCase('issues a digest-only CUSTOMER session and refreshes idle expiry on activity', async () => {
+  testCase(
+    'issues a digest-only CUSTOMER session and refreshes idle expiry on activity',
+    async () => {
     const service = createService();
     await service.onModuleInit();
     const fixture = await createCustomer('login-success');
@@ -126,7 +120,9 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     assert.equal(auditEvent.organizationId, fixture.organization.organizationId);
   });
 
-  testCase('returns the same generic denial for wrong credentials and unknown accounts', async () => {
+  testCase(
+    'returns the same generic denial for wrong credentials and unknown accounts',
+    async () => {
     const service = createService();
     await service.onModuleInit();
     const fixture = await createCustomer('login-denied');
