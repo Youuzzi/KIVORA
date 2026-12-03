@@ -134,6 +134,9 @@ export class CustomerOrganizationQueryService {
 
     const hasNextPage = memberships.length > limit;
     const pageMemberships = memberships.slice(0, limit);
+    const nextCursor = hasNextPage
+      ? (pageMemberships[pageMemberships.length - 1]?.id ?? null)
+      : null;
     return {
       items: pageMemberships.map((membership) => ({
         membershipId: membership.id,
@@ -147,7 +150,7 @@ export class CustomerOrganizationQueryService {
       page: {
         limit,
         hasNextPage,
-        nextCursor: hasNextPage ? pageMemberships[pageMemberships.length - 1].id : null,
+        nextCursor,
       },
     };
   }
