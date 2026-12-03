@@ -294,7 +294,6 @@ export class CustomerWebAuthnService {
           where: { id: credential.id },
           data: {
             signCount: nextCounter,
-            credentialDeviceType: verification.credentialDeviceType,
             backedUp: verification.backedUp,
             lastUsedAt: context.databaseNow,
           },
@@ -361,7 +360,6 @@ export class CustomerWebAuthnService {
           expiresAt: evidence.expiresAt.getTime(),
         });
       });
-
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         await this.recordFailure(
