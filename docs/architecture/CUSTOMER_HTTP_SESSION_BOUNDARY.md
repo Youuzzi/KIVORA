@@ -1,6 +1,6 @@
 # CUSTOMER HTTP Session Boundary
 
-**Status:** Implemented guard and request-principal adapter; route activation and session issuance remain pending.  
+**Status:** Implemented CUSTOMER guard, request-principal adapter, internal password session issuance, and sliding idle renewal; HTTP route and cookie emission remain pending.  
 **Scope:** Browser-authenticated CUSTOMER management requests.  
 **Security status:** This increment introduces no HTTP controller, public login route, or production workspace endpoint.
 
@@ -23,7 +23,7 @@ The reserved cookie name is `__Host-kivora_customer_session`. The exported cooki
 
 The cookie value is an opaque 32-byte base64url token represented by 43 canonical characters. The database stores only its SHA-256 digest. Duplicate cookies with the reserved name, missing values, malformed values, and oversized Cookie headers are rejected.
 
-The guard does not issue or clear cookies. A future session-issuance/logout service must use these exact cookie options and must never expose the raw token to logs or persistent browser storage.
+The internal password session-issuance service creates a 32-byte opaque token and persists only its SHA-256 digest. It returns the raw token only to its trusted caller; it does not issue or clear an HTTP cookie. A future controller must use these exact cookie options and must never expose the raw token to logs or persistent browser storage.
 
 ## 3. Origin and CSRF boundary
 
@@ -34,7 +34,7 @@ The guard loads the exact allowed browser origins from `CORS_ORIGINS`, using the
 - Missing, malformed, duplicated, or untrusted Origin values are rejected before session resolution.
 - Referer fallback is intentionally not supported for unsafe methods.
 
-This origin check protects cookie-authenticated state-changing browser requests against cross-site submission. It does not replace backend authorization, CORS configuration, secure cookie deployment, or future request-specific CSRF protections if a workflow requires them.
+This origin check protects cookie-authenticated state-changing browser requests against cross-site submission. Password login is rate-limited to five attempts per account and fifteen-minute window, and thirty attempts per network and fifteen-minute window. It does not replace backend authorization, CORS configuration, secure cookie deployment, or future request-specific CSRF protections if a workflow requires them.
 
 ## 4. Request principal usage
 
@@ -46,7 +46,7 @@ Every application service must still call the accepted authorization decision/po
 
 ## 5. Implemented behavior and verification
 
-The guard rejects missing, malformed, duplicate, and bearer-only credentials; rejects unsafe requests without a trusted Origin; rejects cross-origin requests before database resolution; resolves only CUSTOMER principals; and attaches the validated principal to the request.
+The guard rejects missing, malformed, duplicate, and bearer-only credentials; rejects unsafe requests without a trusted Origin; rejects cross-origin requests before database resolution; resolves only CUSTOMER principals; and attaches the validated principal to the request. The internal password session-issuance service validates the account, verified email, active organization, and active membership; revalidates those records under row locks; creates a CUSTOMER session; and writes its success audit event in the same transaction. Failed login responses do not distinguish an unknown account from invalid credentials. CUSTOMER principal resolution refreshes idle expiry after activity, coalescing writes to at most once per five minutes and never extending beyond the eight-hour absolute expiry.
 
 Unit coverage is provided for those behaviors. The underlying session resolver retains its PostgreSQL-backed tests for active membership, tenant binding, revocation, expiry, and CUSTOMER/PLATFORM domain separation.
 
@@ -54,12 +54,10 @@ Unit coverage is provided for those behaviors. The underlying session resolver r
 
 This guard is a boundary component, not a complete authentication system. The following remain pending:
 
-1. Customer login and password verification workflow.
-2. Atomic CUSTOMER browser-session issuance with digest-only persistence.
-3. Session rotation, logout/revocation, idle renewal, and absolute-expiry policy.
-4. Registration and email-verification activation flow.
-5. Password recovery and credential-reset session invalidation at HTTP level.
-6. Response cookie issuance/clearing and end-to-end browser tests.
-7. Controller-by-controller adoption, rate-limit integration, and deployment verification.
+1. A validated CUSTOMER login controller/DTO, trusted network adapter, and response cookie issuance using the defined cookie contract.
+2. Session rotation, logout/revocation, and end-to-end browser tests for cookie behavior.
+3. Registration and email-verification activation flow.
+4. Password recovery and credential-reset session invalidation at HTTP level.
+5. Controller-by-controller adoption, production configuration of the IdentityModule, and deployment verification.
 
-No CUSTOMER controller or authenticated `/workspace/**` route should be exposed until the issuance and lifecycle requirements are implemented and verified. Platform session behavior remains separate and is not modified by this guard.
+The internal issuance service currently lives in IdentityModule, which is not mounted by AppModule; no public controller invokes it and no cookie is emitted. Do not expose a CUSTOMER controller or authenticated `/workspace/**` route until the IdentityModule's required secrets/configuration, validated HTTP controller, cookie issuance/clearing, session rotation/logout, and end-to-end browser behavior are implemented and verified. Platform session behavior remains separate and is not modified by this guard.
