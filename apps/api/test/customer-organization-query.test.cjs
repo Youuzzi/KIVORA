@@ -168,7 +168,7 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
       );
 
       await cleanupTenant(first, [firstEditor.id, secondAuthor.id]);
-    await cleanupTenant(second);
+      await cleanupTenant(second);
     },
   );
 
@@ -225,7 +225,7 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
         (error) => error.getStatus() === 403,
       );
 
-    await cleanupTenant(tenant, [editor.id, author.id]);
+      await cleanupTenant(tenant, [editor.id, author.id]);
     },
   );
 
