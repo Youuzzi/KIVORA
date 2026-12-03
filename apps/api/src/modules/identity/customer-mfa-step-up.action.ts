@@ -25,11 +25,13 @@ export type CustomerMfaStepUpAction =
   | {
       purpose: 'MEMBER_SUSPEND' | 'MEMBER_REMOVE';
       membershipId: string;
+      targetUserId: string;
       targetRole: MembershipRole;
     }
   | {
       purpose: 'ROLE_ASSIGN';
       membershipId: string;
+      targetUserId: string;
       targetRole: MembershipRole;
     }
   | {
@@ -39,6 +41,7 @@ export type CustomerMfaStepUpAction =
   | {
       purpose: 'CREDENTIAL_ROTATE' | 'CREDENTIAL_REVOKE';
       credentialId: string;
+      credentialOwnerUserId: string;
     };
 
 export interface NormalizedCustomerMfaStepUpAction {
@@ -100,6 +103,7 @@ export function normalizeCustomerMfaStepUpAction(
       permission = action.purpose === 'MEMBER_SUSPEND' ? 'member.suspend' : 'member.remove';
       target = {
         membershipId: normalizeUuid(action.membershipId),
+        targetUserId: normalizeUuid(action.targetUserId),
         targetRole: action.targetRole,
       };
       context = {
@@ -131,7 +135,13 @@ export function normalizeCustomerMfaStepUpAction(
     case 'CREDENTIAL_ROTATE':
     case 'CREDENTIAL_REVOKE':
       permission = action.purpose === 'CREDENTIAL_ROTATE' ? 'credential.rotate' : 'credential.revoke';
-      target = { credentialId: normalizeUuid(action.credentialId) };
+      if (normalizeUuid(action.credentialOwnerUserId) !== actorUserId) {
+        throw new BadRequestException('Customer credentials can only be managed by their owner.');
+      }
+      target = {
+        credentialId: normalizeUuid(action.credentialId),
+        credentialOwnerUserId: actorUserId,
+      };
       context = { organizationId, resourceOrganizationId: organizationId };
       break;
     default:
