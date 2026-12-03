@@ -67,6 +67,28 @@ describe(
       );
     });
 
+    testCase('refuses completion without the full candidate-bound bootstrap ceremony', async () => {
+      const candidate = await createCandidate('bootstrap-incomplete');
+
+      await assert.rejects(
+        prisma.platformBootstrapState.update({
+          where: { singletonKey: 1 },
+          data: {
+            status: 'COMPLETED',
+            completedAt: new Date(),
+            ownerStaffIdentityId: candidate.staff.id,
+          },
+        }),
+        /fresh consumed candidate-bound WebAuthn challenge/i,
+      );
+
+      const state = await prisma.platformBootstrapState.findUniqueOrThrow({
+        where: { singletonKey: 1 },
+      });
+      assert.equal(state.status, 'UNINITIALIZED');
+      assert.equal(state.ownerStaffIdentityId, null);
+    });
+
     testCase(
       'stores only a digest bound to a verified candidate and matching active staff identity',
       async () => {
