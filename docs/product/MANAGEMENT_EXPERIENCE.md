@@ -79,3 +79,9 @@ The screen illustrates the intended customer-facing account security area: passw
 The preview is intentionally honest about unavailable capabilities. Passkey enrollment remains unavailable until the first-credential re-authentication gate, registration ceremony, and secure HTTP routes are implemented. The internal assertion orchestration does not enroll credentials or expose an authenticated settings API. Account recovery must not be replaced by a password-only shortcut when a customer loses all authenticators.
 
 The page is a frontend design deliverable only; no authenticated settings route or production API contract is introduced.
+
+## CUSTOMER content editor preview
+
+A static entry-editor design preview is available at `/preview/workspace/content/new`, linked from the content library. It demonstrates the intended authoring hierarchy: title and slug, excerpt, rich-text body, publishing state, content type, author, collection, and search metadata. All values are synthetic and all fields are read-only. No draft save, revision creation, permission check, scheduling, publishing, or backend request is performed.
+
+The preview is a UX artifact only. Production authoring must wait for tenant-scoped content contracts, persistence, revision history, permission enforcement, audit behavior, and the corresponding API integration tests.
