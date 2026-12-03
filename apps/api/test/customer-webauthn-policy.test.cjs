@@ -15,7 +15,10 @@ describe('CUSTOMER WebAuthn verification policy', () => {
     const digest = digestCustomerWebAuthnChallenge(challenge);
     assert.match(digest, /^[0-9a-f]{64}$/);
     assert.equal(matchesCustomerWebAuthnChallenge(challenge, digest), true);
-    assert.equal(matchesCustomerWebAuthnChallenge(randomBytes(32).toString('base64url'), digest), false);
+    assert.equal(
+      matchesCustomerWebAuthnChallenge(randomBytes(32).toString('base64url'), digest),
+      false,
+    );
     assert.equal(matchesCustomerWebAuthnChallenge(challenge, 'x'.repeat(64)), false);
   });
 
