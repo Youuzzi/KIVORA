@@ -52,13 +52,13 @@ All paths are under the global `/api/v1` prefix:
 | POST   | `/auth/customer/rotate`          | Requires a valid CUSTOMER cookie and trusted Origin; atomically rotates and replaces the cookie          |
 | POST   | `/auth/customer/logout`          | Requires trusted Origin, revokes a valid cookie session when present, and clears the cookie idempotently |
 | GET    | `/organizations/current`         | Returns the principal-bound organization summary; audited `organization.read` permission is required     |
-| GET    | `/organizations/current/members` | Returns active/suspended members in the principal tenant; audited `member.read` permission is required   |
+| GET    | `/organizations/current/members` | Returns paginated active/suspended members in the principal tenant; audited `member.read` permission is required   |
 
 Login accepts only `email`, `password`, and `organizationSlug`; unknown body fields are rejected by the global validation pipe. The login response never includes the raw session token. Session inspection returns only the current user, organization, membership, role, and membership status resolved by the server.
 
 The logout route intentionally remains usable when a cookie is missing, malformed, expired, or already revoked: it clears the browser cookie without revealing whether a session existed. A database failure is not swallowed and does not falsely report successful revocation.
 
-The organization read routes accept no organization ID from the client. They derive the tenant predicate only from the authenticated principal, call `AuthorizationDecisionService` before querying, and fail closed if the permission audit cannot be persisted. Both `organization.read` and `member.read` are limited by the current policy to OWNER/ADMIN. Member listing is constrained by the same organization ID and omits removed memberships.
+The organization read routes accept no organization ID from the client. They derive the tenant predicate only from the authenticated principal, call `AuthorizationDecisionService` before querying, and fail closed if the permission audit cannot be persisted. Both `organization.read` and `member.read` are limited by the current policy to OWNER/ADMIN. Member listing is constrained by the same organization ID, omits removed memberships, and uses bounded cursor pagination (default 50, maximum 100). Cursor lookup uses the compound organization/member key so a cursor from another tenant is rejected.
 
 ## 5. Request principal and authorization usage
 
@@ -70,7 +70,7 @@ Every application service must still call the accepted authorization decision/po
 
 ## 6. Implemented behavior and verification
 
-The HTTP controller and DTO are mounted through `CustomerAuthenticationModule`. Controller tests cover exact-Origin rejection, trusted network identifier use, cookie attributes and expiry, token non-disclosure, rotation, logout, and cookie clearing. Existing guard tests cover missing/malformed/duplicate cookies, bearer rejection, Origin enforcement, and CUSTOMER-only principal resolution. PostgreSQL integration tests cover issuance, rotation, concurrent rotation, logout, session digest persistence, and transactional audit behavior. Organization query tests cover OWNER/ADMIN allow decisions, EDITOR/AUTHOR denial, tenant-bound organization/member results, removed-member exclusion, and fail-closed authorization audit behavior.
+The HTTP controller and DTO are mounted through `CustomerAuthenticationModule`. Controller tests cover exact-Origin rejection, trusted network identifier use, cookie attributes and expiry, token non-disclosure, rotation, logout, and cookie clearing. Existing guard tests cover missing/malformed/duplicate cookies, bearer rejection, Origin enforcement, and CUSTOMER-only principal resolution. PostgreSQL integration tests cover issuance, rotation, concurrent rotation, logout, session digest persistence, and transactional audit behavior. Organization query tests cover OWNER/ADMIN allow decisions, EDITOR/AUTHOR denial, tenant-bound organization/member results, removed-member exclusion, bounded pagination with foreign-tenant cursor rejection, and fail-closed authorization audit behavior.
 
 ## 7. Explicitly pending work
 
