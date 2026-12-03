@@ -63,7 +63,7 @@ BEGIN
     SELECT 1
     FROM jsonb_each_text(NEW."metadata") AS entry(key, value)
     WHERE char_length(entry.value) > 256
-      OR entry.value ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+      OR entry.value ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+[.][A-Z]{2,}'
   ) THEN
     RAISE EXCEPTION 'Security audit metadata contains an oversized or personal value';
   END IF;
