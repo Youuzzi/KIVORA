@@ -77,6 +77,15 @@ export async function saveContentEntry(entryId: string, input: SaveContentEntryI
   );
 }
 
+export interface ContentEntryTransitionResult {
+  id: string;
+  status: ContentEntryStatus;
+  currentRevisionNumber: number;
+  publishedRevisionId: string | null;
+  publishedAt: string | null;
+  archivedAt: string | null;
+}
+
 export type ContentEntryAction =
   | 'submit-review'
   | 'request-changes'
@@ -89,7 +98,7 @@ export async function transitionContentEntry(
   action: ContentEntryAction,
   expectedRevisionNumber: number,
 ) {
-  return customerRequest<ContentEntry>(
+  return customerRequest<ContentEntryTransitionResult>(
     `/organizations/current/content-entries/${encodeURIComponent(entryId)}/${action}`,
     {
       method: 'POST',
