@@ -62,6 +62,27 @@ describe('CUSTOMER WebAuthn verification policy', () => {
         registrationInfo: { ...verification.registrationInfo, userVerified: false },
       }),
     );
+    assert.throws(() =>
+      normalizeVerifiedCustomerRegistration({
+        ...verification,
+        registrationInfo: {
+          ...verification.registrationInfo,
+          credentialDeviceType: 'unknown-device',
+        },
+      }),
+    );
+    assert.throws(() =>
+      normalizeVerifiedCustomerRegistration({
+        ...verification,
+        registrationInfo: {
+          ...verification.registrationInfo,
+          credential: {
+            ...verification.registrationInfo.credential,
+            transports: ['unsupported'],
+          },
+        },
+      }),
+    );
   });
 
   it('accepts only verified authentication results with user verification', () => {
@@ -95,6 +116,17 @@ describe('CUSTOMER WebAuthn verification policy', () => {
           userVerified: true,
           newCounter: Number.MAX_SAFE_INTEGER + 1,
           credentialDeviceType: 'singleDevice',
+          credentialBackedUp: false,
+        },
+      }),
+    );
+    assert.throws(() =>
+      normalizeVerifiedCustomerAuthentication({
+        verified: true,
+        authenticationInfo: {
+          userVerified: true,
+          newCounter: 1,
+          credentialDeviceType: 'unknown-device',
           credentialBackedUp: false,
         },
       }),

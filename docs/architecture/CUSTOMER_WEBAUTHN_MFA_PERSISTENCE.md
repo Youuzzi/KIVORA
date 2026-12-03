@@ -1,6 +1,6 @@
 # CUSTOMER WebAuthn MFA and Step-Up Persistence
 
-**Status:** CUSTOMER credential, challenge, and purpose-bound step-up evidence persistence, an internal transactional evidence-consumption service, and an internal cryptographic registration/assertion verifier are implemented. Challenge orchestration, enrollment/authentication HTTP routes, and adoption by high-risk mutation services remain pending.  
+**Status:** CUSTOMER credential, challenge, and purpose-bound step-up evidence persistence, an internal transactional evidence-consumption service, an internal cryptographic verifier, and internal assertion challenge/evidence orchestration are implemented. Credential enrollment, authenticated HTTP ceremony routes, and adoption by high-risk mutation services remain pending.  
 **Scope:** CUSTOMER user credentials and tenant/session-bound MFA evidence.  
 **Security boundary:** CUSTOMER MFA uses dedicated tables and never reuses PLATFORM credential, challenge, or evidence records.
 
@@ -71,13 +71,15 @@ Implemented in this increment:
 - Internal `CustomerMfaStepUpService.consume` revalidates the exact active CUSTOMER session and membership, verifies purpose/action digest and authorization policy, consumes evidence once, and writes the audit event in the caller transaction.
 - Internal `CustomerWebAuthnVerifier` uses the pinned `@simplewebauthn/server` implementation for registration and assertion cryptographic verification, exact configured RP ID/origin values, mandatory user verification, ES256/RS256 registration algorithms, a 64 KiB response bound, digest-only challenge matching, and validated normalized credential/assertion results.
 - CUSTOMER relying-party settings use a separate explicit environment namespace (`KIVORA_CUSTOMER_WEBAUTHN_*`) and fail closed when missing or invalid.
+- Internal `CustomerWebAuthnService.beginAuthentication` checks the eventual action permission, issues a short-lived challenge bound to the exact CUSTOMER user, organization, membership, and browser session, and records a purpose/action digest.
+- Internal `CustomerWebAuthnService.completeAuthentication` consumes the challenge before verification, verifies the assertion through `CustomerWebAuthnVerifier`, re-locks and revalidates the session and credential state, enforces non-decreasing signature counters, updates authenticator metadata, and issues a two-minute opaque step-up token digest with transactional audit events.
+- The orchestration integration tests cover challenge binding, assertion completion, counter rollback, one-time evidence consumption, and replay rejection.
 
 Still pending:
 
-1. CUSTOMER challenge issuance, database-bound one-time consumption, and live session/membership revalidation orchestration.
-2. Credential enrollment and authentication endpoints with exact Origin and session-cookie protections.
-3. Purpose/action canonicalization and step-up evidence issuance.
-4. Adopt the internal consumption service in each high-risk mutation service so evidence consumption, mutation, and audit event commit or roll back together.
-5. Customer recovery and credential-loss workflows with independently governed recovery controls.
+1. CUSTOMER registration ceremony and credential enrollment, including a safe first-passkey authorization/re-authentication gate.
+2. Authenticated CUSTOMER WebAuthn HTTP routes with exact Origin and session-cookie protections; no route is mounted by the internal service increment.
+3. Adopt the internal consumption service in each high-risk mutation service so evidence consumption, mutation, and audit event commit or roll back together.
+4. Customer recovery and credential-loss workflows with independently governed recovery controls.
 
-No CUSTOMER MFA endpoint is mounted by this increment. No high-risk membership, ownership, or credential mutation route is exposed. The step-up consumption service is transaction-bound. Callers should first read target membership details without locking them, call the service (which locks the session, user, organization, and current membership), then lock and revalidate the target membership before mutating it. This consistent lock order avoids resource/session lock inversion and ensures the action digest is based on the actual target. On denial, callers must commit the denial audit result without performing the mutation, then return the HTTP denial outside the transaction; throwing inside the transaction would roll back the denial audit. On success, the protected mutation and evidence consumption must commit in the same transaction. The existing authorization policy continues to deny high-risk operations unless a trusted server-side step-up decision is supplied; clients cannot assert that evidence themselves.
+No CUSTOMER WebAuthn endpoint is mounted by this increment. The internal assertion service does not enroll a credential, create a CUSTOMER MFA session, or expose a high-risk mutation route. The step-up consumption service is transaction-bound. Callers should first read target membership details without locking them, call the service (which locks the session, user, organization, and current membership), then lock and revalidate the target membership before mutating it. This consistent lock order avoids resource/session lock inversion and ensures the action digest is based on the actual target. On denial, callers must commit the denial audit result without performing the mutation, then return the HTTP denial outside the transaction; throwing inside the transaction would roll back the denial audit. On success, the protected mutation and evidence consumption must commit in the same transaction. The existing authorization policy continues to deny high-risk operations unless a trusted server-side step-up decision is supplied; clients cannot assert that evidence themselves.

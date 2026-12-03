@@ -3,6 +3,9 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 const CREDENTIAL_ID_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/;
 const AAGUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_RESPONSE_BYTES = 64 * 1024;
+const MAX_SIGNATURE_COUNTER = 0xffff_ffff;
+const ALLOWED_DEVICE_TYPES = new Set(['singleDevice', 'multiDevice']);
+const ALLOWED_TRANSPORTS = new Set(['usb', 'nfc', 'ble', 'internal', 'hybrid', 'smart-card']);
 
 export interface VerifiedCustomerRegistration {
   readonly credentialId: string;
@@ -85,15 +88,20 @@ export function normalizeVerifiedCustomerRegistration(
     Buffer.from(credential.id, 'base64url').toString('base64url') !== credential.id ||
     !(credential.publicKey instanceof Uint8Array) ||
     credential.publicKey.byteLength < 1 ||
+    credential.publicKey.byteLength > 4096 ||
     !Number.isSafeInteger(credential.counter) ||
     credential.counter! < 0 ||
+    credential.counter! > MAX_SIGNATURE_COUNTER ||
     typeof info.aaguid !== 'string' ||
     !AAGUID_PATTERN.test(info.aaguid) ||
     typeof info.credentialDeviceType !== 'string' ||
+    !ALLOWED_DEVICE_TYPES.has(info.credentialDeviceType) ||
     typeof info.credentialBackedUp !== 'boolean' ||
     (credential.transports !== undefined &&
       (!Array.isArray(credential.transports) ||
-        credential.transports.some((transport) => typeof transport !== 'string')))
+        credential.transports.some(
+          (transport) => typeof transport !== 'string' || !ALLOWED_TRANSPORTS.has(transport),
+        )))
   ) {
     throw new TypeError('CUSTOMER WebAuthn registration could not be verified.');
   }
@@ -127,7 +135,9 @@ export function normalizeVerifiedCustomerAuthentication(
     info?.userVerified !== true ||
     !Number.isSafeInteger(info.newCounter) ||
     info.newCounter! < 0 ||
+    info.newCounter! > MAX_SIGNATURE_COUNTER ||
     typeof info.credentialDeviceType !== 'string' ||
+    !ALLOWED_DEVICE_TYPES.has(info.credentialDeviceType) ||
     typeof info.credentialBackedUp !== 'boolean'
   ) {
     throw new TypeError('CUSTOMER WebAuthn authentication could not be verified.');

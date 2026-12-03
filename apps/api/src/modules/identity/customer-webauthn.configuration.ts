@@ -32,7 +32,7 @@ export class CustomerWebAuthnConfiguration {
       rpUrl.password ||
       rpUrl.search ||
       rpUrl.hash ||
-      !/^(localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.test(
+      !/^(localhost|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)$/.test(
         rpId,
       )
     ) {
