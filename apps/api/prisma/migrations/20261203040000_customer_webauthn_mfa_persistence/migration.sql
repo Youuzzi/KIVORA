@@ -98,7 +98,8 @@ CREATE TABLE "customer_webauthn_challenges" (
         "ceremony" = 'AUTHENTICATION'
         AND "purpose" IS NOT NULL
         AND "action_digest" IS NOT NULL
-        AND "action_digest" ~ '^[0-9a-f]{64}
+        AND char_length("action_digest") = 64
+        AND translate("action_digest", '0123456789abcdef', '') = ''
       )
     ),
   CONSTRAINT "customer_webauthn_challenges_user_fkey"
