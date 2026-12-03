@@ -45,12 +45,12 @@ Origin validation protects cookie-authenticated browser requests against cross-s
 
 All paths are under the global `/api/v1` prefix:
 
-| Method | Path | Behavior |
-| --- | --- | --- |
-| POST | `/auth/customer/login` | Validates credentials/workspace, rate-limits, issues CUSTOMER session cookie |
-| GET | `/auth/customer/session` | Returns the server-resolved current CUSTOMER principal summary |
-| POST | `/auth/customer/rotate` | Requires a valid CUSTOMER cookie and trusted Origin; atomically rotates and replaces the cookie |
-| POST | `/auth/customer/logout` | Requires trusted Origin, revokes a valid cookie session when present, and clears the cookie idempotently |
+| Method | Path                     | Behavior                                                                                                 |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| POST   | `/auth/customer/login`   | Validates credentials/workspace, rate-limits, issues CUSTOMER session cookie                             |
+| GET    | `/auth/customer/session` | Returns the server-resolved current CUSTOMER principal summary                                           |
+| POST   | `/auth/customer/rotate`  | Requires a valid CUSTOMER cookie and trusted Origin; atomically rotates and replaces the cookie          |
+| POST   | `/auth/customer/logout`  | Requires trusted Origin, revokes a valid cookie session when present, and clears the cookie idempotently |
 
 Login accepts only `email`, `password`, and `organizationSlug`; unknown body fields are rejected by the global validation pipe. The login response never includes the raw session token. Session inspection returns only the current user, organization, membership, role, and membership status resolved by the server.
 
