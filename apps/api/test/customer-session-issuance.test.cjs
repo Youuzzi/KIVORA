@@ -104,7 +104,6 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
       data: {
         lastSeenAt: new Date(Date.now() - 10 * 60 * 1000),
         idleExpiresAt: priorIdleExpiry,
-        absoluteExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
       },
     });
     await resolver.resolveCustomer(issued.rawToken);
