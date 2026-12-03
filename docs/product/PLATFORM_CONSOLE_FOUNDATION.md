@@ -69,7 +69,6 @@ The static console preview distinguishes policy definition from implementation r
 
 The panel remains informational: no bootstrap mutation, public route, operator invocation, or production account/session is available from the frontend.
 
-
 ### Operator and reviewer workflow boundary
 
 The bootstrap preview tracks operator authorization separately from identity proofing and reviewer verification. A future controlled workflow must verify the operator against an independently governed deployment-control system, bind that operator to a single attempt, and verify that two reviewers were appointed before the attempt and are distinct from the candidate and operator. A typed evidence reference or a name entered into a form is not verification.
