@@ -15,6 +15,7 @@ export class CustomerSessionContextService {
     if (
       principal.domain !== 'CUSTOMER' ||
       principal.sessionPrincipalDomain !== 'CUSTOMER' ||
+      principal.membershipStatus !== 'ACTIVE' ||
       !principal.sessionId ||
       !principal.userId ||
       !principal.organizationId ||
