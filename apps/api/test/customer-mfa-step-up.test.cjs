@@ -255,7 +255,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     assert.equal(stored.consumedAt, null);
   });
 
-  testCase('does not consume evidence when the authorization policy denies the target role', async () => {
+  testCase('denies evidence for a prohibited target role', async () => {
     const context = await createCustomerContext('customer-stepup-policy');
     const target = await createTargetMember(context);
     const action = {
@@ -293,7 +293,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     assert.equal(stored.consumedAt, null);
   });
 
-  testCase('rolls evidence consumption and success audit back with the protected mutation', async () => {
+  testCase('rolls back evidence and audit with the protected mutation', async () => {
     const context = await createCustomerContext('customer-stepup-rollback');
     const target = await createTargetMember(context);
     const action = {
@@ -306,7 +306,8 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
 
     await assert.rejects(
       prisma.$transaction(async (transaction) => {
-        assert.equal(await service.consume(transaction, context.principal, rawToken, action), true);
+        const consumed = await service.consume(transaction, context.principal, rawToken, action);
+        assert.equal(consumed, true);
         throw new Error('simulate protected mutation failure');
       }),
       /simulate protected mutation failure/,
@@ -327,7 +328,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     assert.equal(await consume(context, rawToken, action), true);
   });
 
-  testCase('serializes concurrent evidence consumption so only one transaction succeeds', async () => {
+  testCase('allows only one concurrent evidence consumption', async () => {
     const context = await createCustomerContext('customer-stepup-concurrent');
     const target = await createTargetMember(context);
     const action = {
