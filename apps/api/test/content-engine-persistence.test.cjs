@@ -199,58 +199,55 @@ describe('Content Engine persistence', { skip: !databaseUrl, timeout: 180000 }, 
     await assert.rejects(createContentType(tenantA), /unique constraint/i);
   });
 
-  testCase(
-    'publishes an exact revision and requires withdrawal before archiving',
-    async () => {
-      const tenant = await createTenant('content-engine-publication');
-      const contentType = await createContentType(tenant);
-      const { entry, revision } = await createEntryWithFirstRevision(
-        tenant,
-        contentType,
-        'publication-entry',
-      );
-      const publishedAt = new Date();
+  testCase('publishes an exact revision and requires withdrawal before archiving', async () => {
+    const tenant = await createTenant('content-engine-publication');
+    const contentType = await createContentType(tenant);
+    const { entry, revision } = await createEntryWithFirstRevision(
+      tenant,
+      contentType,
+      'publication-entry',
+    );
+    const publishedAt = new Date();
 
-      const published = await prisma.contentEntry.update({
-        where: { id: entry.id },
-        data: {
-          status: 'PUBLISHED',
-          publishedRevisionId: revision.id,
-          publishedAt,
-          publishedByMembershipId: tenant.membershipId,
-        },
-      });
-      assert.equal(published.status, 'PUBLISHED');
-      assert.equal(published.publishedRevisionId, revision.id);
+    const published = await prisma.contentEntry.update({
+      where: { id: entry.id },
+      data: {
+        status: 'PUBLISHED',
+        publishedRevisionId: revision.id,
+        publishedAt,
+        publishedByMembershipId: tenant.membershipId,
+      },
+    });
+    assert.equal(published.status, 'PUBLISHED');
+    assert.equal(published.publishedRevisionId, revision.id);
 
-      await assert.rejects(
-        prisma.contentEntry.update({
-          where: { id: entry.id },
-          data: { status: 'ARCHIVED', archivedAt: new Date() },
-        }),
-        /published content must be withdrawn/i,
-      );
-
-      const withdrawn = await prisma.contentEntry.update({
-        where: { id: entry.id },
-        data: {
-          status: 'DRAFT',
-          publishedRevisionId: null,
-          publishedAt: null,
-          publishedByMembershipId: null,
-        },
-      });
-      assert.equal(withdrawn.status, 'DRAFT');
-      assert.equal(withdrawn.publishedRevisionId, null);
-
-      const archived = await prisma.contentEntry.update({
+    await assert.rejects(
+      prisma.contentEntry.update({
         where: { id: entry.id },
         data: { status: 'ARCHIVED', archivedAt: new Date() },
-      });
-      assert.equal(archived.status, 'ARCHIVED');
-      assert.ok(archived.archivedAt);
-    },
-  );
+      }),
+      /published content must be withdrawn/i,
+    );
+
+    const withdrawn = await prisma.contentEntry.update({
+      where: { id: entry.id },
+      data: {
+        status: 'DRAFT',
+        publishedRevisionId: null,
+        publishedAt: null,
+        publishedByMembershipId: null,
+      },
+    });
+    assert.equal(withdrawn.status, 'DRAFT');
+    assert.equal(withdrawn.publishedRevisionId, null);
+
+    const archived = await prisma.contentEntry.update({
+      where: { id: entry.id },
+      data: { status: 'ARCHIVED', archivedAt: new Date() },
+    });
+    assert.equal(archived.status, 'ARCHIVED');
+    assert.ok(archived.archivedAt);
+  });
 
   testCase('requires an initial revision before an entry transaction can commit', async () => {
     const tenant = await createTenant('content-engine-initial-revision');
