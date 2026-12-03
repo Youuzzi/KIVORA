@@ -122,13 +122,15 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
           status: 'ACTIVE',
         },
       });
+      const removedAt = new Date();
       await prisma.organizationMembership.create({
         data: {
           organizationId: first.organizationId,
           userId: secondAuthor.id,
           role: 'AUTHOR',
           status: 'REMOVED',
-          removedAt: new Date(),
+          activatedAt: removedAt,
+          removedAt,
         },
       });
 
