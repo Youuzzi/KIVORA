@@ -140,7 +140,9 @@ describe('Customer session lifecycle', { skip: !databaseUrl, timeout: 180000 }, 
     await cleanup(fixture);
   });
 
-  testCase('revokes a CUSTOMER session on logout and makes repeated logout idempotent', async () => {
+  testCase(
+    'revokes a CUSTOMER session on logout and makes repeated logout idempotent',
+    async () => {
     const fixture = await createCustomer();
     const requestId = 'session-logout-' + randomUUID();
 
@@ -164,8 +166,9 @@ describe('Customer session lifecycle', { skip: !databaseUrl, timeout: 180000 }, 
       },
     });
     assert.equal(events, 1);
-    await cleanup(fixture);
-  });
+      await cleanup(fixture);
+    },
+  );
 
   testCase('rejects malformed tokens without touching session state', async () => {
     await assert.rejects(
