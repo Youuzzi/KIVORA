@@ -302,9 +302,9 @@ BEGIN
   END IF;
 
   IF NEW."status" IS DISTINCT FROM OLD."status" AND NOT (
-    (OLD."status" = 'DRAFT' AND NEW."status" IN ('IN_REVIEW', 'ARCHIVED')) OR
+    (OLD."status" = 'DRAFT' AND NEW."status" IN ('IN_REVIEW', 'PUBLISHED', 'ARCHIVED')) OR
     (OLD."status" = 'IN_REVIEW' AND NEW."status" IN ('DRAFT', 'CHANGES_REQUESTED', 'PUBLISHED')) OR
-    (OLD."status" = 'CHANGES_REQUESTED' AND NEW."status" IN ('DRAFT', 'IN_REVIEW', 'ARCHIVED')) OR
+    (OLD."status" = 'CHANGES_REQUESTED' AND NEW."status" IN ('DRAFT', 'IN_REVIEW', 'PUBLISHED', 'ARCHIVED')) OR
     (OLD."status" = 'PUBLISHED' AND NEW."status" IN ('DRAFT', 'IN_REVIEW', 'ARCHIVED'))
   ) THEN
     RAISE EXCEPTION 'Invalid content entry lifecycle transition';
@@ -441,7 +441,7 @@ CREATE TRIGGER "content_revisions_validate_insert"
 BEFORE INSERT ON "content_revisions"
 FOR EACH ROW EXECUTE FUNCTION "validate_content_revision_insert"();
 
-CREATE FUNCTION "advance_content_entry_revision()"
+CREATE FUNCTION "advance_content_entry_revision"()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
