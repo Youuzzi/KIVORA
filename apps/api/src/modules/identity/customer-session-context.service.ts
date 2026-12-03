@@ -49,10 +49,11 @@ export class CustomerSessionContextService {
        FOR UPDATE OF session, account, organization, membership
     `;
 
-    if (rows.length !== 1) {
+    const row = rows[0];
+    if (!row) {
       throw new UnauthorizedException('The CUSTOMER session or membership is no longer active.');
     }
 
-    return { databaseNow: rows[0].database_now };
+    return { databaseNow: row.database_now };
   }
 }
