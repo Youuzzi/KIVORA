@@ -140,6 +140,23 @@ enum CustomerMfaStepUpPurpose {
   @@map("customer_mfa_step_up_purpose")
 }
 
+enum ContentTypeStatus {
+  ACTIVE
+  ARCHIVED
+
+  @@map("content_type_status")
+}
+
+enum ContentEntryStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  PUBLISHED
+  ARCHIVED
+
+  @@map("content_entry_status")
+}
+
 enum SessionRevocationReason {
   LOGOUT
   ROTATED
@@ -211,6 +228,9 @@ model Organization {
   memberships             OrganizationMembership[]
   supportGrantRequests    SupportGrantRequest[]
   supportGrantOrganizationMetadataScopes SupportGrantOrganizationMetadataScope[]
+  contentTypes             ContentType[]
+  contentEntries           ContentEntry[]
+  contentRevisions         ContentRevision[]
 
   @@map("organizations")
 }
@@ -230,6 +250,12 @@ model OrganizationMembership {
   sentInvitations OrganizationInvitation[]
   customerWebAuthnChallenges CustomerWebAuthnChallenge[]
   customerMfaStepUpEvidence CustomerMfaStepUpEvidence[]
+  createdContentTypes ContentType[] @relation("ContentTypeCreatedBy")
+  updatedContentTypes ContentType[] @relation("ContentTypeUpdatedBy")
+  createdContentEntries ContentEntry[] @relation("ContentEntryCreatedBy")
+  updatedContentEntries ContentEntry[] @relation("ContentEntryUpdatedBy")
+  publishedContentEntries ContentEntry[] @relation("ContentEntryPublishedBy")
+  createdContentRevisions ContentRevision[] @relation("ContentRevisionCreatedBy")
 
   @@unique([organizationId, userId], map: "organization_memberships_organization_user_key")
   @@unique([organizationId, id], map: "organization_memberships_organization_id_key")
@@ -682,4 +708,81 @@ model PlatformBootstrapChallenge {
   @@index([candidateUserId, expiresAt], map: "platform_bootstrap_challenges_candidate_expiry_idx")
   @@index([staffIdentityId, expiresAt], map: "platform_bootstrap_challenges_staff_expiry_idx")
   @@map("platform_bootstrap_challenges")
+}
+
+
+model ContentType {
+  id                    String             @id @default(uuid()) @db.Uuid
+  organizationId        String             @map("organization_id") @db.Uuid
+  key                   String             @db.VarChar(63)
+  displayName           String             @map("display_name") @db.VarChar(120)
+  description           String?            @db.VarChar(500)
+  schemaVersion         Int                @default(1) @map("schema_version")
+  fieldSchema           Json               @map("field_schema") @db.JsonB
+  status                ContentTypeStatus  @default(ACTIVE)
+  createdByMembershipId String             @map("created_by_membership_id") @db.Uuid
+  updatedByMembershipId String             @map("updated_by_membership_id") @db.Uuid
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdByMembership   OrganizationMembership @relation("ContentTypeCreatedBy", fields: [organizationId, createdByMembershipId], references: [organizationId, id], onDelete: Restrict)
+  updatedByMembership   OrganizationMembership @relation("ContentTypeUpdatedBy", fields: [organizationId, updatedByMembershipId], references: [organizationId, id], onDelete: Restrict)
+  entries               ContentEntry[]
+
+  @@unique([organizationId, id], map: "content_types_organization_id_key")
+  @@unique([organizationId, key], map: "content_types_organization_key_key")
+  @@index([organizationId, status, updatedAt(sort: Desc)], map: "content_types_org_status_updated_idx")
+  @@map("content_types")
+}
+
+model ContentEntry {
+  id                    String             @id @default(uuid()) @db.Uuid
+  organizationId        String             @map("organization_id") @db.Uuid
+  contentTypeId         String             @map("content_type_id") @db.Uuid
+  slug                  String             @db.VarChar(128)
+  status                ContentEntryStatus @default(DRAFT)
+  currentRevisionNumber Int                @default(0) @map("current_revision_number")
+  lockVersion           Int                @default(0) @map("lock_version")
+  publishedRevisionId   String?            @map("published_revision_id") @db.Uuid
+  publishedAt           DateTime?          @map("published_at") @db.Timestamptz(3)
+  publishedByMembershipId String?          @map("published_by_membership_id") @db.Uuid
+  createdByMembershipId String             @map("created_by_membership_id") @db.Uuid
+  updatedByMembershipId String             @map("updated_by_membership_id") @db.Uuid
+  archivedAt            DateTime?          @map("archived_at") @db.Timestamptz(3)
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contentType           ContentType        @relation(fields: [organizationId, contentTypeId], references: [organizationId, id], onDelete: Restrict)
+  createdByMembership   OrganizationMembership @relation("ContentEntryCreatedBy", fields: [organizationId, createdByMembershipId], references: [organizationId, id], onDelete: Restrict)
+  updatedByMembership   OrganizationMembership @relation("ContentEntryUpdatedBy", fields: [organizationId, updatedByMembershipId], references: [organizationId, id], onDelete: Restrict)
+  publishedByMembership OrganizationMembership? @relation("ContentEntryPublishedBy", fields: [organizationId, publishedByMembershipId], references: [organizationId, id], onDelete: Restrict)
+  revisions             ContentRevision[]  @relation("EntryRevisions")
+  publishedRevision     ContentRevision?   @relation("EntryPublishedRevision", fields: [organizationId, id, publishedRevisionId], references: [organizationId, entryId, id], onDelete: Restrict)
+
+  @@unique([organizationId, id], map: "content_entries_organization_id_key")
+  @@unique([organizationId, contentTypeId, slug], map: "content_entries_org_type_slug_key")
+  @@index([organizationId, status, updatedAt(sort: Desc)], map: "content_entries_org_status_updated_idx")
+  @@index([organizationId, contentTypeId, updatedAt(sort: Desc)], map: "content_entries_org_type_updated_idx")
+  @@map("content_entries")
+}
+
+model ContentRevision {
+  id                    String             @id @default(uuid()) @db.Uuid
+  organizationId        String             @map("organization_id") @db.Uuid
+  entryId               String             @map("entry_id") @db.Uuid
+  revisionNumber        Int                @map("revision_number")
+  schemaVersion         Int                @map("schema_version")
+  content               Json               @db.JsonB
+  createdByMembershipId String             @map("created_by_membership_id") @db.Uuid
+  createdAt             DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  entry                 ContentEntry       @relation("EntryRevisions", fields: [organizationId, entryId], references: [organizationId, id], onDelete: Restrict)
+  createdByMembership   OrganizationMembership @relation("ContentRevisionCreatedBy", fields: [organizationId, createdByMembershipId], references: [organizationId, id], onDelete: Restrict)
+  publishedByEntries    ContentEntry[]     @relation("EntryPublishedRevision")
+
+  @@unique([organizationId, id], map: "content_revisions_organization_id_key")
+  @@unique([organizationId, entryId, id], map: "content_revisions_org_entry_id_key")
+  @@unique([organizationId, entryId, revisionNumber], map: "content_revisions_org_entry_revision_key")
+  @@index([organizationId, entryId, createdAt(sort: Desc)], map: "content_revisions_org_entry_created_idx")
+  @@map("content_revisions")
 }
