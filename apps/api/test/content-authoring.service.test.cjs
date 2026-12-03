@@ -137,9 +137,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     ],
   };
 
-  testCase(
-    'enforces tenant ownership, author ownership, revisions, review, publish, and audit',
-    async () => {
+  testCase('enforces tenant ownership, revisions, editorial transitions, and audit', async () => {
     const tenant = await createTenant('content-service-lifecycle');
     const editor = await addMember(tenant, 'content-editor', 'EDITOR');
     const author = await addMember(tenant, 'content-author', 'AUTHOR');
@@ -224,9 +222,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     assert.ok(auditEvents.some((event) => event.eventType === 'CUSTOMER.CONTENT_ENTRY_ARCHIVED'));
   });
 
-  testCase(
-    'blocks cross-tenant reads and prevents schema mutation after entries exist',
-    async () => {
+  testCase('blocks cross-tenant reads and schema changes after entries exist', async () => {
     const tenantA = await createTenant('content-service-tenant-a');
     const tenantB = await createTenant('content-service-tenant-b');
     const editorA = await addMember(tenantA, 'content-editor-a', 'EDITOR');
