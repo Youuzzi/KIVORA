@@ -1,10 +1,11 @@
-import { Controller, Get, Header, UseGuards } from '@nestjs/common';
+import { Controller, Get, Header, Query, UseGuards } from '@nestjs/common';
 import {
   CurrentCustomerPrincipal,
   CustomerSessionGuard,
 } from '../identity/customer-session.guard';
 import type { CustomerAuthorizationPrincipal } from '../identity/authorization-policy.service';
 import { CustomerOrganizationQueryService } from './customer-organization-query.service';
+import { CustomerOrganizationMembersQueryDto } from './customer-organization-members-query.dto';
 
 @Controller('organizations/current')
 @UseGuards(CustomerSessionGuard)
@@ -23,7 +24,8 @@ export class CustomerOrganizationController {
   @Header('Cache-Control', 'private, no-store')
   listCurrentOrganizationMembers(
     @CurrentCustomerPrincipal() principal: CustomerAuthorizationPrincipal,
+    @Query() query: CustomerOrganizationMembersQueryDto,
   ) {
-    return this.organizations.listCurrentOrganizationMembers(principal);
+    return this.organizations.listCurrentOrganizationMembers(principal, query);
   }
 }
