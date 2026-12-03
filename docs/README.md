@@ -20,7 +20,8 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 14. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
 15. [Platform bootstrap persistence](architecture/PLATFORM_BOOTSTRAP_PERSISTENCE.md) — implemented singleton state and digest-only, one-time bootstrap challenge persistence; ceremony orchestration remains pending.
 16. [Platform API client boundary](product/PLATFORM_API_CLIENT_BOUNDARY.md) — same-origin cookie-session client boundary for future Platform Console pages; authenticated endpoints remain pending.
-17. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
+17. [Platform API client boundary verification](product/PLATFORM_API_CLIENT_BOUNDARY_VERIFICATION.md) — client tests for namespace confinement, path traversal rejection, same-origin requests, and error handling.
+18. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
 
