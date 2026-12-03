@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -131,6 +132,11 @@ export class ContentAuthoringService {
 
     return this.prisma.$transaction(async (transaction) => {
       await this.sessionContext.lockActiveCustomerSession(transaction, principal);
+      await transaction.$queryRawUnsafe(
+        'SELECT "id" FROM "content_types" WHERE "organization_id" = $1::uuid AND "id" = $2::uuid FOR UPDATE',
+        principal.organizationId,
+        contentTypeId,
+      );
       const contentType = await transaction.contentType.findFirst({
         where: { id: contentTypeId, organizationId: principal.organizationId },
       });
@@ -321,8 +327,7 @@ export class ContentAuthoringService {
           : {}),
       };
 
-      const [items, total] = await Promise.all([
-        transaction.contentEntry.findMany({
+      const items = await transaction.contentEntry.findMany({
           where,
           orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
           skip: (page - 1) * pageSize,
@@ -332,9 +337,8 @@ export class ContentAuthoringService {
             createdByMembership: { select: { userId: true } },
             revisions: { orderBy: { revisionNumber: 'desc' }, take: 1 },
           },
-        }),
-        transaction.contentEntry.count({ where }),
-      ]);
+        });
+      const total = await transaction.contentEntry.count({ where });
 
       return { items, page, pageSize, total };
     });
@@ -390,6 +394,12 @@ export class ContentAuthoringService {
       });
       this.assertCurrentRevision(entry, expectedRevisionNumber);
 
+      if (entry.contentType.status !== 'ACTIVE') {
+        throw new ConflictException({
+          code: 'CONTENT_TYPE_ARCHIVED',
+          message: 'Entries under an archived content type cannot be edited.',
+        });
+      }
       if (entry.status === 'IN_REVIEW' || entry.status === 'ARCHIVED') {
         throw new ConflictException({
           code: 'CONTENT_ENTRY_NOT_EDITABLE',
@@ -495,6 +505,12 @@ export class ContentAuthoringService {
       const context = await this.sessionContext.lockActiveCustomerSession(transaction, principal);
       const entry = await this.lockEntry(transaction, principal, entryId);
       this.assertCurrentRevision(entry, expectedRevisionNumber);
+      if (entry.contentType.status !== 'ACTIVE') {
+        throw new ConflictException({
+          code: 'CONTENT_TYPE_ARCHIVED',
+          message: 'Entries under an archived content type cannot be published.',
+        });
+      }
       if (entry.status !== 'IN_REVIEW') {
         throw new ConflictException({
           code: 'CONTENT_ENTRY_NOT_IN_REVIEW',
@@ -603,6 +619,18 @@ export class ContentAuthoringService {
       });
       this.assertCurrentRevision(entry, expectedRevisionNumber);
 
+      if (nextState === 'IN_REVIEW' && entry.contentType.status !== 'ACTIVE') {
+        throw new ConflictException({
+          code: 'CONTENT_TYPE_ARCHIVED',
+          message: 'Entries under an archived content type cannot be submitted for review.',
+        });
+      }
+      if (nextState === 'ARCHIVED' && entry.publishedRevisionId !== null) {
+        throw new ConflictException({
+          code: 'CONTENT_ENTRY_MUST_BE_UNPUBLISHED',
+          message: 'Published content must be withdrawn before it can be archived.',
+        });
+      }
       if (!allowedStates.includes(entry.status)) {
         throw new ConflictException({
           code: 'CONTENT_ENTRY_INVALID_TRANSITION',
@@ -741,7 +769,7 @@ export class ContentAuthoringService {
   private validateContentTypeKey(value: string): string {
     const key = value?.trim();
     if (!key || key.length > 63 || !CONTENT_KEY_PATTERN.test(key)) {
-      throw new ConflictException({
+      throw new BadRequestException({
         code: 'CONTENT_TYPE_KEY_INVALID',
         message: 'Content type keys must be lowercase kebab-case identifiers.',
       });
@@ -752,7 +780,7 @@ export class ContentAuthoringService {
   private validateDisplayName(value: string): string {
     const displayName = value?.trim();
     if (!displayName || displayName.length > 120) {
-      throw new ConflictException({
+      throw new BadRequestException({
         code: 'CONTENT_TYPE_NAME_INVALID',
         message: 'Content type names must contain 1 to 120 characters.',
       });
@@ -766,7 +794,7 @@ export class ContentAuthoringService {
     }
     const description = value.trim();
     if (description.length > 500) {
-      throw new ConflictException({
+      throw new BadRequestException({
         code: 'CONTENT_TYPE_DESCRIPTION_INVALID',
         message: 'Content type descriptions cannot exceed 500 characters.',
       });
@@ -777,7 +805,7 @@ export class ContentAuthoringService {
   private validateSlug(value: string): string {
     const slug = value?.trim();
     if (!slug || slug.length > 128 || !CONTENT_SLUG_PATTERN.test(slug)) {
-      throw new ConflictException({
+      throw new BadRequestException({
         code: 'CONTENT_ENTRY_SLUG_INVALID',
         message: 'Content entry slugs must be lowercase kebab-case identifiers.',
       });
@@ -788,7 +816,7 @@ export class ContentAuthoringService {
   private validatePage(value: number | undefined, fallback: number): number {
     const page = value ?? fallback;
     if (!Number.isSafeInteger(page) || page < 1 || page > 10000) {
-      throw new ConflictException({
+      throw new BadRequestException({
         code: 'CONTENT_PAGINATION_INVALID',
         message: 'Page must be an integer between 1 and 10000.',
       });
