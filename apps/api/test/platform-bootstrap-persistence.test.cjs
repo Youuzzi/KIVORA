@@ -6,7 +6,10 @@ const { PrismaClient } = require('@prisma/client');
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
 
-describe('Platform bootstrap persistence invariants', { skip: !databaseUrl, timeout: 120000 }, () => {
+describe(
+  'Platform bootstrap persistence invariants',
+  { skip: !databaseUrl, timeout: 120000 },
+  () => {
   const prisma = new PrismaClient();
 
   before(async () => {
@@ -64,7 +67,9 @@ describe('Platform bootstrap persistence invariants', { skip: !databaseUrl, time
     );
   });
 
-  testCase('stores only a digest bound to a verified candidate and matching active staff identity', async () => {
+  testCase(
+    'stores only a digest bound to a verified candidate and matching active staff identity',
+    async () => {
     const candidate = await createCandidate('bootstrap-valid');
     const input = challengeInput(candidate);
     const challenge = await prisma.platformBootstrapChallenge.create({ data: input });
