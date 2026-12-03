@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   createContext,
   useCallback,
@@ -33,7 +34,7 @@ export function useCustomerWorkspace(): CustomerWorkspaceContextValue {
   return value;
 }
 
-export function CustomerWorkspaceProvider({ children }: { children: React.ReactNode }) {
+export function CustomerWorkspaceProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [session, setSession] = useState<CustomerSession | null>(null);
@@ -77,6 +78,8 @@ export function CustomerWorkspaceProvider({ children }: { children: React.ReactN
   const signOut = useCallback(async () => {
     try {
       await customerLogout();
+    } catch {
+      // The server may already have revoked or expired the session.
     } finally {
       router.replace('/login');
     }
