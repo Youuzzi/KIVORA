@@ -100,132 +100,134 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
   testCase(
     'lists members only from the principal organization and omits removed memberships',
     async () => {
-    const first = await createTenant('org-members-first');
-    const second = await createTenant('org-members-second');
-    const firstEditor = await prisma.user.create({
-      data: {
-        normalizedEmail: 'editor-' + randomUUID() + '@example.test',
-        emailVerifiedAt: new Date(),
-      },
-    });
-    const secondAuthor = await prisma.user.create({
-      data: {
-        normalizedEmail: 'author-' + randomUUID() + '@example.test',
-        emailVerifiedAt: new Date(),
-      },
-    });
-    await prisma.organizationMembership.create({
-      data: {
-        organizationId: first.organizationId,
-        userId: firstEditor.id,
-        role: 'EDITOR',
-        status: 'ACTIVE',
-      },
-    });
-    await prisma.organizationMembership.create({
-      data: {
-        organizationId: first.organizationId,
-        userId: secondAuthor.id,
-        role: 'AUTHOR',
-        status: 'REMOVED',
-        removedAt: new Date(),
-      },
-    });
+      const first = await createTenant('org-members-first');
+      const second = await createTenant('org-members-second');
+      const firstEditor = await prisma.user.create({
+        data: {
+          normalizedEmail: 'editor-' + randomUUID() + '@example.test',
+          emailVerifiedAt: new Date(),
+        },
+      });
+      const secondAuthor = await prisma.user.create({
+        data: {
+          normalizedEmail: 'author-' + randomUUID() + '@example.test',
+          emailVerifiedAt: new Date(),
+        },
+      });
+      await prisma.organizationMembership.create({
+        data: {
+          organizationId: first.organizationId,
+          userId: firstEditor.id,
+          role: 'EDITOR',
+          status: 'ACTIVE',
+        },
+      });
+      await prisma.organizationMembership.create({
+        data: {
+          organizationId: first.organizationId,
+          userId: secondAuthor.id,
+          role: 'AUTHOR',
+          status: 'REMOVED',
+          removedAt: new Date(),
+        },
+      });
 
-    const firstPage = await service.listCurrentOrganizationMembers(first.principal, {
-      limit: 1,
-    });
-    const secondPage = await service.listCurrentOrganizationMembers(first.principal, {
-      limit: 1,
-      cursor: firstPage.page.nextCursor,
-    });
-    const secondTenantPage = await service.listCurrentOrganizationMembers(second.principal);
-
-    assert.equal(firstPage.items.length, 1);
-    assert.equal(firstPage.page.limit, 1);
-    assert.equal(firstPage.page.hasNextPage, true);
-    assert.ok(firstPage.page.nextCursor);
-    assert.equal(secondPage.items.length, 1);
-    assert.equal(secondPage.page.hasNextPage, false);
-    assert.equal(secondPage.page.nextCursor, null);
-    assert.deepEqual(
-      [...firstPage.items, ...secondPage.items].map((item) => item.email).sort(),
-      [first.owner.normalizedEmail, firstEditor.normalizedEmail].sort(),
-    );
-    assert.equal(
-      secondTenantPage.items.some((item) => item.email === firstEditor.normalizedEmail),
-      false,
-    );
-    assert.equal(secondTenantPage.items.length, 1);
-    assert.equal(secondTenantPage.items[0].email, second.owner.normalizedEmail);
-
-    await assert.rejects(
-      service.listCurrentOrganizationMembers(first.principal, {
+      const firstPage = await service.listCurrentOrganizationMembers(first.principal, {
         limit: 1,
-        cursor: second.membershipId,
-      }),
-      (error) => error.getStatus() === 404,
-    );
+      });
+      const secondPage = await service.listCurrentOrganizationMembers(first.principal, {
+        limit: 1,
+        cursor: firstPage.page.nextCursor,
+      });
+      const secondTenantPage = await service.listCurrentOrganizationMembers(second.principal);
 
-    await cleanupTenant(first, [firstEditor.id, secondAuthor.id]);
+      assert.equal(firstPage.items.length, 1);
+      assert.equal(firstPage.page.limit, 1);
+      assert.equal(firstPage.page.hasNextPage, true);
+      assert.ok(firstPage.page.nextCursor);
+      assert.equal(secondPage.items.length, 1);
+      assert.equal(secondPage.page.hasNextPage, false);
+      assert.equal(secondPage.page.nextCursor, null);
+      assert.deepEqual(
+        [...firstPage.items, ...secondPage.items].map((item) => item.email).sort(),
+        [first.owner.normalizedEmail, firstEditor.normalizedEmail].sort(),
+      );
+      assert.equal(
+        secondTenantPage.items.some((item) => item.email === firstEditor.normalizedEmail),
+        false,
+      );
+      assert.equal(secondTenantPage.items.length, 1);
+      assert.equal(secondTenantPage.items[0].email, second.owner.normalizedEmail);
+
+      await assert.rejects(
+        service.listCurrentOrganizationMembers(first.principal, {
+          limit: 1,
+          cursor: second.membershipId,
+        }),
+        (error) => error.getStatus() === 404,
+      );
+
+      await cleanupTenant(first, [firstEditor.id, secondAuthor.id]);
     await cleanupTenant(second);
-  });
+    },
+  );
 
   testCase(
     'denies EDITOR and AUTHOR access to organization and member administration reads',
     async () => {
-    const tenant = await createTenant('organization-read-denied');
-    const editor = await prisma.user.create({
-      data: {
-        normalizedEmail: 'editor-' + randomUUID() + '@example.test',
-        emailVerifiedAt: new Date(),
-      },
-    });
-    const author = await prisma.user.create({
-      data: {
-        normalizedEmail: 'author-' + randomUUID() + '@example.test',
-        emailVerifiedAt: new Date(),
-      },
-    });
-    const editorMembership = await prisma.organizationMembership.create({
-      data: { organizationId: tenant.organizationId, userId: editor.id, role: 'EDITOR' },
-    });
-    const authorMembership = await prisma.organizationMembership.create({
-      data: { organizationId: tenant.organizationId, userId: author.id, role: 'AUTHOR' },
-    });
+      const tenant = await createTenant('organization-read-denied');
+      const editor = await prisma.user.create({
+        data: {
+          normalizedEmail: 'editor-' + randomUUID() + '@example.test',
+          emailVerifiedAt: new Date(),
+        },
+      });
+      const author = await prisma.user.create({
+        data: {
+          normalizedEmail: 'author-' + randomUUID() + '@example.test',
+          emailVerifiedAt: new Date(),
+        },
+      });
+      const editorMembership = await prisma.organizationMembership.create({
+        data: { organizationId: tenant.organizationId, userId: editor.id, role: 'EDITOR' },
+      });
+      const authorMembership = await prisma.organizationMembership.create({
+        data: { organizationId: tenant.organizationId, userId: author.id, role: 'AUTHOR' },
+      });
 
-    const editorPrincipal = {
-      ...tenant.principal,
-      userId: editor.id,
-      membershipId: editorMembership.id,
-      role: 'EDITOR',
-    };
-    const authorPrincipal = {
-      ...tenant.principal,
-      userId: author.id,
-      membershipId: authorMembership.id,
-      role: 'AUTHOR',
-    };
+      const editorPrincipal = {
+        ...tenant.principal,
+        userId: editor.id,
+        membershipId: editorMembership.id,
+        role: 'EDITOR',
+      };
+      const authorPrincipal = {
+        ...tenant.principal,
+        userId: author.id,
+        membershipId: authorMembership.id,
+        role: 'AUTHOR',
+      };
 
-    await assert.rejects(
-      service.getCurrentOrganization(editorPrincipal),
-      (error) => error.getStatus() === 403,
-    );
-    await assert.rejects(
-      service.listCurrentOrganizationMembers(editorPrincipal),
-      (error) => error.getStatus() === 403,
-    );
-    await assert.rejects(
-      service.getCurrentOrganization(authorPrincipal),
-      (error) => error.getStatus() === 403,
-    );
-    await assert.rejects(
-      service.listCurrentOrganizationMembers(authorPrincipal),
-      (error) => error.getStatus() === 403,
-    );
+      await assert.rejects(
+        service.getCurrentOrganization(editorPrincipal),
+        (error) => error.getStatus() === 403,
+      );
+      await assert.rejects(
+        service.listCurrentOrganizationMembers(editorPrincipal),
+        (error) => error.getStatus() === 403,
+      );
+      await assert.rejects(
+        service.getCurrentOrganization(authorPrincipal),
+        (error) => error.getStatus() === 403,
+      );
+      await assert.rejects(
+        service.listCurrentOrganizationMembers(authorPrincipal),
+        (error) => error.getStatus() === 403,
+      );
 
     await cleanupTenant(tenant, [editor.id, author.id]);
-  });
+    },
+  );
 
   testCase('fails closed when the authorization audit cannot be persisted', async () => {
     let organizationQueryCalled = false;
