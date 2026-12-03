@@ -1,5 +1,4 @@
 import { Controller, Get, Header, UseGuards } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import {
   CurrentCustomerPrincipal,
   CustomerSessionGuard,
