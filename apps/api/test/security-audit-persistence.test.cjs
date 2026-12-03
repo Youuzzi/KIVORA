@@ -154,6 +154,44 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     );
   });
 
+  testCase('accepts the closed CUSTOMER MFA step-up purposes', async () => {
+    const purposes = [
+      'ORGANIZATION_OWNERSHIP_TRANSFER',
+      'MEMBER_SUSPEND',
+      'MEMBER_REMOVE',
+      'ROLE_ASSIGN',
+      'CREDENTIAL_CREATE',
+      'CREDENTIAL_ROTATE',
+      'CREDENTIAL_REVOKE',
+    ];
+
+    for (const purpose of purposes) {
+      const event = await prisma.$transaction((transaction) =>
+        service.record(
+          transaction,
+          customerEvent({
+            eventType: 'CUSTOMER.MFA_STEP_UP_ISSUED',
+            metadata: { authMethod: 'WEBAUTHN', mfaPurpose: purpose },
+          }),
+        ),
+      );
+      assert.equal(event.metadata.mfaPurpose, purpose);
+    }
+
+    await assert.rejects(
+      prisma.$transaction((transaction) =>
+        service.record(
+          transaction,
+          customerEvent({
+            eventType: 'CUSTOMER.MFA_STEP_UP_ISSUED',
+            metadata: { authMethod: 'WEBAUTHN', mfaPurpose: 'PLATFORM_OWNER_BOOTSTRAP' },
+          }),
+        ),
+      ),
+      /invalid or sensitive data/i,
+    );
+  });
+
   testCase('rolls back audit insertion with the caller transaction', async () => {
     const requestId = 'rollback-' + randomUUID();
 
