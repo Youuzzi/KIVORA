@@ -54,7 +54,11 @@ The CUSTOMER principal now carries the server-resolved browser session ID intern
 
 PLATFORM WebAuthn continues to use its dedicated platform staff identity, platform challenge, and platform step-up evidence tables. CUSTOMER records have separate enums, models, constraints, and database triggers. A PLATFORM credential or challenge cannot satisfy a CUSTOMER session or membership binding.
 
-## 5. Implemented and pending behavior
+## 5. Audit purpose allowlist
+
+The append-only security audit service and PostgreSQL audit trigger accept the closed CUSTOMER MFA purpose set independently from the PLATFORM support-grant purpose set. CUSTOMER audit metadata cannot use PLATFORM-only purposes, and unknown purpose strings remain rejected. This allowlist is maintained alongside the typed CUSTOMER purpose enum so future additions require an explicit schema/service/test change.
+
+## 6. Implemented and pending behavior
 
 Implemented in this increment:
 
