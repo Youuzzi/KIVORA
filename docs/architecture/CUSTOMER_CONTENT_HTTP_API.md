@@ -31,7 +31,7 @@ Create content type request fields: key, displayName, optional description, and 
 | POST | /organizations/current/content-entries/:entryId/unpublish | Withdraw a publication to DRAFT |
 | POST | /organizations/current/content-entries/:entryId/archive | Archive an unpublished DRAFT or CHANGES_REQUESTED entry |
 
-Create entry request fields: contentTypeId, slug, and content. Save request fields: expectedRevisionNumber and content. Editorial transition requests require expectedRevisionNumber. Stale schema or revision versions return conflict responses; invalid field definitions or values return validation errors.
+Content JSON payloads are capped at 256 KiB by the service; the API JSON parser has a bounded 300 KiB request limit to accommodate the envelope without accepting unbounded bodies. Create entry request fields: contentTypeId, slug, and content. Save request fields: expectedRevisionNumber and content. Editorial transition requests require expectedRevisionNumber. Stale schema or revision versions return conflict responses; invalid field definitions or values return validation errors.
 
 ## Authorization
 
