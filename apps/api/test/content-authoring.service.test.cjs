@@ -244,7 +244,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     assert.equal((await service.listEntries(tenantB.owner)).total, 0);
 
     await assert.rejects(
-      service.updateContentTypeSchema(editorA, typeA.id, {
+      service.updateContentTypeSchema(editorA, typeA.id, 1, {
         fields: [
           ...articleSchema.fields,
           {
@@ -267,7 +267,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
       displayName: 'Announcements',
       fieldSchema: articleSchema,
     });
-    const updated = await service.updateContentTypeSchema(editor, contentType.id, {
+    const updated = await service.updateContentTypeSchema(editor, contentType.id, 1, {
       fields: [
         ...articleSchema.fields,
         {
@@ -281,7 +281,21 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
       ],
     });
     assert.equal(updated.schemaVersion, 2);
+    await assert.rejects(
+      service.updateContentTypeSchema(editor, contentType.id, 1, articleSchema),
+      /schema changed/i,
+    );
 
+    const entry = await service.createEntry(editor, {
+      contentTypeId: contentType.id,
+      slug: 'active-entry',
+      content: { title: 'Still active' },
+    });
+    await assert.rejects(
+      service.archiveContentType(editor, contentType.id),
+      /archive all entries/i,
+    );
+    await service.archiveEntry(editor, entry.id, 1);
     await service.archiveContentType(editor, contentType.id);
     await assert.rejects(
       service.createEntry(editor, {
