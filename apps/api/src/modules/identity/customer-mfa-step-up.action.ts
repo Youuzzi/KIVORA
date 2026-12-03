@@ -78,7 +78,9 @@ export function normalizeCustomerMfaStepUpAction(
     principal.sessionPrincipalDomain !== 'CUSTOMER' ||
     !principal.sessionId ||
     !principal.userId ||
-    !principal.organizationId
+    !principal.organizationId ||
+    !principal.membershipId ||
+    principal.membershipStatus !== 'ACTIVE'
   ) {
     throw new UnauthorizedException('A current CUSTOMER session is required.');
   }
@@ -116,6 +118,7 @@ export function normalizeCustomerMfaStepUpAction(
       permission = 'role.assign';
       target = {
         membershipId: normalizeUuid(action.membershipId),
+        targetUserId: normalizeUuid(action.targetUserId),
         targetRole: action.targetRole,
       };
       context = {
