@@ -46,7 +46,7 @@ BEGIN
    FOR UPDATE;
 
   IF target_state IS DISTINCT FROM 'ACTIVE' THEN
-    RAISE EXCEPTION 'Platform role assignment requires an active target staff identity'
+    RAISE EXCEPTION 'Platform role assignment requires active target and assigning staff identities'
       USING ERRCODE = '23514',
             CONSTRAINT = 'platform_role_assignments_active_staff_required';
   END IF;
@@ -65,7 +65,7 @@ BEGIN
      FOR UPDATE;
 
     IF assigner_state IS DISTINCT FROM 'ACTIVE' THEN
-      RAISE EXCEPTION 'Platform role assignment requires an active assigning staff identity'
+      RAISE EXCEPTION 'Platform role assignment requires active target and assigning staff identities'
         USING ERRCODE = '23514',
               CONSTRAINT = 'platform_role_assignments_active_staff_required';
     END IF;
