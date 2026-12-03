@@ -2,13 +2,20 @@
  * Trusted evidence boundary for the out-of-band platform trust-root ceremony.
  *
  * Implementations must resolve references against independently controlled
- * systems. A caller-provided string, boolean, uploaded document, or asserted
- * reviewer identity is never evidence by itself.
+ * systems. Caller-supplied strings, booleans, documents, or asserted identities
+ * are never evidence by themselves.
  */
 export type PlatformBootstrapAttemptOutcome = 'STARTED' | 'SUCCEEDED' | 'FAILED';
 
 export interface PlatformBootstrapEvidenceReference {
   readonly reference: string;
+}
+
+export interface VerifiedPlatformBootstrapOperator {
+  readonly operatorIdentity: string;
+  readonly attemptId: string;
+  readonly controlEnvironment: 'CONTROLLED_DEPLOYMENT';
+  readonly authorizedAt: Date;
 }
 
 export interface VerifiedPlatformBootstrapProofing {
@@ -37,10 +44,16 @@ export interface PlatformBootstrapIndependentAuditRecord {
 }
 
 /**
- * Adapter contract. Production implementations must validate evidence against
- * authoritative systems and durably write audit records outside the KIVORA DB.
+ * Production adapters must validate each reference against authoritative,
+ * independently controlled systems and durably write audit records outside
+ * the KIVORA database.
  */
 export abstract class PlatformBootstrapEvidenceProvider {
+  abstract verifyOperatorAuthorization(
+    attemptId: string,
+    evidence: PlatformBootstrapEvidenceReference,
+  ): Promise<VerifiedPlatformBootstrapOperator>;
+
   abstract verifyIdentityProofing(
     candidateUserId: string,
     evidence: PlatformBootstrapEvidenceReference,
@@ -49,7 +62,10 @@ export abstract class PlatformBootstrapEvidenceProvider {
   abstract verifyReviewerApprovals(
     candidateUserId: string,
     attemptId: string,
-    evidence: readonly [PlatformBootstrapEvidenceReference, PlatformBootstrapEvidenceReference],
+    evidence: readonly [
+      PlatformBootstrapEvidenceReference,
+      PlatformBootstrapEvidenceReference,
+    ],
   ): Promise<VerifiedPlatformBootstrapReviewerApprovals>;
 
   abstract appendIndependentAuditRecord(
@@ -59,13 +75,20 @@ export abstract class PlatformBootstrapEvidenceProvider {
 
 /**
  * Safe default: no configured external trust provider means no bootstrap.
- * This class intentionally cannot return fabricated evidence or audit success.
+ * This class cannot fabricate evidence or report audit success.
  */
 export class FailClosedPlatformBootstrapEvidenceProvider extends PlatformBootstrapEvidenceProvider {
   private unavailable(): never {
     throw new Error(
       'Platform bootstrap is blocked: trusted evidence and independent audit adapters are not configured.',
     );
+  }
+
+  async verifyOperatorAuthorization(
+    _attemptId: string,
+    _evidence: PlatformBootstrapEvidenceReference,
+  ): Promise<VerifiedPlatformBootstrapOperator> {
+    return this.unavailable();
   }
 
   async verifyIdentityProofing(
@@ -78,7 +101,10 @@ export class FailClosedPlatformBootstrapEvidenceProvider extends PlatformBootstr
   async verifyReviewerApprovals(
     _candidateUserId: string,
     _attemptId: string,
-    _evidence: readonly [PlatformBootstrapEvidenceReference, PlatformBootstrapEvidenceReference],
+    _evidence: readonly [
+      PlatformBootstrapEvidenceReference,
+      PlatformBootstrapEvidenceReference,
+    ],
   ): Promise<VerifiedPlatformBootstrapReviewerApprovals> {
     return this.unavailable();
   }
