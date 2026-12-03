@@ -5,10 +5,9 @@
 .intro h1 {
   margin: 0;
   color: #272a3c;
-  font-family: 'Manrope', sans-serif;
-  font-size: clamp(23px, 2.4vw, 30px);
-  font-weight: 700;
-  line-height: 1.2;
+  font:
+    700 clamp(23px, 2.4vw, 30px)/1.2 'Manrope',
+    sans-serif;
   letter-spacing: -0.045em;
 }
 
@@ -40,7 +39,9 @@
 .panelHeading h2 {
   margin: 5px 0;
   color: #292c3f;
-  font: 700 17px 'Manrope', sans-serif;
+  font:
+    700 17px 'Manrope',
+    sans-serif;
   letter-spacing: -0.025em;
 }
 
