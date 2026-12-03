@@ -97,7 +97,9 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
     await cleanupTenant(second);
   });
 
-  testCase('lists members only from the principal organization and omits removed memberships', async () => {
+  testCase(
+    'lists members only from the principal organization and omits removed memberships',
+    async () => {
     const first = await createTenant('org-members-first');
     const second = await createTenant('org-members-second');
     const firstEditor = await prisma.user.create({
@@ -169,7 +171,9 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
     await cleanupTenant(second);
   });
 
-  testCase('denies EDITOR and AUTHOR access to organization and member administration reads', async () => {
+  testCase(
+    'denies EDITOR and AUTHOR access to organization and member administration reads',
+    async () => {
     const tenant = await createTenant('organization-read-denied');
     const editor = await prisma.user.create({
       data: {
