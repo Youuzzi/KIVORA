@@ -32,7 +32,7 @@ Schema updates require the caller's expected schema version and a matching curre
 
 ## Entry and revision behavior
 
-Creating an entry creates its first immutable revision in the same transaction. Saving an entry requires the expected current revision number, validates the payload against the active content type schema, and appends a new revision. The database advances the entry revision and lock versions through its persistence trigger.
+Creating an entry creates its first immutable revision in the same transaction. Saving an entry requires the expected current revision number, validates the payload against the active content type schema, and appends a new revision. A published entry must first be explicitly withdrawn; the service never silently unpublishes content as a side effect of saving. The database advances the entry revision and lock versions through its persistence trigger.
 
 Revision records are append-only. The service never updates or deletes a prior revision. Concurrent stale saves fail with CONTENT_REVISION_CONFLICT.
 
