@@ -14,6 +14,9 @@ const {
 const {
   PlatformWebAuthnService,
 } = require('../dist/modules/identity/platform-webauthn.service.js');
+const {
+  PlatformBootstrapWebAuthnVerifier,
+} = require('../dist/modules/identity/platform-bootstrap-webauthn-verifier.js');
 const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 const {
   PlatformSessionContextService,
@@ -183,6 +186,7 @@ describe('Platform WebAuthn verification service', { skip: !databaseUrl, timeout
     audit,
     configuration,
     new PlatformSessionContextService(),
+    new PlatformBootstrapWebAuthnVerifier(configuration),
   );
   const originalEnvironment = {
     rpId: process.env.KIVORA_WEBAUTHN_RP_ID,
