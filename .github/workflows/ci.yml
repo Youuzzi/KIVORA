@@ -45,6 +45,8 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
+      - name: Verify Prettier version
+        run: test "$(pnpm exec prettier --version)" = "3.10.1"
       - name: Check formatting
         run: pnpm format:check
       - name: Lint workspaces
