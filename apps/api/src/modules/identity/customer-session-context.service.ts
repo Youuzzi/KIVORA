@@ -23,7 +23,7 @@ export class CustomerSessionContextService {
       throw new UnauthorizedException('A current CUSTOMER session is required.');
     }
 
-    const rows = await transaction.$queryRaw<LockedCustomerSessionRow[]>\`
+    const rows = await transaction.$queryRaw<LockedCustomerSessionRow[]>`
       SELECT clock_timestamp() AS "database_now"
         FROM "browser_sessions" AS session
         INNER JOIN "users" AS account
@@ -47,7 +47,7 @@ export class CustomerSessionContextService {
          AND membership."status" = 'ACTIVE'
          AND membership."role" = ${principal.role}::membership_role
        FOR UPDATE OF session, account, organization, membership
-    \`;
+    `;
 
     if (rows.length !== 1) {
       throw new UnauthorizedException('The CUSTOMER session or membership is no longer active.');
