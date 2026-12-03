@@ -63,16 +63,10 @@ The backend permission evaluator is authoritative. Role names are not sufficient
 
 Initial capability mapping:
 
-| Capability                       | OWNER | ADMIN | EDITOR                         | AUTHOR                    |
-| -------------------------------- | ----- | ----- | ------------------------------ | ------------------------- |
-| Read content and content types   | Yes   | Yes   | Yes                            | Yes, within granted scope |
-| Create/edit content types        | Yes   | Yes   | No                             | No                        |
-| Create entries                   | Yes   | Yes   | Yes                            | Yes                       |
-| Edit entries                     | Yes   | Yes   | Yes                            | Own entries by default    |
-| Submit for review                | Yes   | Yes   | Yes                            | Yes, own entries          |
-| Review/request changes            | Yes   | Yes   | Yes                            | No                        |
-| Publish/unpublish                | Yes   | Yes   | Yes, if tenant policy grants it | No                        |
-| Archive entries                  | Yes   | Yes   | Yes, if tenant policy grants it | No                        |
+- **OWNER / ADMIN:** Read all tenant content, manage content types, create and edit entries, submit and review changes, publish/unpublish, and archive entries. ADMIN remains subject to the accepted policy restrictions on ownership transfer and privileged member/role governance.
+- **EDITOR:** Read content, manage content types, create/edit entries, submit and review changes, and publish/unpublish or archive only when the tenant's effective permission policy grants those capabilities.
+- **AUTHOR:** Read content within granted scope, create entries, edit and submit own entries, and access only media capabilities explicitly granted by policy. AUTHOR cannot review, publish, unpublish, or archive entries by default.
+- **All roles:** The backend permission evaluator is authoritative. Every command checks the current authenticated CUSTOMER principal, active membership, tenant, resource ownership, effective permission, and any required step-up assurance.
 
 This is a product baseline, not a replacement for the accepted authorization policy evaluator. Any more restrictive tenant-specific capability policy must be represented as effective permissions, not client-side role inference. AUTHOR ownership must be checked against the resource's author identity. No author may publish merely because the navigation exposes a publish control.
 
