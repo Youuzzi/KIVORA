@@ -194,6 +194,8 @@ describe('Customer authorization policy', () => {
 
     assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content_model.update', resource));
     assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content.publish', resource));
+    assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content.review', resource));
+    assert.doesNotThrow(() => policy.authorizeCustomer(editor, 'content.archive', resource));
     denied(() =>
       policy.authorizeCustomer(
         editor,
@@ -237,6 +239,20 @@ describe('Customer authorization policy', () => {
           resourceOrganizationId: 'org-1',
           resourceOwnerUserId: 'another-user',
         }),
+      ),
+    );
+    denied(() =>
+      policy.authorizeCustomer(
+        author,
+        'content.review',
+        customerContext({ resourceOrganizationId: 'org-1' }),
+      ),
+    );
+    denied(() =>
+      policy.authorizeCustomer(
+        author,
+        'content.archive',
+        customerContext({ resourceOrganizationId: 'org-1' }),
       ),
     );
     denied(() =>

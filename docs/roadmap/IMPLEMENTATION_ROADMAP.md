@@ -68,9 +68,9 @@
 
 **Scope:** Content schemas/collections and entries; drafts, revisions, validation, publishing and unpublishing; management UI authoring workflows; audit events and permission checks.
 
-**Persistence foundation:** Tenant-scoped content types, entries, immutable revisions, composite tenant-safe foreign keys, sequential revision enforcement, schema-version binding, and database lifecycle constraints are implemented. This does not expose an API or complete authoring workflows.
+**Persistence and application-service foundations:** Tenant-scoped content types, entries, immutable revisions, composite tenant-safe foreign keys, sequential revision enforcement, schema-version binding, and database lifecycle constraints are implemented. Internal CUSTOMER application services now provide typed field-schema/content validation, session and membership revalidation under transaction locks, tenant-scoped CRUD/read paths, AUTHOR ownership boundaries, expected-revision saves, editorial review/publish/withdraw/archive transitions, and redacted audit events committed atomically with mutations. Schema updates use expected schema versions and are blocked once entries exist until an explicit migration workflow is designed. Content type archival requires all entries to be archived and no publication pointer to remain. See [CONTENT_AUTHORING_APPLICATION_SERVICES.md](../architecture/CONTENT_AUTHORING_APPLICATION_SERVICES.md). This still does not expose authenticated HTTP routes or make the management UI operational.
 
-**Remaining gates:** Application services, typed field-schema validation, server-side RBAC and AUTHOR ownership, audit events in mutation transactions, optimistic concurrency commands, media ownership checks, authenticated API routes, and end-to-end editorial workflows.
+**Remaining gates:** Authenticated API routes and request DTOs, API contract publication, controller-level authorization tests, media field references and ownership/upload checks, explicit schema migration/version compatibility, frontend API integration, scheduled publishing/public delivery, and browser end-to-end editorial workflows.
 
 **Exit criteria:** Only authorized users can edit/publish; state transitions are explicit and tested; tenant isolation holds across content operations.
 
