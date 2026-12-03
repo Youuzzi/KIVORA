@@ -45,7 +45,6 @@ The API now defines an internal `PlatformBootstrapEvidenceProvider` contract for
 
 The two reviewer identities are represented as a fixed pair in the verified result. The future coordinator must additionally enforce that both identities are distinct from one another and from the candidate, and that their appointments were valid before the attempt. This provider contract is an integration boundary, not proof that such an external service currently exists.
 
-
 ## Operator authorization and controlled invocation contract
 
 The evidence-provider boundary also requires verification of the operator's authorization for a specific attempt. A future implementation must establish that the invocation originates from an approved controlled deployment environment and bind the verified operator identity to the same attempt used for candidate proofing, reviewer approvals, challenge issuance, and independent audit records. A caller-provided operator name or environment label is not proof.
