@@ -166,6 +166,14 @@ describe('CUSTOMER WebAuthn orchestration', { skip: !databaseUrl, timeout: 18000
     };
   }
 
+  testCase('accepts the configured CUSTOMER relying-party hostname and origin', () => {
+    assert.deepEqual(configuration.getSettings(), {
+      rpName: 'KIVORA',
+      rpId: RP_ID,
+      allowedOrigins: [ORIGIN],
+    });
+  });
+
   testCase(
     'creates a session-bound authentication challenge with a digest-only purpose binding',
     async () => {
