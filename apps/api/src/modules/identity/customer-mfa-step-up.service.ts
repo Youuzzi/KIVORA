@@ -92,13 +92,7 @@ export class CustomerMfaStepUpService {
     `;
     const evidence = evidenceRows[0];
     if (!evidence) {
-      await this.recordDenied(
-        transaction,
-        principal,
-        normalizedAction,
-        null,
-        'EVIDENCE_NOT_FOUND',
-      );
+      await this.recordDenied(transaction, principal, normalizedAction, null, 'EVIDENCE_NOT_FOUND');
       return false;
     }
 
