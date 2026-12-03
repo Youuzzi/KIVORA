@@ -15,14 +15,14 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 9. [Stage 2.4 schema translation](architecture/STAGE_2_4_SCHEMA_TRANSLATION.md) — accepted relational entities, cardinalities, tenant-safe keys, constraints, transaction protocols, and verification matrix; implementation contract.
 10. [Stage 2 schema decision review](architecture/STAGE_2_SCHEMA_DECISION_REVIEW.md) — accepted Stage 2 defaults for invitation/membership lifecycle, sessions, platform roles, owner invariants, support-scope integrity, MFA, audit, RLS, and Prisma ORM v6 migrations.
 11. [Authentication token persistence](architecture/AUTHENTICATION_TOKEN_PERSISTENCE.md) — implemented schema proposal for digest-only, single-use email verification and password reset tokens; application workflows remain pending.
-12. [Content authoring contract](architecture/CONTENT_AUTHORING_CONTRACT.md) — tenant-owned content types, entries, immutable revisions, editorial transitions, authorization, API semantics, and delivery gates; implementation remains pending.
-13. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
-14. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
-15. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
-16. [Platform bootstrap persistence](architecture/PLATFORM_BOOTSTRAP_PERSISTENCE.md) — implemented singleton state and digest-only, one-time bootstrap challenge persistence; ceremony orchestration remains pending.
-17. [Platform bootstrap persistence verification](architecture/PLATFORM_BOOTSTRAP_PERSISTENCE_VERIFICATION.md) — PostgreSQL integration coverage for singleton, candidate binding, expiry, one-time consumption, and immutable history.
-18. [Platform API client boundary](product/PLATFORM_API_CLIENT_BOUNDARY.md) — same-origin cookie-session client boundary for future Platform Console pages; authenticated endpoints remain pending.
-19. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
+12. [CUSTOMER HTTP session boundary](architecture/CUSTOMER_HTTP_SESSION_BOUNDARY.md) — implemented cookie-session guard, exact Origin checks, request principal attachment, and explicit remaining authentication/session lifecycle gates.\n13. [Content authoring contract](architecture/CONTENT_AUTHORING_CONTRACT.md) — tenant-owned content types, entries, immutable revisions, editorial transitions, authorization, API semantics, and delivery gates; implementation remains pending.
+14. [Implementation roadmap](roadmap/IMPLEMENTATION_ROADMAP.md) — staged delivery and exit criteria.
+15. [Brand guidelines](brand/BRAND_GUIDELINES.md) — initial typography-led wordmark direction.
+16. [Architecture decision records](decisions/README.md) — how consequential decisions are proposed and recorded.
+17. [Platform bootstrap persistence](architecture/PLATFORM_BOOTSTRAP_PERSISTENCE.md) — implemented singleton state and digest-only, one-time bootstrap challenge persistence; ceremony orchestration remains pending.
+18. [Platform bootstrap persistence verification](architecture/PLATFORM_BOOTSTRAP_PERSISTENCE_VERIFICATION.md) — PostgreSQL integration coverage for singleton, candidate binding, expiry, one-time consumption, and immutable history.
+19. [Platform API client boundary](product/PLATFORM_API_CLIENT_BOUNDARY.md) — same-origin cookie-session client boundary for future Platform Console pages; authenticated endpoints remain pending.
+20. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 
 ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
 
