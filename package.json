@@ -12,6 +12,7 @@
     "typecheck": "pnpm --recursive --if-present typecheck",
     "lint": "pnpm --recursive --if-present lint",
     "format": "prettier --write .",
+    "format:fix": "prettier --write .",
     "format:check": "prettier --check .",
     "dev:api": "pnpm --filter @kivora/api start:dev",
     "dev:web": "pnpm --filter @kivora/web dev",
@@ -21,7 +22,7 @@
     "test": "pnpm --recursive --if-present test"
   },
   "devDependencies": {
-    "prettier": "^3.5.3",
+    "prettier": "3.10.1",
     "typescript": "^5.8.2"
   }
 }
