@@ -1,8 +1,8 @@
 # CUSTOMER HTTP Session Boundary
 
-**Status:** CUSTOMER login, session inspection, rotation, and logout HTTP endpoints are implemented with a digest-backed host-only cookie; registration, recovery, browser-level E2E, and business workspace routes remain pending.  
-**Scope:** Browser-authenticated CUSTOMER identity and future management requests.  
-**Security status:** Only the authentication lifecycle routes are exposed. No content, project, media, or other authenticated workspace API is mounted by this increment.
+**Status:** CUSTOMER login, session inspection, rotation, and logout are implemented with a digest-backed host-only cookie. Read-only organization context and member-list endpoints are also mounted behind audited OWNER/ADMIN permissions. Registration, recovery, browser-level E2E, and business mutation routes remain pending.  
+**Scope:** Browser-authenticated CUSTOMER identity and the first tenant-scoped organization reads.  
+**Security status:** Only authentication lifecycle routes and two read-only organization routes are exposed. No content, project, media, or mutation API is mounted.
 
 ## 1. Trust boundary
 
@@ -45,16 +45,20 @@ Origin validation protects cookie-authenticated browser requests against cross-s
 
 All paths are under the global `/api/v1` prefix:
 
-| Method | Path                     | Behavior                                                                                                 |
-| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| POST   | `/auth/customer/login`   | Validates credentials/workspace, rate-limits, issues CUSTOMER session cookie                             |
-| GET    | `/auth/customer/session` | Returns the server-resolved current CUSTOMER principal summary                                           |
-| POST   | `/auth/customer/rotate`  | Requires a valid CUSTOMER cookie and trusted Origin; atomically rotates and replaces the cookie          |
-| POST   | `/auth/customer/logout`  | Requires trusted Origin, revokes a valid cookie session when present, and clears the cookie idempotently |
+| Method | Path                             | Behavior                                                                                                         |
+| ------ | -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| POST   | `/auth/customer/login`           | Validates credentials/workspace, rate-limits, issues CUSTOMER session cookie                                     |
+| GET    | `/auth/customer/session`         | Returns the server-resolved current CUSTOMER principal summary                                                   |
+| POST   | `/auth/customer/rotate`          | Requires a valid CUSTOMER cookie and trusted Origin; atomically rotates and replaces the cookie                  |
+| POST   | `/auth/customer/logout`          | Requires trusted Origin, revokes a valid cookie session when present, and clears the cookie idempotently         |
+| GET    | `/organizations/current`         | Returns the principal-bound organization summary; audited `organization.read` permission is required             |
+| GET    | `/organizations/current/members` | Returns paginated active/suspended members in the principal tenant; audited `member.read` permission is required |
 
 Login accepts only `email`, `password`, and `organizationSlug`; unknown body fields are rejected by the global validation pipe. The login response never includes the raw session token. Session inspection returns only the current user, organization, membership, role, and membership status resolved by the server.
 
 The logout route intentionally remains usable when a cookie is missing, malformed, expired, or already revoked: it clears the browser cookie without revealing whether a session existed. A database failure is not swallowed and does not falsely report successful revocation.
+
+The organization read routes accept no organization ID from the client. They derive the tenant predicate only from the authenticated principal, call `AuthorizationDecisionService` before querying, and fail closed if the permission audit cannot be persisted. Both `organization.read` and `member.read` are limited by the current policy to OWNER/ADMIN. Member listing is constrained by the same organization ID, omits removed memberships, and uses bounded cursor pagination (default 50, maximum 100). Cursor lookup uses the compound organization/member key so a cursor from another tenant is rejected.
 
 ## 5. Request principal and authorization usage
 
@@ -62,18 +66,19 @@ Protected CUSTOMER controllers must apply `CustomerSessionGuard` explicitly and 
 
 The guard is exported by `AuthorizationModule` for explicit controller use. It is not registered as a global guard and does not implicitly protect every API route.
 
-Every application service must still call the accepted authorization decision/policy layer with the required permission and tenant/resource context. Client-supplied tenant selectors must be compared with the principal; they are never authentication evidence.
+Every application service must still call the accepted authorization decision/policy layer with the required permission and tenant/resource context. Client-supplied tenant selectors must be compared with the principal; they are never authentication evidence. The organization query service is the first read-only adoption: it derives organization scope from the principal and audits the decision before database access.
 
 ## 6. Implemented behavior and verification
 
-The HTTP controller and DTO are mounted through `CustomerAuthenticationModule`. Controller tests cover exact-Origin rejection, trusted network identifier use, cookie attributes and expiry, token non-disclosure, rotation, logout, and cookie clearing. Existing guard tests cover missing/malformed/duplicate cookies, bearer rejection, Origin enforcement, and CUSTOMER-only principal resolution. PostgreSQL integration tests cover issuance, rotation, concurrent rotation, logout, session digest persistence, and transactional audit behavior.
+The HTTP controller and DTO are mounted through `CustomerAuthenticationModule`. Controller tests cover exact-Origin rejection, trusted network identifier use, cookie attributes and expiry, token non-disclosure, rotation, logout, and cookie clearing. Existing guard tests cover missing/malformed/duplicate cookies, bearer rejection, Origin enforcement, and CUSTOMER-only principal resolution. PostgreSQL integration tests cover issuance, rotation, concurrent rotation, logout, session digest persistence, and transactional audit behavior. Organization query tests cover OWNER/ADMIN allow decisions, EDITOR/AUTHOR denial, tenant-bound organization/member results, removed-member exclusion, bounded pagination with foreign-tenant cursor rejection, and fail-closed authorization audit behavior.
 
 ## 7. Explicitly pending work
 
 1. Registration and email-verification activation flow.
 2. Password recovery and credential-reset session invalidation at HTTP level.
 3. Browser-level end-to-end tests through the deployed reverse-proxy/TLS topology, including cookie behavior and session fixation.
-4. Controller-by-controller authorization adoption, tenant/resource isolation tests, and business-service enforcement.
-5. Production deployment verification for trusted proxy CIDRs, HTTPS, CORS origins, rate-limit HMAC keys, and cookie behavior.
+4. Organization and membership mutation APIs, with the required customer step-up mechanism for high-risk operations.
+5. Content, project, media, and other business-service authorization adoption with tenant/resource isolation tests.
+6. Production deployment verification for trusted proxy CIDRs, HTTPS, CORS origins, rate-limit HMAC keys, and cookie behavior.
 
-No authenticated content, project, media, or workspace business route is exposed by this increment. Do not mount those routes until service-layer permission enforcement and cross-tenant isolation tests exist. Platform session behavior remains separate and is not modified by this controller.
+No content, project, or media route and no business mutation route is exposed by this increment. The two organization endpoints are read-only, OWNER/ADMIN-gated, audited, and tenant-scoped. Do not expose broader workspace routes until each service has permission enforcement and cross-tenant isolation tests. Platform session behavior remains separate and is not modified by these controllers.

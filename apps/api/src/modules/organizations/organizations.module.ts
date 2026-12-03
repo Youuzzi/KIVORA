@@ -2,10 +2,13 @@ import { Module } from '@nestjs/common';
 import { AuthorizationModule } from '../identity/authorization.module';
 import { SecurityAuditModule } from '../audit/security-audit.module';
 import { OrganizationLifecycleService } from './organization-lifecycle.service';
+import { CustomerOrganizationQueryService } from './customer-organization-query.service';
+import { CustomerOrganizationController } from './customer-organization.controller';
 
 @Module({
   imports: [AuthorizationModule, SecurityAuditModule],
-  providers: [OrganizationLifecycleService],
-  exports: [OrganizationLifecycleService],
+  providers: [OrganizationLifecycleService, CustomerOrganizationQueryService],
+  controllers: [CustomerOrganizationController],
+  exports: [OrganizationLifecycleService, CustomerOrganizationQueryService],
 })
 export class OrganizationsModule {}
