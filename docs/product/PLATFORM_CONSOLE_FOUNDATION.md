@@ -58,3 +58,7 @@ No production `/platform/**` route is enabled by this preview. Route protection,
 - No fake login, role switcher, or client-side authorization logic.
 - Build, lint/format, typecheck, and tests pass in CI.
 - Documentation status distinguishes this preview from production capability.
+
+## Trust-root bootstrap and recovery preview
+
+The Platform Console preview includes an informational panel for the accepted trust-root bootstrap and recovery policy. It is not an operational workflow and must not imply live readiness. Bootstrap remains an out-of-band, one-time ceremony with independent identity proofing, two reviewers, verified WebAuthn user verification, and atomic credential/role/audit/state persistence. Recovery custody remains outside KIVORA under the accepted 2-of-3 quorum. No in-console action, public setup route, or operator command is exposed by this preview.

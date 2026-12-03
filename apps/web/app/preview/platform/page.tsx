@@ -265,6 +265,63 @@ export default function PlatformPreviewPage() {
               </div>
             </section>
 
+            <section className={styles.bootstrapPanel} aria-labelledby="bootstrap-heading">
+              <div className={styles.panelHead}>
+                <div>
+                  <h2 id="bootstrap-heading">Trust-root bootstrap & recovery</h2>
+                  <p>Security policy overview · informational preview only</p>
+                </div>
+                <span className={styles.bootstrapTag}>OUT-OF-BAND ONLY</span>
+              </div>
+              <div className={styles.bootstrapGrid}>
+                <article>
+                  <span className={styles.bootstrapNumber}>01</span>
+                  <div>
+                    <strong>Independent identity proofing</strong>
+                    <p>
+                      Government identity evidence and supervised presence checks, reviewed by two
+                      independent people.
+                    </p>
+                  </div>
+                </article>
+                <article>
+                  <span className={styles.bootstrapNumber}>02</span>
+                  <div>
+                    <strong>Verified WebAuthn registration</strong>
+                    <p>
+                      Configured platform origin, mandatory user verification, candidate-bound and
+                      one-time challenge.
+                    </p>
+                  </div>
+                </article>
+                <article>
+                  <span className={styles.bootstrapNumber}>03</span>
+                  <div>
+                    <strong>Atomic trust-root establishment</strong>
+                    <p>
+                      Credential, first owner assignment, audit evidence, and completed state commit
+                      together or roll back.
+                    </p>
+                  </div>
+                </article>
+                <article>
+                  <span className={styles.bootstrapNumber}>04</span>
+                  <div>
+                    <strong>Recovery custody outside KIVORA</strong>
+                    <p>
+                      Recovery material remains outside the app and database, protected by a 2-of-3
+                      custodian quorum.
+                    </p>
+                  </div>
+                </article>
+              </div>
+              <p className={styles.bootstrapBoundary}>
+                This console preview has no bootstrap action, public setup endpoint, operator
+                command, or live readiness status. Production use remains blocked until the
+                operational controls are implemented and rehearsed.
+              </p>
+            </section>
+
             <aside className={styles.principles}>
               <p className={styles.eyebrow}>SECURITY BY DESIGN</p>
               <h2>Separate authority. Explicit access.</h2>
