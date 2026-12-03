@@ -916,7 +916,9 @@ footer {
   outline: 0;
   background: transparent;
   color: #303247;
-  font: 10px 'DM Sans', sans-serif;
+  font:
+    10px 'DM Sans',
+    sans-serif;
 }
 .content-search input::placeholder {
   color: #a3a7b5;
@@ -988,7 +990,9 @@ footer {
   border-radius: 9px;
   background: #f0edfc;
   color: #7057d9;
-  font: 700 12px 'Manrope', sans-serif;
+  font:
+    700 12px 'Manrope',
+    sans-serif;
 }
 .content-type-card > div {
   min-width: 0;
