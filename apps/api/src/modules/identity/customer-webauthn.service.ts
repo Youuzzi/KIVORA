@@ -294,6 +294,7 @@ export class CustomerWebAuthnService {
           where: { id: credential.id },
           data: {
             signCount: nextCounter,
+            credentialDeviceType: verification.credentialDeviceType,
             backedUp: verification.backedUp,
             lastUsedAt: context.databaseNow,
           },
