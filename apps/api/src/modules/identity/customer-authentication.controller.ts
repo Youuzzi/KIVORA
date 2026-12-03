@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Post,
   Req,
+  ServiceUnavailableException,
   Res,
   UnauthorizedException,
   UseGuards,
@@ -43,6 +44,9 @@ export class CustomerAuthenticationController {
     assertCustomerOrigin(request.headers.origin, true);
     this.preventCaching(response);
 
+    if (typeof request.ip !== 'string' || request.ip.length === 0) {
+      throw new ServiceUnavailableException('Client network identity is unavailable.');
+    }
     const networkIdentifier = this.networks.resolveClientNetwork(request.ip);
     const issued = await this.issuance.login({
       email: input.email,
