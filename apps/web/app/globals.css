@@ -1062,7 +1062,9 @@ footer {
 .editor-heading h1 {
   margin: 0;
   color: #272a3c;
-  font: 700 clamp(23px, 2.4vw, 30px)/1.2 'Manrope', sans-serif;
+  font:
+    700 clamp(23px, 2.4vw, 30px)/1.2 'Manrope',
+    sans-serif;
   letter-spacing: -0.045em;
 }
 .editor-back-link,
@@ -1164,7 +1166,9 @@ footer {
   background: #fff;
   color: #35394c;
   font: 10px/1.6 'DM Sans', sans-serif;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
 }
 .editor-field input {
   height: 38px;
@@ -1355,7 +1359,9 @@ footer {
 .editor-rendered-preview h3 {
   margin: 10px 0 7px;
   color: #36394d;
-  font: 700 16px/1.35 'Manrope', sans-serif;
+  font:
+    700 16px/1.35 'Manrope',
+    sans-serif;
   letter-spacing: -0.03em;
 }
 .editor-rendered-preview p,
