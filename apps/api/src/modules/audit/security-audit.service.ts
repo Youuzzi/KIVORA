@@ -48,16 +48,6 @@ const ALLOWED_METADATA_KEYS = new Set([
   'tenantStatus',
   'entitlementKey',
   'changedFieldNames',
-  'assignmentSource',
-  'bootstrapAttemptId',
-  'externalAuditEventId',
-  'identityProofingCaseRef',
-  'operatorApprovalId',
-  'assignmentSource',
-  'bootstrapAttemptId',
-  'externalAuditEventId',
-  'identityProofingCaseRef',
-  'operatorApprovalId',
 ]);
 
 function invalidAuditEvent(): never {
