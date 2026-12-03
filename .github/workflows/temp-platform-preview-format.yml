@@ -1,0 +1,37 @@
+name: Temporary platform preview formatter
+
+on:
+  push:
+    branches:
+      - feat/platform-bootstrap-console-readiness-preview
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: "!contains(github.event.head_commit.message, '[formatted]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: >-
+          pnpm exec prettier --write
+          apps/web/app/preview/platform/page.tsx
+          apps/web/app/preview/platform/platform.module.css
+          docs/product/PLATFORM_CONSOLE_FOUNDATION.md
+      - name: Commit formatting
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add apps/web/app/preview/platform/page.tsx apps/web/app/preview/platform/platform.module.css docs/product/PLATFORM_CONSOLE_FOUNDATION.md
+            git commit -m "style(web): format platform bootstrap preview [formatted]"
+            git push origin HEAD
+          fi
