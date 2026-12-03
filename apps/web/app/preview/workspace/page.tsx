@@ -5,6 +5,7 @@ const navigation = [
   { label: 'Media library', marker: '▧', href: '#' },
   { label: 'Projects', marker: '◇', href: '#' },
   { label: 'Integrations', marker: '⌘', href: '#' },
+  { label: 'Security', marker: '⌑', href: '/preview/workspace/security' },
 ];
 
 const metrics = [
