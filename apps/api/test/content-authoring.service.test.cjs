@@ -185,6 +185,11 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     assert.equal(published.status, 'PUBLISHED');
     assert.ok(published.publishedRevisionId);
 
+    await assert.rejects(
+      service.saveEntry(author, authorEntry.id, 3, { title: 'Edit while published' }),
+      /unpublish this entry/i,
+    );
+
     const withdrawn = await service.unpublishEntry(editor, authorEntry.id, 3);
     assert.equal(withdrawn.status, 'DRAFT');
     assert.equal(withdrawn.publishedRevisionId, null);
