@@ -98,8 +98,8 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
   });
 
   testCase('lists members only from the principal organization and omits removed memberships', async () => {
-    const first = await createTenant('organization-members-first');
-    const second = await createTenant('organization-members-second');
+    const first = await createTenant('org-members-first');
+    const second = await createTenant('org-members-second');
     const firstEditor = await prisma.user.create({
       data: {
         normalizedEmail: 'editor-' + randomUUID() + '@example.test',
