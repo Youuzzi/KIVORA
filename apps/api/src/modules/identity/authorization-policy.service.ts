@@ -168,6 +168,8 @@ const EDITOR_PERMISSIONS = permissions(
   'content.create',
   'content.update',
   'content.delete',
+  'content.review',
+  'content.archive',
   'content.publish',
   'content.unpublish',
   'content.schedule',
