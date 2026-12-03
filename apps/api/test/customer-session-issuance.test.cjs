@@ -52,12 +52,13 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
         emailVerifiedAt: new Date(),
       },
     });
+    const organizationSlug = 'login-' + randomUUID();
     const organization = await organizationLifecycle.createOrganizationWithOwner({
       ownerUserId: user.id,
-      slug: 'login-' + randomUUID(),
+      slug: organizationSlug,
       displayName: 'Login Session Test Workspace',
     });
-    return { user, organization };
+    return { user, organization, organizationSlug };
   }
 
   async function captureError(promise) {
@@ -76,7 +77,7 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     const issued = await service.login({
       email: fixture.user.normalizedEmail,
       password: 'correct-password',
-      organizationSlug: fixture.organization.slug,
+      organizationSlug: fixture.organizationSlug,
       networkIdentifier: 'login-success-' + randomUUID(),
       requestId: 'login-success-' + randomUUID(),
     });
@@ -132,7 +133,7 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
       service.login({
         email: fixture.user.normalizedEmail,
         password: 'wrong-password',
-        organizationSlug: fixture.organization.slug,
+        organizationSlug: fixture.organizationSlug,
         networkIdentifier: 'login-wrong-' + randomUUID(),
       }),
     );
@@ -140,7 +141,7 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
       service.login({
         email: 'missing-' + randomUUID() + '@example.test',
         password: 'wrong-password',
-        organizationSlug: fixture.organization.slug,
+        organizationSlug: fixture.organizationSlug,
         networkIdentifier: 'login-missing-' + randomUUID(),
       }),
     );
@@ -181,7 +182,7 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
       service.login({
         email: fixture.user.normalizedEmail,
         password: 'correct-password',
-        organizationSlug: fixture.organization.slug,
+        organizationSlug: fixture.organizationSlug,
         networkIdentifier: 'login-suspended-' + randomUUID(),
       }),
     );
