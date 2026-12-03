@@ -1,8 +1,6 @@
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const {
-  ContentSchemaValidator,
-} = require('../dist/modules/content/content-schema.validator.js');
+const { ContentSchemaValidator } = require('../dist/modules/content/content-schema.validator.js');
 
 const validator = new ContentSchemaValidator();
 
@@ -90,10 +88,7 @@ describe('ContentSchemaValidator', () => {
   });
 
   it('rejects missing required values, unknown fields, and invalid field types', () => {
-    assert.throws(
-      () => validator.validateContent(schema, { status: 'ready' }),
-      /title.*required/i,
-    );
+    assert.throws(() => validator.validateContent(schema, { status: 'ready' }), /title.*required/i);
     assert.throws(
       () =>
         validator.validateContent(schema, {
