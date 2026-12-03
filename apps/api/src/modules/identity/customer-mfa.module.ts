@@ -17,10 +17,6 @@ import { CustomerWebAuthnVerifier } from './customer-webauthn.verifier';
     },
     CustomerWebAuthnVerifier,
   ],
-  exports: [
-    CustomerSessionContextService,
-    CustomerMfaStepUpService,
-    CustomerWebAuthnVerifier,
-  ],
+  exports: [CustomerSessionContextService, CustomerMfaStepUpService, CustomerWebAuthnVerifier],
 })
 export class CustomerMfaModule {}
