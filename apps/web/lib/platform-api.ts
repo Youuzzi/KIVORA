@@ -41,7 +41,7 @@ export interface PlatformRequestOptions extends Omit<RequestInit, 'credentials'>
 const PLATFORM_API_PREFIX = '/api/platform';
 
 function platformPath(path: string): string {
-  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\\\')) {
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
     throw new TypeError('Platform API paths must be absolute same-origin paths.');
   }
 
@@ -65,7 +65,7 @@ function platformPath(path: string): string {
 
   if (
     decodedSegments.some(
-      (segment) => segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\\\'),
+      (segment) => segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\'),
     )
   ) {
     throw new TypeError('Platform API path contains an invalid path segment.');
