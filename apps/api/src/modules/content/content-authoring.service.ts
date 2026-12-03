@@ -252,7 +252,8 @@ export class ContentAuthoringService {
       if (activeEntries > 0) {
         throw new ConflictException({
           code: 'CONTENT_TYPE_HAS_ACTIVE_ENTRIES',
-          message: 'Archive all entries and withdraw published content before archiving this content type.',
+          message:
+            'Archive all entries and withdraw published content before archiving this content type.',
         });
       }
 
@@ -462,7 +463,10 @@ export class ContentAuthoringService {
         });
       }
 
-      const content = this.schemaValidator.validateContent(entry.contentType.fieldSchema, contentInput);
+      const content = this.schemaValidator.validateContent(
+        entry.contentType.fieldSchema,
+        contentInput,
+      );
       if (entry.status !== 'DRAFT') {
         await transaction.contentEntry.update({
           where: { id: entry.id },
@@ -762,7 +766,13 @@ export class ContentAuthoringService {
     permission: CustomerPermission,
     options: {
       resourceOwnerUserId?: string;
-      resourceState?: 'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'ARCHIVED';
+      resourceState?:
+        | 'DRAFT'
+        | 'UNPUBLISHED'
+        | 'PUBLISHED'
+        | 'IN_REVIEW'
+        | 'CHANGES_REQUESTED'
+        | 'ARCHIVED';
     } = {},
   ): void {
     this.authorizationPolicy.authorizeCustomer(principal, permission, {
