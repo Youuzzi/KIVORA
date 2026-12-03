@@ -70,6 +70,14 @@ function isIntegerInRange(value: unknown, minimum: number, maximum: number): val
   return Number.isSafeInteger(value) && (value as number) >= minimum && (value as number) <= maximum;
 }
 
+function isCanonicalDate(value: string): boolean {
+  try {
+    return new Date(value + 'T00:00:00.000Z').toISOString().slice(0, 10) === value;
+  } catch {
+    return false;
+  }
+}
+
 function validateFieldValue(field: ContentFieldDefinition, value: unknown): void {
   switch (field.kind) {
     case 'short_text':
@@ -118,7 +126,7 @@ function validateFieldValue(field: ContentFieldDefinition, value: unknown): void
       if (
         typeof value !== 'string' ||
         !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
-        new Date(value + 'T00:00:00.000Z').toISOString().slice(0, 10) !== value
+        !isCanonicalDate(value)
       ) {
         invalidContent('Field "' + field.key + '" must be a valid ISO date.');
       }
