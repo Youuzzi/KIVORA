@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
+require('reflect-metadata');
 const { PrismaClient } = require('@prisma/client');
 const {
   CustomerOrganizationQueryService,
