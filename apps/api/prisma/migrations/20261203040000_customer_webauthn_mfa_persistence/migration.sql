@@ -27,7 +27,11 @@ CREATE TABLE "customer_webauthn_credentials" (
   CONSTRAINT "customer_webauthn_credentials_id_format_check"
     CHECK (
       char_length("credential_id") BETWEEN 1 AND 1024
-      AND "credential_id" ~ '^[A-Za-z0-9_-]+$'
+      AND translate(
+        "credential_id",
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-',
+        ''
+      ) = ''
     ),
   CONSTRAINT "customer_webauthn_credentials_public_key_size_check"
     CHECK (octet_length("public_key") BETWEEN 1 AND 4096),
@@ -69,7 +73,10 @@ CREATE TABLE "customer_webauthn_challenges" (
   CONSTRAINT "customer_webauthn_challenges_domain_check"
     CHECK ("principal_domain" = 'CUSTOMER'),
   CONSTRAINT "customer_webauthn_challenges_digest_check"
-    CHECK ("challenge_digest" ~ '^[0-9a-f]{64}$'),
+    CHECK (
+      char_length("challenge_digest") = 64
+      AND translate("challenge_digest", '0123456789abcdef', '') = ''
+    ),
   CONSTRAINT "customer_webauthn_challenges_expiry_check"
     CHECK (
       "expires_at" > "created_at"
@@ -131,9 +138,15 @@ CREATE TABLE "customer_mfa_step_up_evidence" (
   "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT "customer_mfa_step_up_evidence_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "customer_mfa_step_up_evidence_action_digest_check"
-    CHECK ("action_digest" ~ '^[0-9a-f]{64}$'),
+    CHECK (
+      char_length("action_digest") = 64
+      AND translate("action_digest", '0123456789abcdef', '') = ''
+    ),
   CONSTRAINT "customer_mfa_step_up_evidence_token_digest_check"
-    CHECK ("token_digest" ~ '^[0-9a-f]{64}$'),
+    CHECK (
+      char_length("token_digest") = 64
+      AND translate("token_digest", '0123456789abcdef', '') = ''
+    ),
   CONSTRAINT "customer_mfa_step_up_evidence_expiry_check"
     CHECK (
       "expires_at" > "verified_at"
