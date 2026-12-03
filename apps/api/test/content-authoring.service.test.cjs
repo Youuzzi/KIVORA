@@ -8,18 +8,12 @@ const {
 const {
   CustomerSessionContextService,
 } = require('../dist/modules/identity/customer-session-context.service.js');
-const {
-  ContentAuthoringService,
-} = require('../dist/modules/content/content-authoring.service.js');
-const {
-  ContentSchemaValidator,
-} = require('../dist/modules/content/content-schema.validator.js');
+const { ContentAuthoringService } = require('../dist/modules/content/content-authoring.service.js');
+const { ContentSchemaValidator } = require('../dist/modules/content/content-schema.validator.js');
 const {
   OrganizationLifecycleService,
 } = require('../dist/modules/organizations/organization-lifecycle.service.js');
-const {
-  SecurityAuditService,
-} = require('../dist/modules/audit/security-audit.service.js');
+const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 45000 }, fn);
@@ -108,12 +102,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
         status: 'ACTIVE',
       },
     });
-    const principal = await createSession(
-      user.id,
-      tenant.organizationId,
-      membership.id,
-      role,
-    );
+    const principal = await createSession(user.id, tenant.organizationId, membership.id, role);
     return principal;
   }
 
@@ -162,14 +151,8 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     assert.equal(authorEntry.revisions[0].revisionNumber, 1);
     assert.equal((await service.listEntries(author)).total, 1);
     assert.equal((await service.getEntry(author, authorEntry.id)).id, authorEntry.id);
-    await assert.rejects(
-      service.getEntry(author, editorEntry.id),
-      /content entry not found/i,
-    );
-    await assert.rejects(
-      service.archiveEntry(author, authorEntry.id, 1),
-      /not authorized/i,
-    );
+    await assert.rejects(service.getEntry(author, editorEntry.id), /content entry not found/i);
+    await assert.rejects(service.archiveEntry(author, authorEntry.id, 1), /not authorized/i);
 
     const saved = await service.saveEntry(author, authorEntry.id, 1, {
       title: 'An updated article',
@@ -237,10 +220,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
       content: { title: 'Tenant A content' },
     });
 
-    await assert.rejects(
-      service.getEntry(tenantB.owner, entryA.id),
-      /content entry not found/i,
-    );
+    await assert.rejects(service.getEntry(tenantB.owner, entryA.id), /content entry not found/i);
     assert.equal((await service.listEntries(tenantB.owner)).total, 0);
 
     await assert.rejects(
