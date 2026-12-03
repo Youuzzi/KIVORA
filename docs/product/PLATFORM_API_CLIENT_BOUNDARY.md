@@ -17,6 +17,10 @@ The web app now has a dedicated `platformRequest` helper for future Platform Con
 
 No `/api/platform/**` endpoints or production `/platform/**` pages are enabled by this change. The static `/preview/platform` remains disconnected from this client and continues to use illustrative data only. This boundary does not authenticate users, create sessions, or make navigation visibility an authorization control.
 
+## Path safety
+
+The client validates the normalized URL path before issuing a request. It rejects literal or percent-encoded dot-segment traversal, encoded path separators, cross-origin paths, and fragments so URL normalization cannot escape the `/api/platform/**` namespace. Regression coverage is in [Platform API client boundary verification](PLATFORM_API_CLIENT_BOUNDARY_VERIFICATION.md).
+
 ## Integration requirements
 
 Before wiring a page, backend work must provide a versioned endpoint contract, stable resource identifiers, effective capabilities, generic denial semantics, request correlation, pagination/concurrency rules, and audit behavior. Add contract tests for CUSTOMER-session denial, PLATFORM-session success, missing/expired session, and per-operation authorization before enabling production routes.
