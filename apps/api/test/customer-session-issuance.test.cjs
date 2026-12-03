@@ -98,17 +98,28 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     assert.equal(resolved.organizationId, fixture.organization.organizationId);
     assert.equal(resolved.role, 'OWNER');
 
-    const priorIdleExpiry = new Date(Date.now() + 5 * 60 * 1000);
-    await prisma.browserSession.update({
-      where: { id: issued.sessionId },
+    const renewalToken = randomUUID() + randomUUID();
+    const renewalRawToken = Buffer.from(renewalToken).toString('base64url').slice(0, 43);
+    const renewalNow = new Date();
+    const renewalCreatedAt = new Date(renewalNow.getTime() - 10 * 60 * 1000);
+    const priorIdleExpiry = new Date(renewalNow.getTime() + 5 * 60 * 1000);
+    const renewalAbsoluteExpiry = new Date(renewalNow.getTime() + 8 * 60 * 60 * 1000);
+    const renewalSession = await prisma.browserSession.create({
       data: {
-        lastSeenAt: new Date(Date.now() - 10 * 60 * 1000),
+        userId: fixture.user.id,
+        principalDomain: 'CUSTOMER',
+        organizationId: fixture.organization.organizationId,
+        tokenDigest: createHash('sha256').update(renewalRawToken).digest('hex'),
         idleExpiresAt: priorIdleExpiry,
+        absoluteExpiresAt: renewalAbsoluteExpiry,
+        lastSeenAt: renewalCreatedAt,
+        assuranceLevel: 'PASSWORD',
+        createdAt: renewalCreatedAt,
       },
     });
-    await resolver.resolveCustomer(issued.rawToken);
+    await resolver.resolveCustomer(renewalRawToken);
     const refreshed = await prisma.browserSession.findUniqueOrThrow({
-      where: { id: issued.sessionId },
+      where: { id: renewalSession.id },
     });
     assert.ok(refreshed.idleExpiresAt > priorIdleExpiry);
     assert.ok(refreshed.idleExpiresAt <= refreshed.absoluteExpiresAt);
@@ -153,6 +164,21 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
 
   testCase('revalidates membership inside the session transaction', async () => {
     const fixture = await createCustomer('login-membership-race');
+    const secondOwner = await prisma.user.create({
+      data: {
+        normalizedEmail: 'login-membership-backup-' + randomUUID() + '@example.test',
+        passwordHash: 'unused-password-hash',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    await prisma.organizationMembership.create({
+      data: {
+        organizationId: fixture.organization.organizationId,
+        userId: secondOwner.id,
+        role: 'OWNER',
+        status: 'ACTIVE',
+      },
+    });
     let changedMembership = false;
     const passwordHasher = {
       hash: async () => 'dummy-password-hash',
