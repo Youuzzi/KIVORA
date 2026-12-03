@@ -1,6 +1,8 @@
 name: Temporary format PR 51
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - feat/platform-bootstrap-operator-evidence
 permissions:
   contents: write
 jobs:
