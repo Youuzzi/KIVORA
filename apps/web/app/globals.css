@@ -1047,7 +1047,6 @@ footer {
   }
 }
 
-
 /* CUSTOMER content editor preview */
 .editor-workspace {
   max-width: 1560px;
@@ -1122,7 +1121,9 @@ footer {
 .editor-panel-heading h2 {
   margin: 0;
   color: #303347;
-  font: 700 13px 'Manrope', sans-serif;
+  font:
+    700 13px 'Manrope',
+    sans-serif;
 }
 .editor-panel-heading p {
   margin: 5px 0 0;
@@ -1165,7 +1166,9 @@ footer {
   outline: none;
   background: #fff;
   color: #35394c;
-  font: 10px/1.6 'DM Sans', sans-serif;
+  font:
+    10px/1.6 'DM Sans',
+    sans-serif;
   transition:
     border-color 120ms ease,
     box-shadow 120ms ease;
