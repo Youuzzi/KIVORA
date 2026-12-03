@@ -1,0 +1,34 @@
+name: Temporary bootstrap formatter
+
+on:
+  push:
+    branches:
+      - feat/platform-bootstrap-evidence-boundary
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/platform-bootstrap-evidence-boundary
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Format and commit exact Prettier output
+        run: |
+          pnpm exec prettier --write apps/api/src/modules/identity/platform-bootstrap-evidence.provider.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/api/src/modules/identity/platform-bootstrap-evidence.provider.ts
+          if git diff --cached --quiet; then
+            echo "No formatting changes required"
+          else
+            git commit -m "Apply Prettier to bootstrap evidence provider"
+            git push origin HEAD:feat/platform-bootstrap-evidence-boundary
+          fi
