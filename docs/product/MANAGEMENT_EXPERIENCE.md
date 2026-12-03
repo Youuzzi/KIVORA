@@ -76,6 +76,6 @@ A static, unauthenticated design preview is available at `/preview/workspace/sec
 
 The screen illustrates the intended customer-facing account security area: password sign-in, passkey enrollment status, and a separately governed account-recovery state. It is explicitly marked as preview-only and uses synthetic account data. It does not register credentials, invoke WebAuthn, expose recovery actions, or claim live account security status.
 
-The preview is intentionally honest about unavailable capabilities. Passkey enrollment remains unavailable until the CUSTOMER WebAuthn challenge orchestration, trusted session binding, transactional credential persistence, and secure HTTP ceremony are implemented. Account recovery must not be replaced by a password-only shortcut when a customer loses all authenticators.
+The preview is intentionally honest about unavailable capabilities. Passkey enrollment remains unavailable until the first-credential re-authentication gate, registration ceremony, and secure HTTP routes are implemented. The internal assertion orchestration does not enroll credentials or expose an authenticated settings API. Account recovery must not be replaced by a password-only shortcut when a customer loses all authenticators.
 
 The page is a frontend design deliverable only; no authenticated settings route or production API contract is introduced.
