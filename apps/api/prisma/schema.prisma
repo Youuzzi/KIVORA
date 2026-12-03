@@ -134,6 +134,7 @@ model User {
   updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
   memberships         OrganizationMembership[]
   platformStaffIdentity PlatformStaffIdentity?
+  platformBootstrapChallenges PlatformBootstrapChallenge[]
   sessions            BrowserSession[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
@@ -243,6 +244,8 @@ model PlatformStaffIdentity {
   webAuthnCredentials PlatformWebAuthnCredential[]
   webAuthnChallenges PlatformWebAuthnChallenge[]
   mfaStepUpEvidence PlatformMfaStepUpEvidence[]
+  bootstrapChallenges PlatformBootstrapChallenge[]
+  completedBootstrapStates PlatformBootstrapState[]
 
   @@unique([id, userId], map: "platform_staff_identities_id_user_key")
   @@map("platform_staff_identities")
@@ -539,4 +542,41 @@ model SecurityAuditEvent {
   @@index([eventType, occurredAt(sort: Desc)], map: "security_audit_events_type_occurred_idx")
   @@index([requestId], map: "security_audit_events_request_idx")
   @@map("security_audit_events")
+}
+
+
+enum PlatformBootstrapStatus {
+  UNINITIALIZED
+  COMPLETED
+  RECOVERY_REQUIRED
+
+  @@map("platform_bootstrap_status")
+}
+
+model PlatformBootstrapState {
+  singletonKey          Int                   @id @default(1) @map("singleton_key") @db.SmallInt
+  status                PlatformBootstrapStatus @default(UNINITIALIZED)
+  completedAt           DateTime?             @map("completed_at") @db.Timestamptz(3)
+  ownerStaffIdentityId  String?               @map("owner_staff_identity_id") @db.Uuid
+  updatedAt             DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ownerStaffIdentity    PlatformStaffIdentity? @relation(fields: [ownerStaffIdentityId], references: [id], onDelete: Restrict)
+
+  @@map("platform_bootstrap_state")
+}
+
+model PlatformBootstrapChallenge {
+  id                String                @id @default(uuid()) @db.Uuid
+  attemptId         String                @unique(map: "platform_bootstrap_challenges_attempt_id_key") @map("attempt_id") @db.Uuid
+  candidateUserId   String                @map("candidate_user_id") @db.Uuid
+  staffIdentityId   String                @map("staff_identity_id") @db.Uuid
+  challengeDigest   String                @unique(map: "platform_bootstrap_challenges_digest_key") @map("challenge_digest") @db.Char(64)
+  expiresAt         DateTime              @map("expires_at") @db.Timestamptz(3)
+  consumedAt        DateTime?             @map("consumed_at") @db.Timestamptz(3)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  candidateUser     User                  @relation(fields: [candidateUserId], references: [id], onDelete: Restrict)
+  staffIdentity     PlatformStaffIdentity @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
+
+  @@index([candidateUserId, expiresAt], map: "platform_bootstrap_challenges_candidate_expiry_idx")
+  @@index([staffIdentityId, expiresAt], map: "platform_bootstrap_challenges_staff_expiry_idx")
+  @@map("platform_bootstrap_challenges")
 }
