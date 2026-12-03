@@ -95,7 +95,8 @@ export interface CustomerAuthorizationContext {
   resourceOrganizationId?: string;
   resourceOwnerUserId?: string;
   targetRole?: MembershipRole;
-  resourceState?: 'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'ARCHIVED';
+  resourceState?:
+    'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'ARCHIVED';
   entitlementAllowed?: boolean;
   stepUpVerified?: boolean;
   workflow?: 'OWNERSHIP_TRANSFER';
