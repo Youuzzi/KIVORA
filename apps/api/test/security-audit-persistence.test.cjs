@@ -77,6 +77,26 @@ describe('Security audit persistence', { skip: !databaseUrl, timeout: 120000 }, 
     },
   );
 
+  testCase('records system-attributed bootstrap assignment with attempt correlation', async () => {
+    const attemptId = randomUUID();
+    const event = await prisma.$transaction((transaction) =>
+      service.record(transaction, {
+        actorDomain: 'SYSTEM',
+        eventType: 'PLATFORM.BOOTSTRAP_OWNER_ASSIGNED',
+        targetType: 'PLATFORM_STAFF_IDENTITY',
+        targetId: randomUUID(),
+        outcome: 'SUCCEEDED',
+        reasonCode: 'PLATFORM_BOOTSTRAP_COMPLETED',
+        requestId: attemptId,
+        metadata: { authMethod: 'WEBAUTHN' },
+      }),
+    );
+
+    assert.equal(event.actorDomain, 'SYSTEM');
+    assert.equal(event.requestId, attemptId);
+    assert.equal(event.metadata.authMethod, 'WEBAUTHN');
+  });
+
   testCase('allows only closed MFA step-up purposes in audit metadata', async () => {
     const event = await prisma.$transaction((transaction) =>
       service.record(transaction, {
