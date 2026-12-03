@@ -189,7 +189,7 @@ describe('Content Engine persistence', { skip: !databaseUrl, timeout: 180000 }, 
           updatedByMembershipId: tenantB.membershipId,
         },
       }),
-      /foreign key constraint/i,
+      /active content type in the same tenant|foreign key constraint/i,
     );
 
     const typeB = await createContentType(tenantB);
