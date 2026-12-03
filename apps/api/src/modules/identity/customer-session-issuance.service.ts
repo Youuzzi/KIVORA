@@ -94,7 +94,10 @@ export class CustomerSessionIssuanceService implements OnModuleInit {
 
     const dummyHash = this.requireDummyPasswordHash();
     if (!validEmail || !validOrganizationSlug || password === null) {
-      await this.passwordHasher.verify(password ?? randomBytes(32).toString('base64url'), dummyHash);
+      await this.passwordHasher.verify(
+        password ?? randomBytes(32).toString('base64url'),
+        dummyHash,
+      );
       await this.recordDeniedLogin('INVALID_CREDENTIALS', input?.requestId);
       throw new UnauthorizedException(INVALID_LOGIN_MESSAGE);
     }
