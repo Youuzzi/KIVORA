@@ -112,15 +112,12 @@ export class CustomerSessionGuard implements CanActivate {
     }
 
     const token = readCookieValue(request.headers.cookie);
-    request.customerPrincipal = await this.sessions.resolveCustomer(token);
-
-    if (
-      request.customerPrincipal.domain !== 'CUSTOMER' ||
-      request.customerPrincipal.sessionPrincipalDomain !== 'CUSTOMER'
-    ) {
+    const principal = await this.sessions.resolveCustomer(token);
+    if (principal.domain !== 'CUSTOMER' || principal.sessionPrincipalDomain !== 'CUSTOMER') {
       throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
     }
 
+    request.customerPrincipal = principal;
     return true;
   }
 }
