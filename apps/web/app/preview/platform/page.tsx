@@ -315,7 +315,10 @@ export default function PlatformPreviewPage() {
                   </div>
                 </article>
               </div>
-              <div className={styles.bootstrapImplementation} aria-label="Bootstrap implementation tracking">
+              <div
+                className={styles.bootstrapImplementation}
+                aria-label="Bootstrap implementation tracking"
+              >
                 <div className={styles.bootstrapImplementationHeading}>
                   <strong>Implementation tracking</strong>
                   <span>STATIC PROJECT STATUS · NOT RUNTIME HEALTH</span>
