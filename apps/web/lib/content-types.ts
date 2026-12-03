@@ -118,6 +118,12 @@ export function normalizeContentValues(
       continue;
     }
 
+    if (field.kind === 'datetime' && typeof value === 'string') {
+      const date = new Date(value);
+      content[field.key] = Number.isFinite(date.getTime()) ? date.toISOString() : value;
+      continue;
+    }
+
     if (field.kind === 'integer' || field.kind === 'decimal') {
       content[field.key] = typeof value === 'number' ? value : Number(value);
       continue;
