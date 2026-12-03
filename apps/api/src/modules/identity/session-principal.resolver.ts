@@ -20,13 +20,13 @@ interface SessionRecord {
   platform_staff_identity_id: string | null;
   idle_expires_at: Date;
   absolute_expires_at: Date;
-  last_seen_at: Date;
   revoked_at: Date | null;
   user_status: string;
 }
 
 interface CustomerSessionRecord extends SessionRecord {
   id: string;
+  last_seen_at: Date;
   membership_id: string;
   membership_role: MembershipRole;
   membership_status: MembershipStatus;
