@@ -1,0 +1,77 @@
+# CUSTOMER WebAuthn MFA and Step-Up Persistence
+
+**Status:** CUSTOMER credential, challenge, and purpose-bound step-up evidence persistence is implemented. WebAuthn verification, challenge orchestration, enrollment/authentication HTTP routes, and evidence consumption by high-risk operations remain pending.  
+**Scope:** CUSTOMER user credentials and tenant/session-bound MFA evidence.  
+**Security boundary:** CUSTOMER MFA uses dedicated tables and never reuses PLATFORM credential, challenge, or evidence records.
+
+## 1. Credential ownership
+
+WebAuthn credentials are user-global because a customer identity may belong to multiple organizations. Each credential is bound to one active user and stores only public authenticator material:
+
+- Unique opaque credential identifier.
+- Public key bytes.
+- Signature counter.
+- AAGUID, authenticator device type, backup state, and supported transports.
+- Creation, last-used, and revocation timestamps.
+
+Credential identity and public-key claims are immutable. Signature counters and last-used timestamps are monotonic. Revocation is terminal, and records cannot be deleted; credential removal is represented by revocation. The persistence layer never stores authenticator private keys or raw WebAuthn challenges.
+
+## 2. Session- and membership-bound challenges
+
+A CUSTOMER WebAuthn challenge is bound to all of the following:
+
+- Active user.
+- Active organization membership.
+- CUSTOMER browser session.
+- CUSTOMER principal domain.
+- Registration or authentication ceremony.
+- Digest of the random WebAuthn challenge.
+- Expiry no later than five minutes after creation.
+
+Database triggers lock and revalidate the exact active user, organization, membership, and CUSTOMER browser session when a challenge is created or consumed. A challenge cannot be moved between users, organizations, memberships, or sessions. Challenge claims are immutable, consumption is one-time, and challenge history is append-only.
+
+Registration challenges carry no step-up purpose or action digest. Authentication challenges must carry a typed purpose and a SHA-256 action digest. This prevents a generic authentication assertion from being reused for a different sensitive action.
+
+## 3. Purpose-bound step-up evidence
+
+The persistence model supports these high-risk CUSTOMER action purposes:
+
+- `ORGANIZATION_OWNERSHIP_TRANSFER`
+- `MEMBER_SUSPEND`
+- `MEMBER_REMOVE`
+- `ROLE_ASSIGN`
+- `CREDENTIAL_CREATE`
+- `CREDENTIAL_ROTATE`
+- `CREDENTIAL_REVOKE`
+
+A step-up evidence record is accepted only when it references the exact consumed authentication challenge and matches its user, organization, membership, browser session, purpose, and action digest.
+
+The evidence stores only a unique token digest, not a raw bearer secret. Evidence expires within two minutes of verification, can be consumed once, and is append-only. Consumption revalidates the same active CUSTOMER context. A different purpose, action digest, tenant, membership, session, expired challenge, or revoked session is rejected by database enforcement.
+
+The CUSTOMER principal now carries the server-resolved browser session ID internally. It is not returned to the browser and is not accepted from request input.
+
+## 4. Platform separation
+
+PLATFORM WebAuthn continues to use its dedicated platform staff identity, platform challenge, and platform step-up evidence tables. CUSTOMER records have separate enums, models, constraints, and database triggers. A PLATFORM credential or challenge cannot satisfy a CUSTOMER session or membership binding.
+
+## 5. Implemented and pending behavior
+
+Implemented in this increment:
+
+- Dedicated CUSTOMER WebAuthn credential persistence.
+- Dedicated CUSTOMER WebAuthn challenge persistence.
+- Purpose-bound CUSTOMER step-up evidence persistence.
+- Database-level active-session and active-membership revalidation.
+- Immutable credential/challenge/evidence claims, monotonic counters, terminal revocation, one-time consumption, and append-only history.
+- PostgreSQL integration tests for tenant/session binding, challenge purpose, expiry, counter monotonicity, evidence matching, and replay/concurrency denial.
+
+Still pending:
+
+1. Server-side WebAuthn registration and assertion verification using the shared cryptographic verifier contract.
+2. CUSTOMER challenge issuance and one-time consumption services.
+3. Credential enrollment and authentication endpoints with exact Origin and session-cookie protections.
+4. Purpose/action canonicalization and step-up evidence issuance.
+5. Atomic evidence consumption in the same transaction as each high-risk mutation and its audit event.
+6. Customer recovery and credential-loss workflows with independently governed recovery controls.
+
+No CUSTOMER MFA endpoint is mounted by this increment. No high-risk membership, ownership, or credential mutation route is exposed. The existing authorization policy continues to deny high-risk operations unless a trusted server-side step-up decision is supplied; clients cannot assert that evidence themselves.
