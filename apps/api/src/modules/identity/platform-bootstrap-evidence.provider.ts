@@ -49,10 +49,7 @@ export abstract class PlatformBootstrapEvidenceProvider {
   abstract verifyReviewerApprovals(
     candidateUserId: string,
     attemptId: string,
-    evidence: readonly [
-      PlatformBootstrapEvidenceReference,
-      PlatformBootstrapEvidenceReference,
-    ],
+    evidence: readonly [PlatformBootstrapEvidenceReference, PlatformBootstrapEvidenceReference],
   ): Promise<VerifiedPlatformBootstrapReviewerApprovals>;
 
   abstract appendIndependentAuditRecord(
