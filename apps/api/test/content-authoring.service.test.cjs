@@ -79,7 +79,7 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     const ownerUser = await createUser(label + '-owner');
     const organization = await organizationLifecycle.createOrganizationWithOwner({
       ownerUserId: ownerUser.id,
-      slug: label.slice(0, 16) + '-' + randomUUID(),
+      slug: label.slice(0, 16).replace(/-+$/, '') + '-' + randomUUID(),
       displayName: label + ' Workspace',
     });
     const owner = await createSession(
