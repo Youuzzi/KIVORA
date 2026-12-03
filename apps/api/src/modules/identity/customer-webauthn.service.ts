@@ -422,8 +422,8 @@ export class CustomerWebAuthnService {
             'WHERE challenge."id" = $1::uuid AND challenge."user_id" = $2::uuid ' +
             'AND challenge."organization_id" = $3::uuid AND challenge."membership_id" = $4::uuid ' +
             'AND challenge."browser_session_id" = $5::uuid ' +
-            "AND challenge.\"principal_domain\" = 'CUSTOMER' " +
-            "AND challenge.\"ceremony\" = 'AUTHENTICATION' " +
+            'AND challenge."principal_domain" = \'CUSTOMER\' ' +
+            'AND challenge."ceremony" = \'AUTHENTICATION\' ' +
             'AND challenge."consumed_at" IS NULL ' +
             'AND challenge."expires_at" > clock_timestamp() FOR UPDATE',
           challengeId,
@@ -435,9 +435,7 @@ export class CustomerWebAuthnService {
 
         const challenge = rows[0];
         if (!challenge) {
-          throw new UnauthorizedException(
-            'CUSTOMER WebAuthn challenge is invalid or unavailable.',
-          );
+          throw new UnauthorizedException('CUSTOMER WebAuthn challenge is invalid or unavailable.');
         }
 
         await transaction.customerWebAuthnChallenge.update({
