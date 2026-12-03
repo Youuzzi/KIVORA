@@ -26,14 +26,14 @@ Navigation is illustrative. Production navigation must be derived from server-re
 
 ## Platform role boundaries
 
-| Role                        | Primary responsibility                                   |
-| --------------------------- | -------------------------------------------------------- |
-| `PLATFORM_OWNER`             | Platform trust-root governance and owner succession     |
-| `PLATFORM_ADMIN`             | Platform operations and tenant lifecycle coordination   |
-| `PLATFORM_SUPPORT`           | Approved support cases and scoped support grants        |
-| `PLATFORM_BILLING_ADMIN`     | Billing operations                                       |
-| `PLATFORM_SECURITY_ADMIN`    | Security policy and incident response                    |
-| `PLATFORM_AUDITOR`           | Read-only audit and compliance evidence                  |
+| Role                      | Primary responsibility                                |
+| ------------------------- | ----------------------------------------------------- |
+| `PLATFORM_OWNER`          | Platform trust-root governance and owner succession   |
+| `PLATFORM_ADMIN`          | Platform operations and tenant lifecycle coordination |
+| `PLATFORM_SUPPORT`        | Approved support cases and scoped support grants      |
+| `PLATFORM_BILLING_ADMIN`  | Billing operations                                    |
+| `PLATFORM_SECURITY_ADMIN` | Security policy and incident response                 |
+| `PLATFORM_AUDITOR`        | Read-only audit and compliance evidence               |
 
 The interface must not assume that every role can access every navigation item. Backend policy is authoritative for every read and mutation. Privileged actions require step-up assurance where policy specifies it and transaction-bound audit evidence.
 

@@ -7,7 +7,10 @@
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
-  font: 13px/1.5 'DM Sans', Arial, sans-serif;
+  font:
+    13px/1.5 'DM Sans',
+    Arial,
+    sans-serif;
 }
 
 .sidebar {
@@ -28,7 +31,10 @@
   gap: 9px;
   padding: 0 8px;
   color: #24263a;
-  font: 800 18px 'Manrope', Arial, sans-serif;
+  font:
+    800 18px 'Manrope',
+    Arial,
+    sans-serif;
   letter-spacing: 0.12em;
   text-decoration: none;
 }
@@ -47,7 +53,10 @@
 .brand small {
   margin-left: auto;
   color: #969bad;
-  font: 700 8px 'DM Sans', Arial, sans-serif;
+  font:
+    700 8px 'DM Sans',
+    Arial,
+    sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -289,7 +298,10 @@
 .heading h1 {
   margin: 0;
   color: #24263a;
-  font: 700 25px 'Manrope', Arial, sans-serif;
+  font:
+    700 25px 'Manrope',
+    Arial,
+    sans-serif;
   letter-spacing: -0.04em;
 }
 
@@ -337,7 +349,10 @@
   display: block;
   margin: 11px 0 3px;
   color: #25283b;
-  font: 700 25px 'Manrope', Arial, sans-serif;
+  font:
+    700 25px 'Manrope',
+    Arial,
+    sans-serif;
 }
 
 .metric > small {
@@ -388,7 +403,10 @@
 .principles h2 {
   margin: 0;
   color: #2c3044;
-  font: 700 14px 'Manrope', Arial, sans-serif;
+  font:
+    700 14px 'Manrope',
+    Arial,
+    sans-serif;
 }
 
 .panelHead p {

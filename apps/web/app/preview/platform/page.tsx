@@ -8,10 +8,34 @@ const metrics = [
 ];
 
 const tenants = [
-  { name: 'Northstar Commerce', plan: 'Growth', status: 'Active', updated: '4 min ago', initials: 'NC' },
-  { name: 'Atelier Supply Co.', plan: 'Starter', status: 'Active', updated: '21 min ago', initials: 'AS' },
-  { name: 'Fieldwork Studio', plan: 'Scale', status: 'Review', updated: '1 hour ago', initials: 'FS' },
-  { name: 'Harbor & Pine', plan: 'Growth', status: 'Active', updated: '3 hours ago', initials: 'HP' },
+  {
+    name: 'Northstar Commerce',
+    plan: 'Growth',
+    status: 'Active',
+    updated: '4 min ago',
+    initials: 'NC',
+  },
+  {
+    name: 'Atelier Supply Co.',
+    plan: 'Starter',
+    status: 'Active',
+    updated: '21 min ago',
+    initials: 'AS',
+  },
+  {
+    name: 'Fieldwork Studio',
+    plan: 'Scale',
+    status: 'Review',
+    updated: '1 hour ago',
+    initials: 'FS',
+  },
+  {
+    name: 'Harbor & Pine',
+    plan: 'Growth',
+    status: 'Active',
+    updated: '3 hours ago',
+    initials: 'HP',
+  },
 ];
 
 const events = [
@@ -197,9 +221,7 @@ export default function PlatformPreviewPage() {
                 <span className={styles.attentionIcon}>◇</span>
                 <div>
                   <strong>Support grant review</strong>
-                  <p>
-                    One request needs an independent approval before access can be activated.
-                  </p>
+                  <p>One request needs an independent approval before access can be activated.</p>
                   <small>SUP-2048 · Approval workflow</small>
                 </div>
               </div>
@@ -257,7 +279,8 @@ export default function PlatformPreviewPage() {
           </div>
 
           <footer className={styles.footer}>
-            KIVORA Platform Console <span>·</span> Static design preview · No live operational access
+            KIVORA Platform Console <span>·</span> Static design preview · No live operational
+            access
           </footer>
         </div>
       </section>
