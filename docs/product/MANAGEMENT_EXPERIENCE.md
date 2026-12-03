@@ -69,3 +69,13 @@ Frontend prototypes may use clearly labeled fixtures while the API is under deve
 5. Add end-to-end tests for domain separation, tenant isolation, denied access, responsive behavior, and critical workflows.
 
 A preview page is not a production workspace or console. A completed screen is not a completed feature until backend integration, authorization, tests, documentation, and CI evidence are present.
+
+## CUSTOMER security settings preview
+
+A static, unauthenticated design preview is available at `/preview/workspace/security`.
+
+The screen illustrates the intended customer-facing account security area: password sign-in, passkey enrollment status, and a separately governed account-recovery state. It is explicitly marked as preview-only and uses synthetic account data. It does not register credentials, invoke WebAuthn, expose recovery actions, or claim live account security status.
+
+The preview is intentionally honest about unavailable capabilities. Passkey enrollment remains unavailable until the CUSTOMER WebAuthn challenge orchestration, trusted session binding, transactional credential persistence, and secure HTTP ceremony are implemented. Account recovery must not be replaced by a password-only shortcut when a customer loses all authenticators.
+
+The page is a frontend design deliverable only; no authenticated settings route or production API contract is introduced.

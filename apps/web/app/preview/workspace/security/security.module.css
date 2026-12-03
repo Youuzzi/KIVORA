@@ -1,0 +1,274 @@
+.intro {
+  margin: 0 0 24px;
+}
+
+.intro h1 {
+  margin: 0;
+  color: #272a3c;
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(23px, 2.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  border: 1px solid #e9e5f7;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #fff 0%, #f8f6ff 100%);
+}
+
+.summaryIcon,
+.sectionIcon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 12px;
+  background: #eeeafd;
+  color: #7057d9;
+  font-size: 23px;
+}
+
+.summary h2,
+.panelHeading h2 {
+  margin: 5px 0;
+  color: #292c3f;
+  font: 700 17px 'Manrope', sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.summary p,
+.panelHeading p {
+  margin: 0;
+  color: #8b90a2;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.overline {
+  color: #989daf;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.previewTag {
+  margin-left: auto;
+  padding: 7px 9px;
+  border: 1px solid #f0dcb9;
+  border-radius: 6px;
+  background: #fffaf1;
+  color: #a7782f;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 18px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #eceef4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.panelHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.panelHeading h2 {
+  margin-top: 7px;
+}
+
+.sectionIcon {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
+.method {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid #f0f1f5;
+}
+
+.methodIcon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 35px;
+  height: 35px;
+  place-items: center;
+  border-radius: 9px;
+  background: #f5f4fa;
+  color: #7161b5;
+  font-size: 15px;
+}
+
+.methodCopy,
+.checkRow > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.methodCopy strong,
+.checkRow strong {
+  color: #414458;
+  font-size: 11px;
+}
+
+.methodCopy span,
+.checkRow > div > span {
+  color: #969bad;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.stateReady,
+.statePending {
+  margin-left: auto;
+  color: #39846b;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.statePending {
+  color: #a7782f;
+}
+
+.note {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f8f7fd;
+  color: #777b8e;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.checkList {
+  display: grid;
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 0;
+  border-top: 1px solid #f0f1f5;
+}
+
+.checkReady,
+.checkPending {
+  display: grid;
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf6f0;
+  color: #39846b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.checkPending {
+  background: #fff5e6;
+  color: #a7782f;
+}
+
+.checkRow > small {
+  font-size: 9px;
+}
+
+.recoveryNotice {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #f1dfbd;
+  border-radius: 8px;
+  background: #fffaf1;
+}
+
+.recoveryNotice strong {
+  color: #795c2e;
+  font-size: 10px;
+}
+
+.recoveryNotice p {
+  margin: 6px 0 0;
+  color: #8e7347;
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+.disclaimer {
+  margin: 18px 0 0;
+  color: #a0a4b2;
+  font-size: 9px;
+  text-align: right;
+}
+
+@media (max-width: 1050px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .summary {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 17px;
+  }
+
+  .previewTag {
+    margin-left: 63px;
+  }
+
+  .panel {
+    padding: 17px;
+  }
+
+  .method {
+    flex-wrap: wrap;
+  }
+
+  .methodCopy {
+    flex: 1;
+  }
+
+  .method > .stateReady,
+  .method > .statePending {
+    margin-left: 47px;
+  }
+
+  .checkRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .checkRow > small {
+    margin-left: 34px;
+  }
+}
