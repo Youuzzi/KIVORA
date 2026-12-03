@@ -164,6 +164,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'ROLE_ASSIGN',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'EDITOR',
     };
     const { evidence, rawToken } = await createEvidence(context, action);
@@ -191,6 +192,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'MEMBER_SUSPEND',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'AUTHOR',
     };
     const { evidence, rawToken } = await createEvidence(context, action);
@@ -256,6 +258,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'ROLE_ASSIGN',
       membershipId: target.membership.id,
+      targetUserId: target.user.id,
       targetRole: 'OWNER',
     };
     const { evidence, rawToken } = await createEvidence(context, action);
@@ -272,6 +275,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
     const action = {
       purpose: 'CREDENTIAL_REVOKE',
       credentialId: randomUUID(),
+      credentialOwnerUserId: context.user.id,
     };
     const { evidence, rawToken } = await createEvidence(context, action);
     await prisma.browserSession.update({
