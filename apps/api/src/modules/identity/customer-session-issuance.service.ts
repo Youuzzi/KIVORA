@@ -17,14 +17,6 @@ const CUSTOMER_ABSOLUTE_TTL_MS = 8 * 60 * 60 * 1000;
 const INVALID_LOGIN_MESSAGE = 'Email, password, or workspace is incorrect.';
 const ORGANIZATION_SLUG_PATTERN = /^(?:[a-z0-9]|[a-z0-9][a-z0-9-]{0,61}[a-z0-9])$/;
 
-interface LoginUserRecord {
-  id: string;
-  normalizedEmail: string;
-  passwordHash: string | null;
-  emailVerifiedAt: Date | null;
-  status: string;
-}
-
 interface LockedLoginRecord {
   user_id: string;
   password_hash: string | null;
