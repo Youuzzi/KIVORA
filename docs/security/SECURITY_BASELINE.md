@@ -11,6 +11,7 @@ Assume hostile clients, leaked project credentials, compromised dependencies, ma
 ## 2. Identity and access
 
 - Use established password hashing and secure session/token practices; never store plaintext passwords or reusable secrets.
+- CUSTOMER browser-session requests use the dedicated `__Host-kivora_customer_session` cookie boundary, server-side principal resolution, and exact allowlisted Origin checks for state-changing methods. The guard is not a login/session-issuance implementation; see [CUSTOMER HTTP Session Boundary](../architecture/CUSTOMER_HTTP_SESSION_BOUNDARY.md).
 - Apply least privilege and deny-by-default authorization.
 - Validate membership and tenant context on every tenant-scoped operation.
 - Keep platform staff roles separate from customer roles.
