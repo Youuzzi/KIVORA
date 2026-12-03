@@ -342,7 +342,7 @@ export class ContentAuthoringService {
         targetId: revision.id,
         reasonCode: 'CONTENT_REVISION_CREATED',
         metadata: {
-          changedFieldNames: Object.keys(content).sort().join(','),
+          changedFieldNames: 'content',
         },
       });
 
@@ -493,7 +493,7 @@ export class ContentAuthoringService {
         targetType: 'CONTENT_ENTRY',
         targetId: entry.id,
         reasonCode: 'CONTENT_ENTRY_SAVED',
-        metadata: { changedFieldNames: Object.keys(content).sort().join(',') },
+        metadata: { changedFieldNames: 'content' },
       });
       await this.recordAudit(transaction, principal, {
         eventType: 'CUSTOMER.CONTENT_REVISION_CREATED',
