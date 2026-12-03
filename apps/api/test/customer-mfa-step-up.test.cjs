@@ -269,18 +269,17 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
 
   testCase('denies evidence when the originating CUSTOMER session is revoked', async () => {
     const context = await createCustomerContext('customer-stepup-revoked');
-    const target = await createTargetMember(context);
     const action = {
       purpose: 'CREDENTIAL_REVOKE',
       credentialId: randomUUID(),
     };
-    const { evidence } = await createEvidence(context, action);
+    const { evidence, rawToken } = await createEvidence(context, action);
     await prisma.browserSession.update({
       where: { id: context.session.id },
       data: { revokedAt: new Date(), revocationReason: 'SECURITY' },
     });
 
-    assert.equal(await consume(context, createCustomerMfaStepUpToken(), action), false);
+    assert.equal(await consume(context, rawToken, action), false);
     const stored = await prisma.customerMfaStepUpEvidence.findUniqueOrThrow({
       where: { id: evidence.id },
     });
@@ -339,7 +338,7 @@ describe('CUSTOMER MFA step-up consumption', { skip: !databaseUrl, timeout: 1200
   });
 
   testCase('rejects malformed or non-canonical step-up tokens', async () => {
-    const context = await createCustomerContext('customer-stepup-invalid-token');
+    const context = await createCustomerContext('cust-stepup-invalid');
     const target = await createTargetMember(context);
     const action = {
       purpose: 'ROLE_ASSIGN',
