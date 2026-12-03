@@ -153,10 +153,7 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
       assert.equal(wrongPassword.getStatus(), 401);
       assert.equal(unknownAccount.getStatus(), 401);
       assert.equal(wrongPassword.message, unknownAccount.message);
-      assert.equal(
-        wrongPassword.message,
-        'Email, password, or workspace is incorrect.',
-      );
+      assert.equal(wrongPassword.message, 'Email, password, or workspace is incorrect.');
     },
   );
 
