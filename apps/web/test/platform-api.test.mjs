@@ -11,7 +11,9 @@ test('rejects paths outside the Platform API namespace before fetch', async () =
   await assert.rejects(platformRequest('/api/platform/resource#fragment'), TypeError);
 });
 
-test('sends same-origin, non-cacheable Platform requests without bearer tokens', async (context) => {
+test(
+  'sends same-origin, non-cacheable Platform requests without bearer tokens',
+  async (context) => {
   const fetch = context.mock.method(globalThis, 'fetch', async () =>
     new Response(JSON.stringify({ items: [] }), {
       status: 200,
@@ -30,9 +32,10 @@ test('sends same-origin, non-cacheable Platform requests without bearer tokens',
   assert.equal(init?.credentials, 'same-origin');
   assert.equal(init?.cache, 'no-store');
   assert.equal(init?.redirect, 'error');
-  assert.equal(new Headers(init?.headers).get('X-Kivora-Principal-Domain'), 'PLATFORM');
-  assert.equal(new Headers(init?.headers).get('Authorization'), null);
-});
+    assert.equal(new Headers(init?.headers).get('X-Kivora-Principal-Domain'), 'PLATFORM');
+    assert.equal(new Headers(init?.headers).get('Authorization'), null);
+  },
+);
 
 test('normalizes safe API error responses', async (context) => {
   context.mock.method(
