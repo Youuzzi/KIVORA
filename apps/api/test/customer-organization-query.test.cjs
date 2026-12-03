@@ -130,18 +130,40 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
       },
     });
 
-    const firstResult = await service.listCurrentOrganizationMembers(first.principal);
-    const secondResult = await service.listCurrentOrganizationMembers(second.principal);
+    const firstPage = await service.listCurrentOrganizationMembers(first.principal, {
+      limit: 1,
+    });
+    const secondPage = await service.listCurrentOrganizationMembers(first.principal, {
+      limit: 1,
+      cursor: firstPage.page.nextCursor,
+    });
+    const secondTenantPage = await service.listCurrentOrganizationMembers(second.principal);
 
-    assert.equal(firstResult.items.length, 2);
+    assert.equal(firstPage.items.length, 1);
+    assert.equal(firstPage.page.limit, 1);
+    assert.equal(firstPage.page.hasNextPage, true);
+    assert.ok(firstPage.page.nextCursor);
+    assert.equal(secondPage.items.length, 1);
+    assert.equal(secondPage.page.hasNextPage, false);
+    assert.equal(secondPage.page.nextCursor, null);
     assert.deepEqual(
-      firstResult.items.map((item) => item.email).sort(),
+      [...firstPage.items, ...secondPage.items].map((item) => item.email).sort(),
       [first.owner.normalizedEmail, firstEditor.normalizedEmail].sort(),
     );
-    assert.equal(firstResult.items.some((item) => item.email === second.owner.normalizedEmail), false);
-    assert.equal(firstResult.items.some((item) => item.email === secondAuthor.normalizedEmail), false);
-    assert.equal(secondResult.items.length, 1);
-    assert.equal(secondResult.items[0].email, second.owner.normalizedEmail);
+    assert.equal(
+      secondTenantPage.items.some((item) => item.email === firstEditor.normalizedEmail),
+      false,
+    );
+    assert.equal(secondTenantPage.items.length, 1);
+    assert.equal(secondTenantPage.items[0].email, second.owner.normalizedEmail);
+
+    await assert.rejects(
+      service.listCurrentOrganizationMembers(first.principal, {
+        limit: 1,
+        cursor: second.membershipId,
+      }),
+      (error) => error.getStatus() === 404,
+    );
 
     await cleanupTenant(first, [firstEditor.id, secondAuthor.id]);
     await cleanupTenant(second);
