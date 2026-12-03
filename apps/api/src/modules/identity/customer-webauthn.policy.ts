@@ -94,7 +94,8 @@ export function normalizeVerifiedCustomerRegistration(
     credential.counter! > MAX_SIGNATURE_COUNTER ||
     typeof info.aaguid !== 'string' ||
     !AAGUID_PATTERN.test(info.aaguid) ||
-    !ALLOWED_DEVICE_TYPES.has(info.credentialDeviceType ?? '') ||
+    typeof info.credentialDeviceType !== 'string' ||
+    !ALLOWED_DEVICE_TYPES.has(info.credentialDeviceType) ||
     typeof info.credentialBackedUp !== 'boolean' ||
     (credential.transports !== undefined &&
       (!Array.isArray(credential.transports) ||
@@ -135,7 +136,8 @@ export function normalizeVerifiedCustomerAuthentication(
     !Number.isSafeInteger(info.newCounter) ||
     info.newCounter! < 0 ||
     info.newCounter! > MAX_SIGNATURE_COUNTER ||
-    !ALLOWED_DEVICE_TYPES.has(info.credentialDeviceType ?? '') ||
+    typeof info.credentialDeviceType !== 'string' ||
+    !ALLOWED_DEVICE_TYPES.has(info.credentialDeviceType) ||
     typeof info.credentialBackedUp !== 'boolean'
   ) {
     throw new TypeError('CUSTOMER WebAuthn authentication could not be verified.');
