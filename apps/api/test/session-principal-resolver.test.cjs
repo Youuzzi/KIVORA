@@ -173,6 +173,7 @@ describe('Session principal resolution', { skip: !databaseUrl, timeout: 120000 }
       userId: principal.user.id,
       organizationId: principal.organization.id,
       membershipId: principal.membership.id,
+      sessionId: token.session.id,
       role: 'OWNER',
       membershipStatus: 'ACTIVE',
     });

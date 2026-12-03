@@ -150,6 +150,7 @@ export class SessionPrincipalResolver {
           userId: session.user_id,
           organizationId: session.organization_id,
           membershipId: session.membership_id,
+          sessionId: session.id,
           role: session.membership_role,
           membershipStatus: session.membership_status,
         };

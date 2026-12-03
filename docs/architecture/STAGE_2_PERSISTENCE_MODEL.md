@@ -5,7 +5,7 @@
 
 ## Goals and boundaries
 
-Preserve global identity while isolating tenant membership. Platform staff authorization is independent of customer membership. Make lifecycle, revocation, expiry, and separation-of-duties explicit. Use composite tenant keys/FKs and tenant-bound predicates. PostgreSQL RLS is deferred until transaction-local tenant context and Prisma connection-pool behavior are designed and tested. Never persist raw passwords, session secrets, reset/verification tokens, MFA recovery codes, or support-grant secrets.
+Preserve global identity while isolating tenant membership. Platform staff authorization is independent of customer membership. Make lifecycle, revocation, expiry, and separation-of-duties explicit. Use composite tenant keys/FKs and tenant-bound predicates. PostgreSQL RLS is deferred until transaction-local tenant context and Prisma connection-pool behavior are designed and tested. Never persist raw passwords, session secrets, reset/verification tokens, MFA recovery codes, or support-grant secrets. CUSTOMER WebAuthn persistence is implemented in dedicated tables: user-global public credentials, tenant/session-bound challenges, and purpose/action-bound step-up evidence. Raw challenge values, authenticator private keys, and step-up secrets are never stored.
 
 ## Accepted conceptual records
 

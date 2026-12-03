@@ -72,6 +72,7 @@ export interface CustomerAuthorizationPrincipal {
   userId: string;
   organizationId: string;
   membershipId: string;
+  sessionId: string;
   role: MembershipRole;
   membershipStatus: MembershipStatus;
 }

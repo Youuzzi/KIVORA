@@ -121,6 +121,25 @@ enum PlatformMfaStepUpPurpose {
   @@map("platform_mfa_step_up_purpose")
 }
 
+enum CustomerWebAuthnCeremony {
+  REGISTRATION
+  AUTHENTICATION
+
+  @@map("customer_webauthn_ceremony")
+}
+
+enum CustomerMfaStepUpPurpose {
+  ORGANIZATION_OWNERSHIP_TRANSFER
+  MEMBER_SUSPEND
+  MEMBER_REMOVE
+  ROLE_ASSIGN
+  CREDENTIAL_CREATE
+  CREDENTIAL_ROTATE
+  CREDENTIAL_REVOKE
+
+  @@map("customer_mfa_step_up_purpose")
+}
+
 enum SessionRevocationReason {
   LOGOUT
   ROTATED
@@ -145,6 +164,9 @@ model User {
   sessions            BrowserSession[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  customerWebAuthnCredentials CustomerWebAuthnCredential[]
+  customerWebAuthnChallenges CustomerWebAuthnChallenge[]
+  customerMfaStepUpEvidence CustomerMfaStepUpEvidence[]
 
   @@map("users")
 }
@@ -206,6 +228,8 @@ model OrganizationMembership {
   organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   sentInvitations OrganizationInvitation[]
+  customerWebAuthnChallenges CustomerWebAuthnChallenge[]
+  customerMfaStepUpEvidence CustomerMfaStepUpEvidence[]
 
   @@unique([organizationId, userId], map: "organization_memberships_organization_user_key")
   @@unique([organizationId, id], map: "organization_memberships_organization_id_key")
@@ -279,6 +303,8 @@ model BrowserSession {
   rotatedTo              BrowserSession?          @relation("BrowserSessionRotation")
   webAuthnChallenges     PlatformWebAuthnChallenge[]
   mfaStepUpEvidence      PlatformMfaStepUpEvidence[]
+  customerWebAuthnChallenges CustomerWebAuthnChallenge[]
+  customerMfaStepUpEvidence CustomerMfaStepUpEvidence[]
 
   @@index([userId, principalDomain, revokedAt], map: "browser_sessions_user_domain_revoked_idx")
   @@index([organizationId, idleExpiresAt], map: "browser_sessions_org_idle_expiry_idx")
@@ -286,6 +312,75 @@ model BrowserSession {
   @@map("browser_sessions")
 }
 
+
+model CustomerWebAuthnCredential {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @map("user_id") @db.Uuid
+  credentialId         String   @unique(map: "customer_webauthn_credentials_credential_id_key") @map("credential_id") @db.VarChar(1024)
+  publicKey            Bytes    @map("public_key") @db.ByteA
+  signCount            BigInt   @default(0) @map("sign_count")
+  aaguid               String?  @db.Uuid
+  credentialDeviceType String   @map("credential_device_type") @db.VarChar(32)
+  backedUp             Boolean  @default(false) @map("backed_up")
+  transports           String[] @default([])
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt           DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt            DateTime? @map("revoked_at") @db.Timestamptz(3)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, revokedAt], map: "customer_webauthn_credentials_user_revoked_idx")
+  @@map("customer_webauthn_credentials")
+}
+
+model CustomerWebAuthnChallenge {
+  id               String                   @id @default(uuid()) @db.Uuid
+  userId           String                   @map("user_id") @db.Uuid
+  organizationId   String                   @map("organization_id") @db.Uuid
+  membershipId     String                   @map("membership_id") @db.Uuid
+  browserSessionId String                   @map("browser_session_id") @db.Uuid
+  principalDomain  SessionPrincipalDomain   @default(CUSTOMER) @map("principal_domain")
+  ceremony         CustomerWebAuthnCeremony
+  purpose          CustomerMfaStepUpPurpose?
+  actionDigest     String?                  @map("action_digest") @db.Char(64)
+  challengeDigest  String                   @unique(map: "customer_webauthn_challenges_digest_key") @map("challenge_digest") @db.Char(64)
+  expiresAt        DateTime                 @map("expires_at") @db.Timestamptz(3)
+  consumedAt       DateTime?                @map("consumed_at") @db.Timestamptz(3)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  membership       OrganizationMembership   @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict)
+  browserSession   BrowserSession           @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
+  stepUpEvidence   CustomerMfaStepUpEvidence?
+
+  @@index([userId, expiresAt], map: "customer_webauthn_challenges_user_expiry_idx")
+  @@index([organizationId, membershipId, expiresAt], map: "customer_webauthn_challenges_membership_expiry_idx")
+  @@index([browserSessionId, expiresAt], map: "customer_webauthn_challenges_session_expiry_idx")
+  @@map("customer_webauthn_challenges")
+}
+
+model CustomerMfaStepUpEvidence {
+  id               String                    @id @default(uuid()) @db.Uuid
+  userId           String                    @map("user_id") @db.Uuid
+  organizationId   String                    @map("organization_id") @db.Uuid
+  membershipId     String                    @map("membership_id") @db.Uuid
+  browserSessionId String                    @map("browser_session_id") @db.Uuid
+  challengeId      String                    @unique(map: "customer_mfa_step_up_evidence_challenge_id_key") @map("challenge_id") @db.Uuid
+  purpose          CustomerMfaStepUpPurpose
+  actionDigest     String                    @map("action_digest") @db.Char(64)
+  tokenDigest      String                    @unique(map: "customer_mfa_step_up_evidence_token_digest_key") @map("token_digest") @db.Char(64)
+  verifiedAt       DateTime                  @map("verified_at") @db.Timestamptz(3)
+  expiresAt        DateTime                  @map("expires_at") @db.Timestamptz(3)
+  consumedAt       DateTime?                 @map("consumed_at") @db.Timestamptz(3)
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user             User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  membership       OrganizationMembership    @relation(fields: [organizationId, membershipId], references: [organizationId, id], onDelete: Restrict)
+  browserSession   BrowserSession            @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
+  challenge        CustomerWebAuthnChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+
+  @@index([userId, expiresAt], map: "customer_mfa_step_up_evidence_user_expiry_idx")
+  @@index([organizationId, membershipId, expiresAt], map: "customer_mfa_step_up_evidence_membership_expiry_idx")
+  @@index([browserSessionId, expiresAt], map: "customer_mfa_step_up_evidence_session_expiry_idx")
+  @@map("customer_mfa_step_up_evidence")
+}
 
 model PlatformWebAuthnCredential {
   id                   String               @id @default(uuid()) @db.Uuid
