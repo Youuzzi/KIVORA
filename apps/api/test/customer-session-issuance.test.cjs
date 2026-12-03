@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { createHash, randomUUID } = require('node:crypto');
+const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
@@ -98,8 +98,7 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     assert.equal(resolved.organizationId, fixture.organization.organizationId);
     assert.equal(resolved.role, 'OWNER');
 
-    const renewalToken = randomUUID() + randomUUID();
-    const renewalRawToken = Buffer.from(renewalToken).toString('base64url').slice(0, 43);
+    const renewalRawToken = randomBytes(32).toString('base64url');
     const renewalNow = new Date();
     const renewalCreatedAt = new Date(renewalNow.getTime() - 10 * 60 * 1000);
     const priorIdleExpiry = new Date(renewalNow.getTime() + 5 * 60 * 1000);
