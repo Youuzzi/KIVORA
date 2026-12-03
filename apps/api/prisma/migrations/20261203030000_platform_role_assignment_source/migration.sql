@@ -106,7 +106,9 @@ BEGIN
      WHERE "staff_identity_id" = NEW."staff_identity_id"
        AND "candidate_user_id" = target_user_id
        AND "consumed_at" IS NOT NULL
+       AND "expires_at" > clock_timestamp()
        AND "expires_at" >= "consumed_at"
+       AND "consumed_at" >= clock_timestamp() - INTERVAL '5 minutes'
      ORDER BY "created_at" DESC
      LIMIT 1;
 
