@@ -11,16 +11,35 @@ GitHub Actions runs the quality workflow for pull requests and for pushes to `ma
 The GitHub Actions workflow runs these checks in order:
 
 1. Frozen pnpm workspace installation.
-2. Prisma schema validation.
-3. Prisma Client generation.
-4. Apply all committed migrations to a disposable PostgreSQL 16 database.
-5. Prettier formatting check.
+2. Verify the pinned Prettier version and check repository formatting.
+3. Prisma schema validation.
+4. Prisma Client generation.
+5. Apply all committed migrations to a disposable PostgreSQL 16 database.
 6. Workspace lint.
 7. TypeScript typecheck.
 8. Production builds for workspaces that define a build script.
 9. Workspace tests, including PostgreSQL-backed integration tests when the CI database is configured.
 
 The PostgreSQL service and connection string are CI-only. They do not provision or connect to a developer or production database.
+
+## Formatting standard
+
+Formatting is a repository-wide contract, not a per-PR preference:
+
+- The root package pins Prettier to exactly `3.10.1`; `pnpm-lock.yaml` must agree and CI installs with `--frozen-lockfile`.
+- `.prettierrc.json` is the single shared formatting configuration. Do not add local formatter overrides for individual features without an explicit engineering decision.
+- `.gitattributes` normalizes tracked text files to LF so Windows and Linux checkouts do not produce line-ending-only formatting failures.
+- Before committing or opening/updating a PR, run `pnpm format:fix` (or `pnpm format`) and then `pnpm format:check`. Run the check again after the final code or documentation edit.
+- CI runs the version assertion and `pnpm format:check`; it must not auto-format or commit changes. A failed check must identify the exact file and be fixed in the feature branch before merge.
+- Do not add temporary self-mutating formatter workflows. Diagnose the failing file with the repository's pinned formatter and shared config.
+
+Recommended local sequence:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm format:fix
+pnpm format:check
+```
 
 ## API test baseline
 
