@@ -31,7 +31,6 @@ This is not the bootstrap ceremony implementation. A reusable `PlatformBootstrap
 
 Recovery custody and reviewer quorum remain governed by ADR-0007 and are not represented as application-held secrets by this migration.
 
-
 ## Shared WebAuthn registration verifier
 
 `PlatformBootstrapWebAuthnVerifier` is an internal cryptographic boundary shared by normal platform enrollment and the future trust-root ceremony. It verifies the registration response with the configured RP ID and allowed origins, requires authenticator user verification, enforces a 64 KiB response ceiling, validates the credential identifier/public key/counter/AAGUID fields, and compares the SHA-256 challenge digest using a constant-time comparison.

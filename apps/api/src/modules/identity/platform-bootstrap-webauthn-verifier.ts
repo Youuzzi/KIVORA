@@ -3,8 +3,9 @@ import { verifyRegistrationResponse, type RegistrationResponseJSON } from '@simp
 import { PlatformWebAuthnConfiguration } from './platform-webauthn.configuration';
 import policy = require('./platform-bootstrap-webauthn-policy.cjs');
 
-export type VerifiedPlatformBootstrapCredential =
-  ReturnType<typeof policy.normalizeVerifiedPlatformBootstrapCredential>;
+export type VerifiedPlatformBootstrapCredential = ReturnType<
+  typeof policy.normalizeVerifiedPlatformBootstrapCredential
+>;
 
 /**
  * Cryptographic registration verifier shared by ordinary enrollment and the

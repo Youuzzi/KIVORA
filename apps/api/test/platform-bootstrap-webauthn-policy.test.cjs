@@ -14,7 +14,10 @@ describe('Platform bootstrap WebAuthn validation policy', () => {
     const digest = digestPlatformBootstrapChallenge(challenge);
     assert.match(digest, /^[0-9a-f]{64}$/);
     assert.equal(matchesPlatformBootstrapChallenge(challenge, digest), true);
-    assert.equal(matchesPlatformBootstrapChallenge(randomBytes(32).toString('base64url'), digest), false);
+    assert.equal(
+      matchesPlatformBootstrapChallenge(randomBytes(32).toString('base64url'), digest),
+      false,
+    );
     assert.equal(matchesPlatformBootstrapChallenge(challenge, 'x'.repeat(64)), false);
   });
 
@@ -52,16 +55,20 @@ describe('Platform bootstrap WebAuthn validation policy', () => {
     assert.equal(normalized.signCount, 0);
     assert.equal(normalized.publicKey.equals(Buffer.from([1, 2, 3])), true);
     assert.deepEqual(normalized.transports, ['internal']);
-    assert.throws(() => normalizeVerifiedPlatformBootstrapCredential({
-      ...verification,
-      registrationInfo: { ...verification.registrationInfo, userVerified: false },
-    }));
-    assert.throws(() => normalizeVerifiedPlatformBootstrapCredential({
-      ...verification,
-      registrationInfo: {
-        ...verification.registrationInfo,
-        credential: { ...verification.registrationInfo.credential, id: 'not base64url!' },
-      },
-    }));
+    assert.throws(() =>
+      normalizeVerifiedPlatformBootstrapCredential({
+        ...verification,
+        registrationInfo: { ...verification.registrationInfo, userVerified: false },
+      }),
+    );
+    assert.throws(() =>
+      normalizeVerifiedPlatformBootstrapCredential({
+        ...verification,
+        registrationInfo: {
+          ...verification.registrationInfo,
+          credential: { ...verification.registrationInfo.credential, id: 'not base64url!' },
+        },
+      }),
+    );
   });
 });

@@ -1,5 +1,8 @@
 declare function digestPlatformBootstrapChallenge(challenge: string): string;
-declare function matchesPlatformBootstrapChallenge(candidate: string, expectedDigest: string): boolean;
+declare function matchesPlatformBootstrapChallenge(
+  candidate: string,
+  expectedDigest: string,
+): boolean;
 declare function assertPlatformBootstrapResponseSize(response: unknown): void;
 
 interface VerifiedPlatformBootstrapCredential {
