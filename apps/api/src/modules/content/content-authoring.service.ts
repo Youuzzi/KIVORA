@@ -210,10 +210,7 @@ export class ContentAuthoringService {
     });
   }
 
-  async archiveContentType(
-    principal: CustomerAuthorizationPrincipal,
-    contentTypeId: string,
-  ) {
+  async archiveContentType(principal: CustomerAuthorizationPrincipal, contentTypeId: string) {
     this.authorize(principal, 'content_model.archive');
     this.assertUuid(contentTypeId, 'Content type');
 
@@ -277,10 +274,7 @@ export class ContentAuthoringService {
     });
   }
 
-  async createEntry(
-    principal: CustomerAuthorizationPrincipal,
-    input: CreateContentEntryInput,
-  ) {
+  async createEntry(principal: CustomerAuthorizationPrincipal, input: CreateContentEntryInput) {
     this.authorize(principal, 'content.create');
     this.assertUuid(input.contentTypeId, 'Content type');
     const slug = this.validateSlug(input.slug);
@@ -358,10 +352,7 @@ export class ContentAuthoringService {
     });
   }
 
-  async listEntries(
-    principal: CustomerAuthorizationPrincipal,
-    query: ContentEntryListQuery = {},
-  ) {
+  async listEntries(principal: CustomerAuthorizationPrincipal, query: ContentEntryListQuery = {}) {
     this.authorize(principal, 'content.read', {
       resourceOwnerUserId: principal.role === 'AUTHOR' ? principal.userId : undefined,
     });
@@ -766,13 +757,7 @@ export class ContentAuthoringService {
     permission: CustomerPermission,
     options: {
       resourceOwnerUserId?: string;
-      resourceState?:
-        | 'DRAFT'
-        | 'UNPUBLISHED'
-        | 'PUBLISHED'
-        | 'IN_REVIEW'
-        | 'CHANGES_REQUESTED'
-        | 'ARCHIVED';
+      resourceState?: 'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'IN_REVIEW' | 'CHANGES_REQUESTED' | 'ARCHIVED';
     } = {},
   ): void {
     this.authorizationPolicy.authorizeCustomer(principal, permission, {
