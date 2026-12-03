@@ -315,6 +315,33 @@ export default function PlatformPreviewPage() {
                   </div>
                 </article>
               </div>
+              <div
+                className={styles.bootstrapImplementation}
+                aria-label="Bootstrap implementation tracking"
+              >
+                <div className={styles.bootstrapImplementationHeading}>
+                  <strong>Implementation tracking</strong>
+                  <span>STATIC PROJECT STATUS · NOT RUNTIME HEALTH</span>
+                </div>
+                <ul>
+                  <li>
+                    <span>Evidence-provider contract</span>
+                    <b className={styles.policyDefined}>DEFINED</b>
+                  </li>
+                  <li>
+                    <span>Trusted proofing and reviewer adapters</span>
+                    <b className={styles.policyPending}>NOT CONFIGURED</b>
+                  </li>
+                  <li>
+                    <span>Transactional bootstrap coordinator</span>
+                    <b className={styles.policyPending}>NOT IMPLEMENTED</b>
+                  </li>
+                  <li>
+                    <span>Controlled operator ceremony and independent audit sink</span>
+                    <b className={styles.policyPending}>NOT IMPLEMENTED</b>
+                  </li>
+                </ul>
+              </div>
               <p className={styles.bootstrapBoundary}>
                 This console preview has no bootstrap action, public setup endpoint, operator
                 command, or live readiness status. Production use remains blocked until the

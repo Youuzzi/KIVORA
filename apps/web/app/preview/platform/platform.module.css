@@ -886,3 +886,81 @@
     font-size: 7px;
   }
 }
+
+.bootstrapImplementation {
+  margin-top: 15px;
+  padding: 14px;
+  border: 1px solid #eff0f5;
+  border-radius: 8px;
+  background: #fcfcfe;
+}
+
+.bootstrapImplementationHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.bootstrapImplementationHeading strong {
+  color: #41465a;
+  font-size: 10px;
+}
+
+.bootstrapImplementationHeading > span {
+  color: #989daf;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.bootstrapImplementation ul {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bootstrapImplementation li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #f0f1f5;
+  color: #747a8e;
+  font-size: 9px;
+}
+
+.bootstrapImplementation li:first-child {
+  border-top: 0;
+}
+
+.bootstrapImplementation li b {
+  flex: 0 0 auto;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+}
+
+.policyDefined {
+  color: #5e7f69;
+}
+
+.policyPending {
+  color: #a47c3e;
+}
+
+@media (max-width: 600px) {
+  .bootstrapImplementationHeading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .bootstrapImplementation li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
