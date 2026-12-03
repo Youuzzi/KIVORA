@@ -3,9 +3,15 @@ const { createHash, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 const { PrismaClient } = require('@prisma/client');
 const { AuthRateLimitService } = require('../dist/modules/identity/auth-rate-limit.service.js');
-const { CustomerSessionIssuanceService } = require('../dist/modules/identity/customer-session-issuance.service.js');
-const { SessionPrincipalResolver } = require('../dist/modules/identity/session-principal.resolver.js');
-const { OrganizationLifecycleService } = require('../dist/modules/organizations/organization-lifecycle.service.js');
+const {
+  CustomerSessionIssuanceService,
+} = require('../dist/modules/identity/customer-session-issuance.service.js');
+const {
+  SessionPrincipalResolver,
+} = require('../dist/modules/identity/session-principal.resolver.js');
+const {
+  OrganizationLifecycleService,
+} = require('../dist/modules/organizations/organization-lifecycle.service.js');
 const { SecurityAuditService } = require('../dist/modules/audit/security-audit.service.js');
 
 const databaseUrl = process.env.DATABASE_URL;
