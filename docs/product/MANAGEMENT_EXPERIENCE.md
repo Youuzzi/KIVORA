@@ -21,7 +21,7 @@ Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. The frontend must not in
 
 ## 3. Platform Console
 
-The Platform Console is a distinct application surface under a separate platform session context.
+The Platform Console is a distinct application surface under a separate platform session context. Its static information architecture and preview boundary are specified in [Platform Console Foundation](PLATFORM_CONSOLE_FOUNDATION.md).
 
 | Platform role           | Primary console area                                                   |
 | ----------------------- | ---------------------------------------------------------------------- |
@@ -55,16 +55,16 @@ Frontend prototypes may use clearly labeled fixtures while the API is under deve
 - `/` remains the public product landing page.
 - `/workspace/**` is reserved for the authenticated Tenant Workspace.
 - `/platform/**` is reserved for the authenticated Platform Console.
-- `/preview/**` may contain static, clearly labeled design previews and must never display real account or tenant data.
-
-Before protected routes are enabled, implement server-side session resolution and route protection consistent with the backend CUSTOMER/PLATFORM domain boundary. Do not rely on middleware-only UI hiding or client-side role checks.
+- `/preview/workspace` and `/preview/platform` are static design previews using sample data only.
+- No route under `/preview/**` may display real account, staff, tenant, or security-event data.
+- Before protected routes are enabled, implement server-side session resolution and route protection consistent with the backend CUSTOMER/PLATFORM domain boundary. Do not rely on middleware-only UI hiding or client-side role checks.
 
 ## 7. Delivery sequence
 
-1. Establish design tokens, responsive application shell, navigation primitives, and accessibility baseline.
+1. Establish design tokens, responsive application shells, navigation primitives, and accessibility baseline.
 2. Complete backend session/principal and effective-permission contracts.
 3. Integrate Tenant Workspace and Platform Console shells with real session context.
 4. Deliver projects, content, media, team, and platform operations feature-by-feature with matching API contracts.
 5. Add end-to-end tests for domain separation, tenant isolation, denied access, responsive behavior, and critical workflows.
 
-A preview page is not a production workspace. A completed screen is not a completed feature until backend integration, authorization, tests, documentation, and CI evidence are present.
+A preview page is not a production workspace or console. A completed screen is not a completed feature until backend integration, authorization, tests, documentation, and CI evidence are present.
