@@ -9,7 +9,7 @@ interface VerifiedPlatformBootstrapCredential {
   readonly aaguid: string;
   readonly credentialDeviceType: string;
   readonly backedUp: boolean;
-  readonly transports: readonly string[];
+  readonly transports: string[];
 }
 
 declare function normalizeVerifiedPlatformBootstrapCredential(
