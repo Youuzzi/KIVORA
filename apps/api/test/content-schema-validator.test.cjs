@@ -151,6 +151,24 @@ describe('ContentSchemaValidator', () => {
       () => validator.validateContent(dateSchema, { event_date: '2026-13-40' }),
       /valid ISO date/i,
     );
+
+    const datetimeSchema = {
+      fields: [
+        {
+          key: 'starts_at',
+          label: 'Starts at',
+          kind: 'datetime',
+          required: true,
+        },
+      ],
+    };
+    assert.throws(
+      () =>
+        validator.validateContent(datetimeSchema, {
+          starts_at: '2026-13-40T99:99:99.000Z',
+        }),
+      /canonical UTC ISO datetime/i,
+    );
   });
 
   it('rejects oversized JSON content and invalid multi-select duplicates', () => {
