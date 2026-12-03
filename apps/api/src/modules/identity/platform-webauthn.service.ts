@@ -26,6 +26,7 @@ import {
 } from './platform-mfa-step-up.action';
 
 const SUPPORTED_ALGORITHM_IDS = [-7, -257];
+const CREDENTIAL_ID_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/;
 const CHALLENGE_TTL_MS = 4 * 60 * 1000;
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
