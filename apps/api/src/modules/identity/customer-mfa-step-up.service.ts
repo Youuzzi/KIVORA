@@ -54,7 +54,13 @@ export class CustomerMfaStepUpService {
     const normalizedAction = normalizeCustomerMfaStepUpAction(principal, action);
     const tokenDigest = digestCustomerMfaStepUpToken(rawToken);
     if (!tokenDigest) {
-      await this.recordDenied(transaction, principal, normalizedAction, null, 'EVIDENCE_NOT_FOUND');
+      await this.recordDenied(
+        transaction,
+        principal,
+        normalizedAction,
+        null,
+        'EVIDENCE_NOT_FOUND',
+      );
       return false;
     }
 
