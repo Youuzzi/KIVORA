@@ -93,6 +93,22 @@ describe('Customer authentication HTTP controller', () => {
     assert.equal(response.headers.Pragma, 'no-cache');
   });
 
+  it('fails closed when the trusted request IP is unavailable', async () => {
+    const { controller, calls } = createController();
+    const response = responseDouble();
+
+    await assert.rejects(
+      controller.login(
+        { email: 'owner@example.test', password: 'secret', organizationSlug: 'acme' },
+        { headers: { origin: 'http://localhost:3000' } },
+        response,
+      ),
+      (error) => error.getStatus() === 503,
+    );
+    assert.equal(calls.login.length, 0);
+    assert.equal(response.cookies.length, 0);
+  });
+
   it('rejects login without an exact configured Origin before network or password work', async () => {
     const { controller, calls } = createController();
     const response = responseDouble();
