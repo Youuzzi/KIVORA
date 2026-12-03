@@ -100,8 +100,7 @@ export class SessionPrincipalResolver {
           throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
         }
 
-        const idleRefreshDue =
-          session.last_seen_at.getTime() <= now.getTime() - 5 * 60 * 1000;
+        const idleRefreshDue = session.last_seen_at.getTime() <= now.getTime() - 5 * 60 * 1000;
         if (idleRefreshDue) {
           const updatedCount = await transaction.$executeRawUnsafe(
             `UPDATE "browser_sessions"
