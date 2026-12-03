@@ -24,6 +24,7 @@ This documentation is the shared product and engineering contract for KIVORA. Re
 18. [Platform API client boundary](product/PLATFORM_API_CLIENT_BOUNDARY.md) — same-origin cookie-session client boundary for future Platform Console pages; authenticated endpoints remain pending.
 19. [Engineering quality gates](engineering/QUALITY_GATES.md) — required CI checks, test baseline, and verification limits.
 20. [CUSTOMER HTTP session boundary](architecture/CUSTOMER_HTTP_SESSION_BOUNDARY.md) — CUSTOMER login/session/rotation/logout endpoints, read-only tenant organization/member endpoints, secure cookie contract, exact Origin checks, audited OWNER/ADMIN permissions, bounded tenant-safe member pagination, trusted-network rate limiting, and remaining mutation/registration/recovery gates.
+21. [CUSTOMER WebAuthn MFA and step-up persistence](architecture/CUSTOMER_WEBAUTHN_MFA_PERSISTENCE.md) — user-global public credential records, session/membership-bound challenges, purpose/action-bound one-time step-up evidence, database-enforced expiry/replay protection, and pending verification/HTTP workflows.
 
 ADR-0007 is accepted as the policy for initial platform trust-root bootstrap and recovery. It does not itself create or authorize immediate creation of an account, credential, or recovery secret; implementation and operational rehearsal remain mandatory gates.
 
