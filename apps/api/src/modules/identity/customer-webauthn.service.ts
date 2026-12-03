@@ -176,10 +176,20 @@ export class CustomerWebAuthnService {
       throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
     }
 
-    this.authorizationPolicy.authorizeCustomer(principal, normalizedAction.permission, {
-      ...normalizedAction.context,
-      stepUpVerified: true,
-    });
+    try {
+      this.authorizationPolicy.authorizeCustomer(principal, normalizedAction.permission, {
+        ...normalizedAction.context,
+        stepUpVerified: true,
+      });
+    } catch {
+      await this.recordFailure(
+        principal,
+        'CUSTOMER.WEBAUTHN_AUTHENTICATION_FAILED',
+        'AUTHORIZATION_REVOKED',
+        normalizedAction.purpose,
+      );
+      throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
+    }
 
     const credentialId = this.getCredentialId(response);
     if (!credentialId) {
@@ -251,8 +261,9 @@ export class CustomerWebAuthnService {
       throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
     }
 
+    let issued: IssuedCustomerMfaStepUpEvidence | null;
     try {
-      const issued = await this.prisma.$transaction(async (transaction) => {
+      issued = await this.prisma.$transaction(async (transaction) => {
         const context = await this.sessionContext.lockActiveCustomerSession(transaction, principal);
         const locked = await transaction.$queryRawUnsafe<LockedCustomerCredential[]>(
           'SELECT credential."id"::text AS "id", credential."sign_count", ' +
@@ -350,17 +361,6 @@ export class CustomerWebAuthnService {
         });
       });
 
-      if (!issued) {
-        await this.recordFailure(
-          principal,
-          'CUSTOMER.WEBAUTHN_AUTHENTICATION_FAILED',
-          'CREDENTIAL_STATE_CHANGED',
-          normalizedAction.purpose,
-        );
-        throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
-      }
-
-      return issued;
     } catch (error) {
       if (error instanceof UnauthorizedException) {
         await this.recordFailure(
@@ -380,6 +380,18 @@ export class CustomerWebAuthnService {
       );
       throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be completed.');
     }
+
+    if (!issued) {
+      await this.recordFailure(
+        principal,
+        'CUSTOMER.WEBAUTHN_AUTHENTICATION_FAILED',
+        'CREDENTIAL_STATE_CHANGED',
+        normalizedAction.purpose,
+      );
+      throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
+    }
+
+    return issued;
   }
 
   private async consumeChallenge(
