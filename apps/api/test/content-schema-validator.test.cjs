@@ -167,19 +167,18 @@ describe('ContentSchemaValidator', () => {
   });
 
   it('rejects oversized JSON content and invalid multi-select duplicates', () => {
-    const largeSchema = {
-      fields: [
-        {
-          key: 'body',
-          label: 'Body',
-          kind: 'long_text',
-          required: true,
-          maxLength: 50000,
-        },
-      ],
-    };
+    const largeFields = Array.from({ length: 6 }, (_, index) => ({
+      key: 'body_' + (index + 1),
+      label: 'Body ' + (index + 1),
+      kind: 'long_text',
+      required: true,
+      maxLength: 50000,
+    }));
+    const largeContent = Object.fromEntries(
+      largeFields.map((field) => [field.key, 'x'.repeat(50000)]),
+    );
     assert.throws(
-      () => validator.validateContent(largeSchema, { body: 'x'.repeat(270000) }),
+      () => validator.validateContent({ fields: largeFields }, largeContent),
       /maximum allowed size/i,
     );
 
