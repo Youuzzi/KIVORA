@@ -11,14 +11,15 @@ test('rejects paths outside the Platform API namespace before fetch', async () =
   await assert.rejects(platformRequest('/api/platform/resource#fragment'), TypeError);
 });
 
-test(
-  'sends same-origin, non-cacheable Platform requests without bearer tokens',
-  async (context) => {
-  const fetch = context.mock.method(globalThis, 'fetch', async () =>
-    new Response(JSON.stringify({ items: [] }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' },
-    }),
+test('sends same-origin, non-cacheable Platform requests without bearer tokens', async (context) => {
+  const fetch = context.mock.method(
+    globalThis,
+    'fetch',
+    async () =>
+      new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
   );
 
   const result = await platformRequest('/api/platform/tenants?page=1', {
@@ -32,10 +33,9 @@ test(
   assert.equal(init?.credentials, 'same-origin');
   assert.equal(init?.cache, 'no-store');
   assert.equal(init?.redirect, 'error');
-    assert.equal(new Headers(init?.headers).get('X-Kivora-Principal-Domain'), 'PLATFORM');
-    assert.equal(new Headers(init?.headers).get('Authorization'), null);
-  },
-);
+  assert.equal(new Headers(init?.headers).get('X-Kivora-Principal-Domain'), 'PLATFORM');
+  assert.equal(new Headers(init?.headers).get('Authorization'), null);
+});
 
 test('normalizes safe API error responses', async (context) => {
   context.mock.method(
@@ -52,16 +52,13 @@ test('normalizes safe API error responses', async (context) => {
       ),
   );
 
-  await assert.rejects(
-    platformRequest('/api/platform/staff'),
-    (error) => {
-      assert.ok(error instanceof PlatformApiError);
-      assert.equal(error.status, 403);
-      assert.equal(error.code, 'FORBIDDEN');
-      assert.equal(error.requestId, 'req-platform-123');
-      return true;
-    },
-  );
+  await assert.rejects(platformRequest('/api/platform/staff'), (error) => {
+    assert.ok(error instanceof PlatformApiError);
+    assert.equal(error.status, 403);
+    assert.equal(error.code, 'FORBIDDEN');
+    assert.equal(error.requestId, 'req-platform-123');
+    return true;
+  });
 });
 
 test('returns undefined for successful no-content responses', async (context) => {

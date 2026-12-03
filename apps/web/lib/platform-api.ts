@@ -53,9 +53,7 @@ function platformPath(path: string): string {
   }
 
   if (parsed.origin !== 'https://platform.invalid' || parsed.hash) {
-    throw new TypeError(
-      'Platform API paths must remain same-origin and cannot include fragments.',
-    );
+    throw new TypeError('Platform API paths must remain same-origin and cannot include fragments.');
   }
 
   let decodedSegments: string[];
@@ -68,10 +66,7 @@ function platformPath(path: string): string {
   if (
     decodedSegments.some(
       (segment) =>
-        segment === '.' ||
-        segment === '..' ||
-        segment.includes('/') ||
-        segment.includes('\\'),
+        segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\'),
     )
   ) {
     throw new TypeError('Platform API path contains an invalid path segment.');
