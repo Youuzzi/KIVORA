@@ -10,7 +10,6 @@ import { PrismaService } from '../../database/prisma.service';
 import { SecurityAuditService } from '../audit/security-audit.service';
 import type { CustomerAuthorizationPrincipal } from './authorization-policy.service';
 import { AuthorizationPolicyService } from './authorization-policy.service';
-import { CustomerMfaStepUpService } from './customer-mfa-step-up.service';
 import {
   createCustomerMfaStepUpToken,
   digestCustomerMfaStepUpToken,
@@ -77,7 +76,6 @@ export class CustomerWebAuthnService {
     private readonly configuration: CustomerWebAuthnConfiguration,
     private readonly sessionContext: CustomerSessionContextService,
     private readonly verifier: CustomerWebAuthnVerifier,
-    private readonly stepUp: CustomerMfaStepUpService,
   ) {}
 
   async beginAuthentication(
@@ -238,6 +236,16 @@ export class CustomerWebAuthnService {
         principal,
         'CUSTOMER.WEBAUTHN_AUTHENTICATION_FAILED',
         'INVALID_AUTHENTICATION_RESPONSE',
+        normalizedAction.purpose,
+      );
+      throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
+    }
+
+    if (verification.newCounter > Number(MAX_SIGNATURE_COUNTER)) {
+      await this.recordFailure(
+        principal,
+        'CUSTOMER.WEBAUTHN_AUTHENTICATION_FAILED',
+        'INVALID_SIGNATURE_COUNTER',
         normalizedAction.purpose,
       );
       throw new UnauthorizedException('CUSTOMER WebAuthn authentication could not be verified.');
