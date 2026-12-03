@@ -43,6 +43,10 @@ interface LockedEntry {
   id: string;
 }
 
+interface LockedContentType {
+  id: string;
+}
+
 interface ContentEntryForMutation {
   id: string;
   organizationId: string;
@@ -123,20 +127,32 @@ export class ContentAuthoringService {
   async updateContentTypeSchema(
     principal: CustomerAuthorizationPrincipal,
     contentTypeId: string,
+    expectedSchemaVersion: number,
     fieldSchemaInput: unknown,
   ) {
     this.authorize(principal, 'content_model.update');
     this.assertUuid(contentTypeId, 'Content type');
 
+    if (!Number.isSafeInteger(expectedSchemaVersion) || expectedSchemaVersion < 1) {
+      throw new BadRequestException({
+        code: 'CONTENT_SCHEMA_VERSION_INVALID',
+        message: 'A valid expected schema version is required.',
+      });
+    }
     const fieldSchema = this.schemaValidator.validateFieldSchema(fieldSchemaInput);
 
     return this.prisma.$transaction(async (transaction) => {
       await this.sessionContext.lockActiveCustomerSession(transaction, principal);
-      await transaction.$queryRawUnsafe(
-        'SELECT "id" FROM "content_types" WHERE "organization_id" = $1::uuid AND "id" = $2::uuid FOR UPDATE',
-        principal.organizationId,
-        contentTypeId,
-      );
+      const lockedTypes = await transaction.$queryRaw<LockedContentType[]>`
+        SELECT "id"
+          FROM "content_types"
+         WHERE "organization_id" = ${principal.organizationId}::uuid
+           AND "id" = ${contentTypeId}::uuid
+         FOR UPDATE
+      `;
+      if (!lockedTypes[0]) {
+        throw new NotFoundException('Content type not found.');
+      }
       const contentType = await transaction.contentType.findFirst({
         where: { id: contentTypeId, organizationId: principal.organizationId },
       });
@@ -147,6 +163,12 @@ export class ContentAuthoringService {
         throw new ConflictException({
           code: 'CONTENT_TYPE_ARCHIVED',
           message: 'Archived content types cannot be changed.',
+        });
+      }
+      if (contentType.schemaVersion !== expectedSchemaVersion) {
+        throw new ConflictException({
+          code: 'CONTENT_SCHEMA_VERSION_CONFLICT',
+          message: 'The content type schema changed. Reload it before updating.',
         });
       }
 
@@ -197,6 +219,16 @@ export class ContentAuthoringService {
 
     return this.prisma.$transaction(async (transaction) => {
       await this.sessionContext.lockActiveCustomerSession(transaction, principal);
+      const lockedTypes = await transaction.$queryRaw<LockedContentType[]>`
+        SELECT "id"
+          FROM "content_types"
+         WHERE "organization_id" = ${principal.organizationId}::uuid
+           AND "id" = ${contentTypeId}::uuid
+         FOR UPDATE
+      `;
+      if (!lockedTypes[0]) {
+        throw new NotFoundException('Content type not found.');
+      }
       const contentType = await transaction.contentType.findFirst({
         where: { id: contentTypeId, organizationId: principal.organizationId },
       });
@@ -207,6 +239,20 @@ export class ContentAuthoringService {
         throw new ConflictException({
           code: 'CONTENT_TYPE_ALREADY_ARCHIVED',
           message: 'Content type is already archived.',
+        });
+      }
+
+      const activeEntries = await transaction.contentEntry.count({
+        where: {
+          organizationId: principal.organizationId,
+          contentTypeId,
+          OR: [{ status: { not: 'ARCHIVED' } }, { publishedRevisionId: { not: null } }],
+        },
+      });
+      if (activeEntries > 0) {
+        throw new ConflictException({
+          code: 'CONTENT_TYPE_HAS_ACTIVE_ENTRIES',
+          message: 'Archive all entries and withdraw published content before archiving this content type.',
         });
       }
 
@@ -240,13 +286,22 @@ export class ContentAuthoringService {
 
     return this.prisma.$transaction(async (transaction) => {
       await this.sessionContext.lockActiveCustomerSession(transaction, principal);
-      const contentType = await transaction.contentType.findFirst({
-        where: {
-          id: input.contentTypeId,
-          organizationId: principal.organizationId,
-          status: 'ACTIVE',
-        },
-      });
+      const lockedTypes = await transaction.$queryRaw<LockedContentType[]>`
+        SELECT "id"
+          FROM "content_types"
+         WHERE "organization_id" = ${principal.organizationId}::uuid
+           AND "id" = ${input.contentTypeId}::uuid
+         FOR UPDATE
+      `;
+      const contentType = lockedTypes[0]
+        ? await transaction.contentType.findFirst({
+            where: {
+              id: input.contentTypeId,
+              organizationId: principal.organizationId,
+              status: 'ACTIVE',
+            },
+          })
+        : null;
       if (!contentType) {
         throw new NotFoundException('Content type not found.');
       }
