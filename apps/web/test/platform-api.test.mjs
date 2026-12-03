@@ -19,7 +19,7 @@ test('sends same-origin, non-cacheable Platform requests without bearer tokens',
     }),
   );
 
-  const result = await platformRequest<{ items: unknown[] }>('/api/platform/tenants?page=1', {
+  const result = await platformRequest('/api/platform/tenants?page=1', {
     method: 'GET',
   });
 
@@ -51,7 +51,7 @@ test('normalizes safe API error responses', async (context) => {
 
   await assert.rejects(
     platformRequest('/api/platform/staff'),
-    (error: unknown) => {
+    (error) => {
       assert.ok(error instanceof PlatformApiError);
       assert.equal(error.status, 403);
       assert.equal(error.code, 'FORBIDDEN');
@@ -64,5 +64,5 @@ test('normalizes safe API error responses', async (context) => {
 test('returns undefined for successful no-content responses', async (context) => {
   context.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }));
 
-  assert.equal(await platformRequest<void>('/api/platform/staff/current'), undefined);
+  assert.equal(await platformRequest('/api/platform/staff/current'), undefined);
 });
