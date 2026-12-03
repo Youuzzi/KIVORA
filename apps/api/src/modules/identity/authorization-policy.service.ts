@@ -33,6 +33,8 @@ export type CustomerPermission =
   | 'content.create'
   | 'content.update'
   | 'content.delete'
+  | 'content.review'
+  | 'content.archive'
   | 'content.publish'
   | 'content.unpublish'
   | 'content.schedule'
@@ -93,7 +95,13 @@ export interface CustomerAuthorizationContext {
   resourceOrganizationId?: string;
   resourceOwnerUserId?: string;
   targetRole?: MembershipRole;
-  resourceState?: 'DRAFT' | 'UNPUBLISHED' | 'PUBLISHED' | 'ARCHIVED';
+  resourceState?:
+    | 'DRAFT'
+    | 'UNPUBLISHED'
+    | 'PUBLISHED'
+    | 'IN_REVIEW'
+    | 'CHANGES_REQUESTED'
+    | 'ARCHIVED';
   entitlementAllowed?: boolean;
   stepUpVerified?: boolean;
   workflow?: 'OWNERSHIP_TRANSFER';
@@ -125,6 +133,8 @@ const CUSTOMER_PERMISSIONS: readonly CustomerPermission[] = [
   'content.create',
   'content.update',
   'content.delete',
+  'content.review',
+  'content.archive',
   'content.publish',
   'content.unpublish',
   'content.schedule',
