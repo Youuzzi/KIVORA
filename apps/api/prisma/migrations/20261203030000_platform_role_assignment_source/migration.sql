@@ -165,3 +165,114 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE OR REPLACE FUNCTION "protect_platform_bootstrap_state"()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+  owner_user_id UUID;
+  owner_user_state "user_status";
+  owner_email_verified_at TIMESTAMPTZ(3);
+  bootstrap_attempt_id UUID;
+  challenge_consumed_at TIMESTAMPTZ(3);
+BEGIN
+  IF NEW."singleton_key" IS DISTINCT FROM OLD."singleton_key" THEN
+    RAISE EXCEPTION 'Platform bootstrap singleton identity is immutable';
+  END IF;
+
+  IF OLD."status" = 'COMPLETED' AND NEW IS DISTINCT FROM OLD THEN
+    RAISE EXCEPTION 'Completed platform bootstrap state is terminal';
+  END IF;
+
+  IF OLD."status" = 'UNINITIALIZED'
+     AND NEW."status" NOT IN ('UNINITIALIZED', 'COMPLETED', 'RECOVERY_REQUIRED') THEN
+    RAISE EXCEPTION 'Invalid platform bootstrap state transition';
+  END IF;
+
+  IF NEW."status" = 'COMPLETED' THEN
+    IF NEW."completed_at" IS NULL
+       OR NEW."owner_staff_identity_id" IS NULL
+       OR NEW."completed_at" > clock_timestamp() + INTERVAL '5 seconds' THEN
+      RAISE EXCEPTION 'Completed bootstrap requires a valid owner identity and timestamp';
+    END IF;
+
+    SELECT staff."user_id", account."status", account."email_verified_at"
+      INTO owner_user_id, owner_user_state, owner_email_verified_at
+      FROM "platform_staff_identities" AS staff
+      INNER JOIN "users" AS account ON account."id" = staff."user_id"
+     WHERE staff."id" = NEW."owner_staff_identity_id"
+       AND staff."status" = 'ACTIVE'
+     FOR UPDATE OF staff, account;
+
+    IF NOT FOUND
+       OR owner_user_state IS DISTINCT FROM 'ACTIVE'
+       OR owner_email_verified_at IS NULL THEN
+      RAISE EXCEPTION 'Bootstrap completion requires an active email-verified owner identity';
+    END IF;
+
+    SELECT challenge."attempt_id", challenge."consumed_at"
+      INTO bootstrap_attempt_id, challenge_consumed_at
+      FROM "platform_bootstrap_challenges" AS challenge
+     WHERE challenge."staff_identity_id" = NEW."owner_staff_identity_id"
+       AND challenge."candidate_user_id" = owner_user_id
+       AND challenge."consumed_at" IS NOT NULL
+       AND challenge."expires_at" > clock_timestamp()
+       AND challenge."expires_at" >= challenge."consumed_at"
+       AND challenge."consumed_at" >= clock_timestamp() - INTERVAL '5 minutes'
+     ORDER BY challenge."consumed_at" DESC
+     LIMIT 1;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Bootstrap completion requires a fresh consumed candidate-bound WebAuthn challenge';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+        FROM "platform_role_assignments" AS assignment
+       WHERE assignment."staff_identity_id" = NEW."owner_staff_identity_id"
+         AND assignment."role" = 'PLATFORM_OWNER'
+         AND assignment."assignment_source" = 'TRUST_ROOT_BOOTSTRAP'
+         AND assignment."assigned_by_staff_identity_id" IS NULL
+         AND assignment."revoked_at" IS NULL
+         AND assignment."assigned_at" >= challenge_consumed_at
+    ) THEN
+      RAISE EXCEPTION 'Bootstrap completion requires the matching first PLATFORM_OWNER assignment';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+        FROM "platform_webauthn_credentials" AS credential
+       WHERE credential."staff_identity_id" = NEW."owner_staff_identity_id"
+         AND credential."revoked_at" IS NULL
+         AND credential."created_at" >= challenge_consumed_at
+    ) THEN
+      RAISE EXCEPTION 'Bootstrap completion requires a non-revoked WebAuthn credential';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+        FROM "security_audit_events" AS event
+       WHERE event."actor_domain" = 'SYSTEM'
+         AND event."event_type" = 'PLATFORM.BOOTSTRAP_OWNER_ASSIGNED'
+         AND event."target_type" = 'PLATFORM_STAFF_IDENTITY'
+         AND event."target_id" = NEW."owner_staff_identity_id"::text
+         AND event."request_id" = bootstrap_attempt_id::text
+         AND event."outcome" = 'SUCCEEDED'
+         AND event."occurred_at" >= challenge_consumed_at
+    ) THEN
+      RAISE EXCEPTION 'Bootstrap completion requires the matching system audit event';
+    END IF;
+
+    IF NEW."completed_at" < challenge_consumed_at THEN
+      RAISE EXCEPTION 'Bootstrap completion cannot precede challenge consumption';
+    END IF;
+  END IF;
+
+  IF NEW."updated_at" < OLD."updated_at" THEN
+    RAISE EXCEPTION 'Bootstrap state timestamp cannot move backwards';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
