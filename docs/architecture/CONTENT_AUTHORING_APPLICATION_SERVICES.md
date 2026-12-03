@@ -59,7 +59,6 @@ Audit metadata contains bounded field names and lifecycle metadata only; content
 
 ## Deliberate remaining gaps
 
-- Authenticated HTTP routes, request DTOs, API contract publication, and controller-level tests.
 - Media field references, tenant-scoped media ownership, upload pipeline, and cleanup.
 - Explicit schema migration/version compatibility once entries exist.
 - Scheduled publishing, public delivery, cache invalidation, and SDK integration.
