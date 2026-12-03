@@ -68,6 +68,10 @@
 
 **Scope:** Content schemas/collections and entries; drafts, revisions, validation, publishing and unpublishing; management UI authoring workflows; audit events and permission checks.
 
+**Persistence foundation:** Tenant-scoped content types, entries, immutable revisions, composite tenant-safe foreign keys, sequential revision enforcement, schema-version binding, and database lifecycle constraints are implemented. This does not expose an API or complete authoring workflows.
+
+**Remaining gates:** Application services, typed field-schema validation, server-side RBAC and AUTHOR ownership, audit events in mutation transactions, optimistic concurrency commands, media ownership checks, authenticated API routes, and end-to-end editorial workflows.
+
 **Exit criteria:** Only authorized users can edit/publish; state transitions are explicit and tested; tenant isolation holds across content operations.
 
 ## Stage 5 — Media and Content Delivery API
