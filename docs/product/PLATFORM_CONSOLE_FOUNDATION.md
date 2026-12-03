@@ -62,3 +62,9 @@ No production `/platform/**` route is enabled by this preview. Route protection,
 ## Trust-root bootstrap and recovery preview
 
 The Platform Console preview includes an informational panel for the accepted trust-root bootstrap and recovery policy. It is not an operational workflow and must not imply live readiness. Bootstrap remains an out-of-band, one-time ceremony with independent identity proofing, two reviewers, verified WebAuthn user verification, and atomic credential/role/audit/state persistence. Recovery custody remains outside KIVORA under the accepted 2-of-3 quorum. No in-console action, public setup route, or operator command is exposed by this preview.
+
+### Bootstrap implementation tracking in the preview
+
+The static console preview distinguishes policy definition from implementation readiness. It may show that the evidence-provider interface is defined while trusted proofing/reviewer adapters, the transactional coordinator, and the controlled operator ceremony/independent audit sink are not yet implemented or configured. These labels are authored project-status copy, not runtime health checks, deployment telemetry, or permission to begin bootstrap. They must be updated alongside the corresponding merged implementation and must never be presented as live readiness.
+
+The panel remains informational: no bootstrap mutation, public route, operator invocation, or production account/session is available from the frontend.
