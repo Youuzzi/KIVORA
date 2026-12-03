@@ -229,4 +229,32 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     );
     assert.equal(blocked.getStatus(), 429);
   });
+
+  testCase('blocks repeated password attempts across accounts from one network', async () => {
+    const service = createService();
+    await service.onModuleInit();
+    const networkIdentifier = 'shared-login-network-' + randomUUID();
+
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      const error = await captureError(
+        service.login({
+          email: 'network-limit-' + randomUUID() + '@example.test',
+          password: 'wrong-password',
+          organizationSlug: 'unknown-workspace',
+          networkIdentifier,
+        }),
+      );
+      assert.equal(error.getStatus(), 401);
+    }
+
+    const blocked = await captureError(
+      service.login({
+        email: 'network-limit-' + randomUUID() + '@example.test',
+        password: 'wrong-password',
+        organizationSlug: 'unknown-workspace',
+        networkIdentifier,
+      }),
+    );
+    assert.equal(blocked.getStatus(), 429);
+  });
 });
