@@ -77,7 +77,8 @@ export abstract class PlatformBootstrapEvidenceProvider {
  * Safe default: no configured external trust provider means no bootstrap.
  * This class cannot fabricate evidence or report audit success.
  */
-export class FailClosedPlatformBootstrapEvidenceProvider extends PlatformBootstrapEvidenceProvider {
+export class FailClosedPlatformBootstrapEvidenceProvider
+  extends PlatformBootstrapEvidenceProvider {
   private unavailable(): never {
     throw new Error(
       'Platform bootstrap is blocked: trusted evidence and independent audit adapters are not configured.',
