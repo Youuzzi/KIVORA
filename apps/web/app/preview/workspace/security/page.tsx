@@ -179,14 +179,26 @@ export default function CustomerSecurityPreviewPage() {
               <div className={styles.checkList}>
                 {checks.map((check) => (
                   <div className={styles.checkRow} key={check.label}>
-                    <span className={check.tone === 'ready' ? styles.checkReady : styles.checkPending}>
+                    <span
+                      className={
+                        check.tone === 'ready'
+                          ? styles.checkReady
+                          : styles.checkPending
+                      }
+                    >
                       {check.tone === 'ready' ? '✓' : '–'}
                     </span>
                     <div>
                       <strong>{check.label}</strong>
                       <span>{check.detail}</span>
                     </div>
-                    <small className={check.tone === 'ready' ? styles.stateReady : styles.statePending}>
+                    <small
+                      className={
+                        check.tone === 'ready'
+                          ? styles.stateReady
+                          : styles.statePending
+                      }
+                    >
                       {check.status}
                     </small>
                   </div>
