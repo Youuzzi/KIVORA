@@ -69,93 +69,87 @@ describe('Customer session issuance', { skip: !databaseUrl, timeout: 180000 }, (
     }
   }
 
-  testCase(
-    'issues a digest-only CUSTOMER session and refreshes idle expiry on activity',
-    async () => {
-      const service = createService();
-      await service.onModuleInit();
-      const fixture = await createCustomer('login-success');
-      const issued = await service.login({
+  testCase('issues a digest-only CUSTOMER session and renews idle expiry', async () => {
+    const service = createService();
+    await service.onModuleInit();
+    const fixture = await createCustomer('login-success');
+    const issued = await service.login({
+      email: fixture.user.normalizedEmail,
+      password: 'correct-password',
+      organizationSlug: fixture.organization.slug,
+      networkIdentifier: 'login-success-' + randomUUID(),
+      requestId: 'login-success-' + randomUUID(),
+    });
+
+    const session = await prisma.browserSession.findUniqueOrThrow({
+      where: { id: issued.sessionId },
+    });
+    assert.equal(session.principalDomain, 'CUSTOMER');
+    assert.equal(session.organizationId, fixture.organization.organizationId);
+    assert.equal(session.platformStaffIdentityId, null);
+    assert.equal(session.assuranceLevel, 'PASSWORD');
+    assert.equal(session.tokenDigest, createHash('sha256').update(issued.rawToken).digest('hex'));
+    assert.notEqual(session.tokenDigest, issued.rawToken);
+    assert.equal(session.absoluteExpiresAt.getTime(), issued.expiresAt.getTime());
+
+    const resolved = await resolver.resolveCustomer(issued.rawToken);
+    assert.equal(resolved.userId, fixture.user.id);
+    assert.equal(resolved.organizationId, fixture.organization.organizationId);
+    assert.equal(resolved.role, 'OWNER');
+
+    const priorIdleExpiry = new Date(Date.now() + 5 * 60 * 1000);
+    await prisma.browserSession.update({
+      where: { id: issued.sessionId },
+      data: {
+        lastSeenAt: new Date(Date.now() - 10 * 60 * 1000),
+        idleExpiresAt: priorIdleExpiry,
+        absoluteExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    await resolver.resolveCustomer(issued.rawToken);
+    const refreshed = await prisma.browserSession.findUniqueOrThrow({
+      where: { id: issued.sessionId },
+    });
+    assert.ok(refreshed.idleExpiresAt > priorIdleExpiry);
+    assert.ok(refreshed.idleExpiresAt <= refreshed.absoluteExpiresAt);
+
+    const auditEvent = await prisma.securityAuditEvent.findFirst({
+      where: {
+        eventType: 'AUTHENTICATION.CUSTOMER_SESSION_ISSUED',
+        targetId: issued.sessionId,
+      },
+    });
+    assert.ok(auditEvent);
+    assert.equal(auditEvent.actorUserId, fixture.user.id);
+    assert.equal(auditEvent.organizationId, fixture.organization.organizationId);
+  });
+
+  testCase('uses generic errors for wrong credentials and unknown accounts', async () => {
+    const service = createService();
+    await service.onModuleInit();
+    const fixture = await createCustomer('login-denied');
+    const wrongPassword = await captureError(
+      service.login({
         email: fixture.user.normalizedEmail,
-        password: 'correct-password',
+        password: 'wrong-password',
         organizationSlug: fixture.organization.slug,
-        networkIdentifier: 'login-success-' + randomUUID(),
-        requestId: 'login-success-' + randomUUID(),
-      });
+        networkIdentifier: 'login-wrong-' + randomUUID(),
+      }),
+    );
+    const unknownAccount = await captureError(
+      service.login({
+        email: 'missing-' + randomUUID() + '@example.test',
+        password: 'wrong-password',
+        organizationSlug: fixture.organization.slug,
+        networkIdentifier: 'login-missing-' + randomUUID(),
+      }),
+    );
 
-      const session = await prisma.browserSession.findUniqueOrThrow({
-        where: { id: issued.sessionId },
-      });
-      assert.equal(session.principalDomain, 'CUSTOMER');
-      assert.equal(session.organizationId, fixture.organization.organizationId);
-      assert.equal(session.platformStaffIdentityId, null);
-      assert.equal(session.assuranceLevel, 'PASSWORD');
-      assert.equal(session.tokenDigest, createHash('sha256').update(issued.rawToken).digest('hex'));
-      assert.notEqual(session.tokenDigest, issued.rawToken);
-      assert.equal(session.absoluteExpiresAt.getTime(), issued.expiresAt.getTime());
-
-      const resolved = await resolver.resolveCustomer(issued.rawToken);
-      assert.equal(resolved.userId, fixture.user.id);
-      assert.equal(resolved.organizationId, fixture.organization.organizationId);
-      assert.equal(resolved.role, 'OWNER');
-
-      const priorIdleExpiry = new Date(Date.now() + 5 * 60 * 1000);
-      await prisma.browserSession.update({
-        where: { id: issued.sessionId },
-        data: {
-          lastSeenAt: new Date(Date.now() - 10 * 60 * 1000),
-          idleExpiresAt: priorIdleExpiry,
-          absoluteExpiresAt: new Date(Date.now() + 60 * 60 * 1000),
-        },
-      });
-      await resolver.resolveCustomer(issued.rawToken);
-      const refreshed = await prisma.browserSession.findUniqueOrThrow({
-        where: { id: issued.sessionId },
-      });
-      assert.ok(refreshed.idleExpiresAt > priorIdleExpiry);
-      assert.ok(refreshed.idleExpiresAt <= refreshed.absoluteExpiresAt);
-
-      const auditEvent = await prisma.securityAuditEvent.findFirst({
-        where: {
-          eventType: 'AUTHENTICATION.CUSTOMER_SESSION_ISSUED',
-          targetId: issued.sessionId,
-        },
-      });
-      assert.ok(auditEvent);
-      assert.equal(auditEvent.actorUserId, fixture.user.id);
-      assert.equal(auditEvent.organizationId, fixture.organization.organizationId);
-    },
-  );
-
-  testCase(
-    'returns the same generic denial for wrong credentials and unknown accounts',
-    async () => {
-      const service = createService();
-      await service.onModuleInit();
-      const fixture = await createCustomer('login-denied');
-      const wrongPassword = await captureError(
-        service.login({
-          email: fixture.user.normalizedEmail,
-          password: 'wrong-password',
-          organizationSlug: fixture.organization.slug,
-          networkIdentifier: 'login-wrong-' + randomUUID(),
-        }),
-      );
-      const unknownAccount = await captureError(
-        service.login({
-          email: 'missing-' + randomUUID() + '@example.test',
-          password: 'wrong-password',
-          organizationSlug: fixture.organization.slug,
-          networkIdentifier: 'login-missing-' + randomUUID(),
-        }),
-      );
-
-      assert.equal(wrongPassword.getStatus(), 401);
-      assert.equal(unknownAccount.getStatus(), 401);
-      assert.equal(wrongPassword.message, unknownAccount.message);
-      assert.equal(wrongPassword.message, 'Email, password, or workspace is incorrect.');
-    },
-  );
+    assert.equal(wrongPassword.getStatus(), 401);
+    assert.equal(unknownAccount.getStatus(), 401);
+    assert.equal(wrongPassword.message, unknownAccount.message);
+    assert.equal(wrongPassword.message, 'Email, password, or workspace is incorrect.');
+  });
 
   testCase('revalidates membership inside the session transaction', async () => {
     const fixture = await createCustomer('login-membership-race');
