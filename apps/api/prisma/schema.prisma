@@ -132,78 +132,79 @@ enum SessionRevocationReason {
 }
 
 model User {
-  id                          String                       @id @default(uuid()) @db.Uuid
-  normalizedEmail             String                       @unique(map: "users_normalized_email_key") @map("normalized_email") @db.VarChar(320)
-  passwordHash                String?                      @map("password_hash") @db.VarChar(255)
-  emailVerifiedAt             DateTime?                    @map("email_verified_at") @db.Timestamptz(3)
-  status                      UserStatus                   @default(ACTIVE)
-  createdAt                   DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                   DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  memberships                 OrganizationMembership[]
-  platformStaffIdentity       PlatformStaffIdentity?
+  id              String                   @id @default(uuid()) @db.Uuid
+  normalizedEmail String                   @unique(map: "users_normalized_email_key") @map("normalized_email") @db.VarChar(320)
+  passwordHash    String?                  @map("password_hash") @db.VarChar(255)
+  emailVerifiedAt DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  status          UserStatus               @default(ACTIVE)
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships         OrganizationMembership[]
+  platformStaffIdentity PlatformStaffIdentity?
   platformBootstrapChallenges PlatformBootstrapChallenge[]
-  sessions                    BrowserSession[]
-  emailVerificationTokens     EmailVerificationToken[]
-  passwordResetTokens         PasswordResetToken[]
+  sessions            BrowserSession[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("users")
 }
 
+
 model EmailVerificationToken {
-  id              String    @id @default(uuid()) @db.Uuid
-  userId          String    @map("user_id") @db.Uuid
-  normalizedEmail String    @map("normalized_email") @db.VarChar(320)
-  tokenDigest     String    @unique(map: "email_verification_tokens_token_digest_key") @map("token_digest") @db.Char(64)
-  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
-  consumedAt      DateTime? @map("consumed_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @map("user_id") @db.Uuid
+  normalizedEmail       String   @map("normalized_email") @db.VarChar(320)
+  tokenDigest           String   @unique(map: "email_verification_tokens_token_digest_key") @map("token_digest") @db.Char(64)
+  expiresAt             DateTime @map("expires_at") @db.Timestamptz(3)
+  consumedAt            DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt], map: "email_verification_tokens_user_expiry_idx")
   @@map("email_verification_tokens")
 }
 
 model PasswordResetToken {
-  id              String    @id @default(uuid()) @db.Uuid
-  userId          String    @map("user_id") @db.Uuid
-  normalizedEmail String    @map("normalized_email") @db.VarChar(320)
-  tokenDigest     String    @unique(map: "password_reset_tokens_token_digest_key") @map("token_digest") @db.Char(64)
-  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
-  consumedAt      DateTime? @map("consumed_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String   @id @default(uuid()) @db.Uuid
+  userId                String   @map("user_id") @db.Uuid
+  normalizedEmail       String   @map("normalized_email") @db.VarChar(320)
+  tokenDigest           String   @unique(map: "password_reset_tokens_token_digest_key") @map("token_digest") @db.Char(64)
+  expiresAt             DateTime @map("expires_at") @db.Timestamptz(3)
+  consumedAt            DateTime? @map("consumed_at") @db.Timestamptz(3)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt], map: "password_reset_tokens_user_expiry_idx")
   @@map("password_reset_tokens")
 }
 
 model Organization {
-  id                                     String                                  @id @default(uuid()) @db.Uuid
-  slug                                   String                                  @unique(map: "organizations_slug_key") @db.VarChar(63)
-  displayName                            String                                  @map("display_name") @db.VarChar(160)
-  status                                 OrganizationStatus                      @default(ACTIVE)
-  archivedAt                             DateTime?                               @map("archived_at") @db.Timestamptz(3)
-  createdAt                              DateTime                                @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                              DateTime                                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  memberships                            OrganizationMembership[]
-  supportGrantRequests                   SupportGrantRequest[]
+  id          String                   @id @default(uuid()) @db.Uuid
+  slug        String                   @unique(map: "organizations_slug_key") @db.VarChar(63)
+  displayName String                   @map("display_name") @db.VarChar(160)
+  status      OrganizationStatus       @default(ACTIVE)
+  archivedAt  DateTime?                @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  memberships             OrganizationMembership[]
+  supportGrantRequests    SupportGrantRequest[]
   supportGrantOrganizationMetadataScopes SupportGrantOrganizationMetadataScope[]
 
   @@map("organizations")
 }
 
 model OrganizationMembership {
-  id              String                   @id @default(uuid()) @db.Uuid
-  organizationId  String                   @map("organization_id") @db.Uuid
-  userId          String                   @map("user_id") @db.Uuid
-  role            MembershipRole
-  status          MembershipStatus         @default(ACTIVE)
-  activatedAt     DateTime                 @default(now()) @map("activated_at") @db.Timestamptz(3)
-  removedAt       DateTime?                @map("removed_at") @db.Timestamptz(3)
-  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  organization    Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user            User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  userId         String           @map("user_id") @db.Uuid
+  role           MembershipRole
+  status         MembershipStatus @default(ACTIVE)
+  activatedAt    DateTime         @default(now()) @map("activated_at") @db.Timestamptz(3)
+  removedAt      DateTime?        @map("removed_at") @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Restrict)
   sentInvitations OrganizationInvitation[]
 
   @@unique([organizationId, userId], map: "organization_memberships_organization_user_key")
@@ -214,17 +215,17 @@ model OrganizationMembership {
 }
 
 model OrganizationInvitation {
-  id                       String                 @id @default(uuid()) @db.Uuid
-  organizationId           String                 @map("organization_id") @db.Uuid
-  inviterUserId            String                 @map("inviter_user_id") @db.Uuid
-  normalizedRecipientEmail String                 @map("normalized_recipient_email") @db.VarChar(320)
-  invitedRole              MembershipRole         @map("invited_role")
-  tokenDigest              String                 @unique(map: "organization_invitations_token_digest_key") @map("token_digest") @db.Char(64)
-  expiresAt                DateTime               @map("expires_at") @db.Timestamptz(3)
-  acceptedAt               DateTime?              @map("accepted_at") @db.Timestamptz(3)
-  revokedAt                DateTime?              @map("revoked_at") @db.Timestamptz(3)
-  createdAt                DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
-  inviterMembership        OrganizationMembership @relation(fields: [organizationId, inviterUserId], references: [organizationId, userId], onDelete: Cascade)
+  id                      String           @id @default(uuid()) @db.Uuid
+  organizationId          String           @map("organization_id") @db.Uuid
+  inviterUserId           String           @map("inviter_user_id") @db.Uuid
+  normalizedRecipientEmail String          @map("normalized_recipient_email") @db.VarChar(320)
+  invitedRole             MembershipRole   @map("invited_role")
+  tokenDigest             String           @unique(map: "organization_invitations_token_digest_key") @map("token_digest") @db.Char(64)
+  expiresAt               DateTime         @map("expires_at") @db.Timestamptz(3)
+  acceptedAt              DateTime?        @map("accepted_at") @db.Timestamptz(3)
+  revokedAt               DateTime?        @map("revoked_at") @db.Timestamptz(3)
+  createdAt               DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  inviterMembership       OrganizationMembership @relation(fields: [organizationId, inviterUserId], references: [organizationId, userId], onDelete: Cascade)
 
   @@unique([organizationId, id], map: "organization_invitations_organization_id_key")
   @@index([organizationId, expiresAt], map: "organization_invitations_org_expiry_idx")
@@ -232,25 +233,25 @@ model OrganizationInvitation {
 }
 
 model PlatformStaffIdentity {
-  id                       String                       @id @default(uuid()) @db.Uuid
-  userId                   String                       @unique(map: "platform_staff_identities_user_id_key") @map("user_id") @db.Uuid
-  status                   PlatformStaffStatus          @default(INVITED)
-  activatedAt              DateTime?                    @map("activated_at") @db.Timestamptz(3)
-  createdAt                DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                DateTime                     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  user                     User                         @relation(fields: [userId], references: [id], onDelete: Restrict)
-  roleAssignments          PlatformRoleAssignment[]     @relation("PlatformRoleTarget")
-  assignedRoleAssignments  PlatformRoleAssignment[]     @relation("PlatformRoleAssigner")
-  revokedRoleAssignments   PlatformRoleAssignment[]     @relation("PlatformRoleRevoker")
-  requestedSupportGrants   SupportGrantRequest[]        @relation("SupportGrantRequester")
-  cancelledSupportGrants   SupportGrantRequest[]        @relation("SupportGrantCanceller")
-  approvedSupportGrants    SupportGrantApproval[]       @relation("SupportGrantApprover")
-  revokedSupportGrants     SupportGrant[]               @relation("SupportGrantRevoker")
-  supportGrantAccessEvents SupportGrantAccessEvent[]    @relation("SupportGrantAccessActor")
-  webAuthnCredentials      PlatformWebAuthnCredential[]
-  webAuthnChallenges       PlatformWebAuthnChallenge[]
-  mfaStepUpEvidence        PlatformMfaStepUpEvidence[]
-  bootstrapChallenges      PlatformBootstrapChallenge[]
+  id          String             @id @default(uuid()) @db.Uuid
+  userId      String             @unique(map: "platform_staff_identities_user_id_key") @map("user_id") @db.Uuid
+  status      PlatformStaffStatus @default(INVITED)
+  activatedAt DateTime?          @map("activated_at") @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  roleAssignments PlatformRoleAssignment[] @relation("PlatformRoleTarget")
+  assignedRoleAssignments PlatformRoleAssignment[] @relation("PlatformRoleAssigner")
+  revokedRoleAssignments PlatformRoleAssignment[] @relation("PlatformRoleRevoker")
+  requestedSupportGrants SupportGrantRequest[] @relation("SupportGrantRequester")
+  cancelledSupportGrants SupportGrantRequest[] @relation("SupportGrantCanceller")
+  approvedSupportGrants SupportGrantApproval[] @relation("SupportGrantApprover")
+  revokedSupportGrants SupportGrant[] @relation("SupportGrantRevoker")
+  supportGrantAccessEvents SupportGrantAccessEvent[] @relation("SupportGrantAccessActor")
+  webAuthnCredentials PlatformWebAuthnCredential[]
+  webAuthnChallenges PlatformWebAuthnChallenge[]
+  mfaStepUpEvidence PlatformMfaStepUpEvidence[]
+  bootstrapChallenges PlatformBootstrapChallenge[]
   completedBootstrapStates PlatformBootstrapState[]
 
   @@unique([id, userId], map: "platform_staff_identities_id_user_key")
@@ -258,26 +259,26 @@ model PlatformStaffIdentity {
 }
 
 model BrowserSession {
-  id                      String                      @id @default(uuid()) @db.Uuid
-  userId                  String                      @map("user_id") @db.Uuid
-  principalDomain         SessionPrincipalDomain      @map("principal_domain")
-  organizationId          String?                     @map("organization_id") @db.Uuid
-  platformStaffIdentityId String?                     @map("platform_staff_identity_id") @db.Uuid
-  tokenDigest             String                      @unique(map: "browser_sessions_token_digest_key") @map("token_digest") @db.Char(64)
-  idleExpiresAt           DateTime                    @map("idle_expires_at") @db.Timestamptz(3)
-  absoluteExpiresAt       DateTime                    @map("absolute_expires_at") @db.Timestamptz(3)
-  lastSeenAt              DateTime                    @default(now()) @map("last_seen_at") @db.Timestamptz(3)
-  revokedAt               DateTime?                   @map("revoked_at") @db.Timestamptz(3)
-  revocationReason        SessionRevocationReason?    @map("revocation_reason")
-  rotatedFromSessionId    String?                     @unique(map: "browser_sessions_rotated_from_key") @map("rotated_from_session_id") @db.Uuid
-  assuranceLevel          SessionAssuranceLevel       @map("assurance_level")
-  assuranceAt             DateTime?                   @map("assurance_at") @db.Timestamptz(3)
-  createdAt               DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
-  user                    User                        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  rotatedFrom             BrowserSession?             @relation("BrowserSessionRotation", fields: [rotatedFromSessionId], references: [id], onDelete: Restrict)
-  rotatedTo               BrowserSession?             @relation("BrowserSessionRotation")
-  webAuthnChallenges      PlatformWebAuthnChallenge[]
-  mfaStepUpEvidence       PlatformMfaStepUpEvidence[]
+  id                     String                   @id @default(uuid()) @db.Uuid
+  userId                 String                   @map("user_id") @db.Uuid
+  principalDomain        SessionPrincipalDomain   @map("principal_domain")
+  organizationId         String?                  @map("organization_id") @db.Uuid
+  platformStaffIdentityId String?                 @map("platform_staff_identity_id") @db.Uuid
+  tokenDigest            String                   @unique(map: "browser_sessions_token_digest_key") @map("token_digest") @db.Char(64)
+  idleExpiresAt          DateTime                 @map("idle_expires_at") @db.Timestamptz(3)
+  absoluteExpiresAt      DateTime                 @map("absolute_expires_at") @db.Timestamptz(3)
+  lastSeenAt             DateTime                 @default(now()) @map("last_seen_at") @db.Timestamptz(3)
+  revokedAt              DateTime?                @map("revoked_at") @db.Timestamptz(3)
+  revocationReason       SessionRevocationReason? @map("revocation_reason")
+  rotatedFromSessionId   String?                  @unique(map: "browser_sessions_rotated_from_key") @map("rotated_from_session_id") @db.Uuid
+  assuranceLevel         SessionAssuranceLevel    @map("assurance_level")
+  assuranceAt            DateTime?                @map("assurance_at") @db.Timestamptz(3)
+  createdAt              DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  user                   User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  rotatedFrom            BrowserSession?          @relation("BrowserSessionRotation", fields: [rotatedFromSessionId], references: [id], onDelete: Restrict)
+  rotatedTo              BrowserSession?          @relation("BrowserSessionRotation")
+  webAuthnChallenges     PlatformWebAuthnChallenge[]
+  mfaStepUpEvidence      PlatformMfaStepUpEvidence[]
 
   @@index([userId, principalDomain, revokedAt], map: "browser_sessions_user_domain_revoked_idx")
   @@index([organizationId, idleExpiresAt], map: "browser_sessions_org_idle_expiry_idx")
@@ -285,19 +286,20 @@ model BrowserSession {
   @@map("browser_sessions")
 }
 
+
 model PlatformWebAuthnCredential {
-  id                   String                @id @default(uuid()) @db.Uuid
-  staffIdentityId      String                @map("staff_identity_id") @db.Uuid
-  credentialId         String                @unique(map: "platform_webauthn_credentials_credential_id_key") @map("credential_id") @db.VarChar(1024)
-  publicKey            Bytes                 @map("public_key") @db.ByteA
-  signCount            BigInt                @default(0) @map("sign_count")
-  aaguid               String?               @db.Uuid
-  credentialDeviceType String                @map("credential_device_type") @db.VarChar(32)
-  backedUp             Boolean               @default(false) @map("backed_up")
-  transports           String[]              @default([])
-  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  lastUsedAt           DateTime?             @map("last_used_at") @db.Timestamptz(3)
-  revokedAt            DateTime?             @map("revoked_at") @db.Timestamptz(3)
+  id                   String               @id @default(uuid()) @db.Uuid
+  staffIdentityId      String               @map("staff_identity_id") @db.Uuid
+  credentialId         String               @unique(map: "platform_webauthn_credentials_credential_id_key") @map("credential_id") @db.VarChar(1024)
+  publicKey            Bytes                @map("public_key") @db.ByteA
+  signCount            BigInt               @default(0) @map("sign_count")
+  aaguid               String?              @db.Uuid
+  credentialDeviceType String               @map("credential_device_type") @db.VarChar(32)
+  backedUp             Boolean              @default(false) @map("backed_up")
+  transports           String[]             @default([])
+  createdAt            DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt           DateTime?            @map("last_used_at") @db.Timestamptz(3)
+  revokedAt            DateTime?            @map("revoked_at") @db.Timestamptz(3)
   staffIdentity        PlatformStaffIdentity @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
 
   @@index([staffIdentityId, revokedAt], map: "platform_webauthn_credentials_staff_revoked_idx")
@@ -305,20 +307,20 @@ model PlatformWebAuthnCredential {
 }
 
 model PlatformWebAuthnChallenge {
-  id               String                     @id @default(uuid()) @db.Uuid
-  staffIdentityId  String                     @map("staff_identity_id") @db.Uuid
-  browserSessionId String                     @map("browser_session_id") @db.Uuid
-  principalDomain  SessionPrincipalDomain     @default(PLATFORM) @map("principal_domain")
-  ceremony         PlatformWebAuthnCeremony
-  purpose          PlatformMfaStepUpPurpose?
-  actionDigest     String?                    @map("action_digest") @db.Char(64)
-  challengeDigest  String                     @unique(map: "platform_webauthn_challenges_digest_key") @map("challenge_digest") @db.Char(64)
-  expiresAt        DateTime                   @map("expires_at") @db.Timestamptz(3)
-  consumedAt       DateTime?                  @map("consumed_at") @db.Timestamptz(3)
-  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
-  staffIdentity    PlatformStaffIdentity      @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
-  browserSession   BrowserSession             @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
-  stepUpEvidence   PlatformMfaStepUpEvidence?
+  id                String                  @id @default(uuid()) @db.Uuid
+  staffIdentityId   String                  @map("staff_identity_id") @db.Uuid
+  browserSessionId  String                  @map("browser_session_id") @db.Uuid
+  principalDomain   SessionPrincipalDomain  @default(PLATFORM) @map("principal_domain")
+  ceremony          PlatformWebAuthnCeremony
+  purpose           PlatformMfaStepUpPurpose?
+  actionDigest      String?                 @map("action_digest") @db.Char(64)
+  challengeDigest   String                  @unique(map: "platform_webauthn_challenges_digest_key") @map("challenge_digest") @db.Char(64)
+  expiresAt         DateTime                @map("expires_at") @db.Timestamptz(3)
+  consumedAt        DateTime?               @map("consumed_at") @db.Timestamptz(3)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  staffIdentity     PlatformStaffIdentity   @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
+  browserSession    BrowserSession          @relation(fields: [browserSessionId], references: [id], onDelete: Restrict)
+  stepUpEvidence    PlatformMfaStepUpEvidence?
 
   @@index([staffIdentityId, expiresAt], map: "platform_webauthn_challenges_staff_expiry_idx")
   @@index([browserSessionId, expiresAt], map: "platform_webauthn_challenges_session_expiry_idx")
@@ -326,19 +328,19 @@ model PlatformWebAuthnChallenge {
 }
 
 model PlatformMfaStepUpEvidence {
-  id               String                    @id @default(uuid()) @db.Uuid
-  staffIdentityId  String                    @map("staff_identity_id") @db.Uuid
-  browserSessionId String                    @map("browser_session_id") @db.Uuid
-  challengeId      String                    @unique(map: "platform_mfa_step_up_evidence_challenge_id_key") @map("challenge_id") @db.Uuid
+  id               String                   @id @default(uuid()) @db.Uuid
+  staffIdentityId  String                   @map("staff_identity_id") @db.Uuid
+  browserSessionId String                   @map("browser_session_id") @db.Uuid
+  challengeId      String                   @unique(map: "platform_mfa_step_up_evidence_challenge_id_key") @map("challenge_id") @db.Uuid
   purpose          PlatformMfaStepUpPurpose
-  actionDigest     String                    @map("action_digest") @db.Char(64)
-  tokenDigest      String                    @unique(map: "platform_mfa_step_up_evidence_token_digest_key") @map("token_digest") @db.Char(64)
-  verifiedAt       DateTime                  @map("verified_at") @db.Timestamptz(3)
-  expiresAt        DateTime                  @map("expires_at") @db.Timestamptz(3)
-  consumedAt       DateTime?                 @map("consumed_at") @db.Timestamptz(3)
-  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  staffIdentity    PlatformStaffIdentity     @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_staff_fkey")
-  browserSession   BrowserSession            @relation(fields: [browserSessionId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_session_fkey")
+  actionDigest     String                   @map("action_digest") @db.Char(64)
+  tokenDigest      String                   @unique(map: "platform_mfa_step_up_evidence_token_digest_key") @map("token_digest") @db.Char(64)
+  verifiedAt       DateTime                 @map("verified_at") @db.Timestamptz(3)
+  expiresAt        DateTime                 @map("expires_at") @db.Timestamptz(3)
+  consumedAt       DateTime?                @map("consumed_at") @db.Timestamptz(3)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  staffIdentity    PlatformStaffIdentity    @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_staff_fkey")
+  browserSession   BrowserSession           @relation(fields: [browserSessionId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_session_fkey")
   challenge        PlatformWebAuthnChallenge @relation(fields: [challengeId], references: [id], onDelete: Restrict, map: "platform_mfa_step_up_evidence_challenge_fkey")
 
   @@index([staffIdentityId, expiresAt], map: "platform_mfa_step_up_evidence_staff_expiry_idx")
@@ -347,20 +349,20 @@ model PlatformMfaStepUpEvidence {
 }
 
 model PlatformRoleAssignment {
-  id                        String                       @id @default(uuid()) @db.Uuid
-  staffIdentityId           String                       @map("staff_identity_id") @db.Uuid
-  role                      PlatformRole
-  assignmentSource          PlatformRoleAssignmentSource @default(STAFF_GOVERNANCE) @map("assignment_source")
-  assignedByStaffIdentityId String?                      @map("assigned_by_staff_identity_id") @db.Uuid
-  assignmentReason          String                       @map("assignment_reason") @db.VarChar(500)
-  assignedAt                DateTime                     @default(now()) @map("assigned_at") @db.Timestamptz(3)
-  effectiveAt               DateTime                     @default(now()) @map("effective_at") @db.Timestamptz(3)
-  revokedByStaffIdentityId  String?                      @map("revoked_by_staff_identity_id") @db.Uuid
-  revokedAt                 DateTime?                    @map("revoked_at") @db.Timestamptz(3)
-  revocationReason          String?                      @map("revocation_reason") @db.VarChar(500)
-  staffIdentity             PlatformStaffIdentity        @relation("PlatformRoleTarget", fields: [staffIdentityId], references: [id], onDelete: Restrict)
-  assignedBy                PlatformStaffIdentity?       @relation("PlatformRoleAssigner", fields: [assignedByStaffIdentityId], references: [id], onDelete: Restrict)
-  revokedBy                 PlatformStaffIdentity?       @relation("PlatformRoleRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
+  id                       String             @id @default(uuid()) @db.Uuid
+  staffIdentityId          String             @map("staff_identity_id") @db.Uuid
+  role                     PlatformRole
+  assignmentSource         PlatformRoleAssignmentSource @default(STAFF_GOVERNANCE) @map("assignment_source")
+  assignedByStaffIdentityId String?            @map("assigned_by_staff_identity_id") @db.Uuid
+  assignmentReason         String             @map("assignment_reason") @db.VarChar(500)
+  assignedAt               DateTime           @default(now()) @map("assigned_at") @db.Timestamptz(3)
+  effectiveAt              DateTime           @default(now()) @map("effective_at") @db.Timestamptz(3)
+  revokedByStaffIdentityId String?            @map("revoked_by_staff_identity_id") @db.Uuid
+  revokedAt                DateTime?          @map("revoked_at") @db.Timestamptz(3)
+  revocationReason         String?            @map("revocation_reason") @db.VarChar(500)
+  staffIdentity            PlatformStaffIdentity @relation("PlatformRoleTarget", fields: [staffIdentityId], references: [id], onDelete: Restrict)
+  assignedBy               PlatformStaffIdentity? @relation("PlatformRoleAssigner", fields: [assignedByStaffIdentityId], references: [id], onDelete: Restrict)
+  revokedBy                PlatformStaffIdentity? @relation("PlatformRoleRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
 
   @@index([staffIdentityId, effectiveAt], map: "platform_role_assignments_staff_effective_idx")
   @@index([assignedByStaffIdentityId, assignedAt], map: "platform_role_assignments_assigner_idx")
@@ -377,25 +379,25 @@ enum EmailOutboxStatus {
 }
 
 model SupportGrantRequest {
-  id                         String                                 @id @default(uuid()) @db.Uuid
-  organizationId             String                                 @map("organization_id") @db.Uuid
-  requesterStaffIdentityId   String                                 @map("requester_staff_identity_id") @db.Uuid
-  caseReference              String                                 @map("case_reference") @db.VarChar(100)
-  reason                     String                                 @db.VarChar(500)
-  scope                      SupportGrantScope
-  requestedExpiresAt         DateTime                               @map("requested_expires_at") @db.Timestamptz(3)
-  status                     SupportGrantRequestStatus              @default(PENDING)
-  cancelledAt                DateTime?                              @map("cancelled_at") @db.Timestamptz(3)
-  cancelledByStaffIdentityId String?                                @map("cancelled_by_staff_identity_id") @db.Uuid
-  cancellationReason         String?                                @map("cancellation_reason") @db.VarChar(500)
-  createdAt                  DateTime                               @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                  DateTime                               @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  organization               Organization                           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  requester                  PlatformStaffIdentity                  @relation("SupportGrantRequester", fields: [requesterStaffIdentityId], references: [id], onDelete: Restrict)
-  cancelledBy                PlatformStaffIdentity?                 @relation("SupportGrantCanceller", fields: [cancelledByStaffIdentityId], references: [id], onDelete: Restrict)
-  approval                   SupportGrantApproval?
-  grant                      SupportGrant?
-  organizationMetadataScope  SupportGrantOrganizationMetadataScope?
+  id                       String                   @id @default(uuid()) @db.Uuid
+  organizationId           String                   @map("organization_id") @db.Uuid
+  requesterStaffIdentityId String                   @map("requester_staff_identity_id") @db.Uuid
+  caseReference            String                   @map("case_reference") @db.VarChar(100)
+  reason                   String                   @db.VarChar(500)
+  scope                    SupportGrantScope
+  requestedExpiresAt       DateTime                 @map("requested_expires_at") @db.Timestamptz(3)
+  status                   SupportGrantRequestStatus @default(PENDING)
+  cancelledAt              DateTime?                @map("cancelled_at") @db.Timestamptz(3)
+  cancelledByStaffIdentityId String?                @map("cancelled_by_staff_identity_id") @db.Uuid
+  cancellationReason       String?                  @map("cancellation_reason") @db.VarChar(500)
+  createdAt                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime                 @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization             Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  requester                PlatformStaffIdentity    @relation("SupportGrantRequester", fields: [requesterStaffIdentityId], references: [id], onDelete: Restrict)
+  cancelledBy              PlatformStaffIdentity?   @relation("SupportGrantCanceller", fields: [cancelledByStaffIdentityId], references: [id], onDelete: Restrict)
+  approval                 SupportGrantApproval?
+  grant                    SupportGrant?
+  organizationMetadataScope SupportGrantOrganizationMetadataScope?
 
   @@unique([id, organizationId], map: "support_grant_requests_id_org_key")
   @@index([organizationId, status, requestedExpiresAt], map: "support_grant_requests_org_status_expiry_idx")
@@ -404,15 +406,15 @@ model SupportGrantRequest {
 }
 
 model SupportGrantApproval {
-  id                      String                @id @default(uuid()) @db.Uuid
-  requestId               String                @unique(map: "support_grant_approvals_request_id_key") @map("request_id") @db.Uuid
-  approverStaffIdentityId String                @map("approver_staff_identity_id") @db.Uuid
-  decision                SupportGrantDecision
-  decisionReason          String                @map("decision_reason") @db.VarChar(500)
-  decidedAt               DateTime              @default(now()) @map("decided_at") @db.Timestamptz(3)
-  request                 SupportGrantRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  approver                PlatformStaffIdentity @relation("SupportGrantApprover", fields: [approverStaffIdentityId], references: [id], onDelete: Restrict)
-  grant                   SupportGrant?
+  id                    String                @id @default(uuid()) @db.Uuid
+  requestId             String                @unique(map: "support_grant_approvals_request_id_key") @map("request_id") @db.Uuid
+  approverStaffIdentityId String              @map("approver_staff_identity_id") @db.Uuid
+  decision              SupportGrantDecision
+  decisionReason        String                @map("decision_reason") @db.VarChar(500)
+  decidedAt             DateTime              @default(now()) @map("decided_at") @db.Timestamptz(3)
+  request               SupportGrantRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  approver              PlatformStaffIdentity @relation("SupportGrantApprover", fields: [approverStaffIdentityId], references: [id], onDelete: Restrict)
+  grant                 SupportGrant?
 
   @@unique([id, requestId], map: "support_grant_approvals_id_request_key")
   @@index([approverStaffIdentityId, decidedAt], map: "support_grant_approvals_approver_time_idx")
@@ -420,18 +422,18 @@ model SupportGrantApproval {
 }
 
 model SupportGrant {
-  id                        String                                 @id @default(uuid()) @db.Uuid
-  requestId                 String                                 @unique(map: "support_grants_request_id_key") @map("request_id") @db.Uuid
-  approvalId                String                                 @unique(map: "support_grants_approval_id_key") @map("approval_id") @db.Uuid
-  effectiveAt               DateTime                               @default(now()) @map("effective_at") @db.Timestamptz(3)
-  expiresAt                 DateTime                               @map("expires_at") @db.Timestamptz(3)
-  revokedAt                 DateTime?                              @map("revoked_at") @db.Timestamptz(3)
-  revokedByStaffIdentityId  String?                                @map("revoked_by_staff_identity_id") @db.Uuid
-  revocationReason          String?                                @map("revocation_reason") @db.VarChar(500)
-  createdAt                 DateTime                               @default(now()) @map("created_at") @db.Timestamptz(3)
-  request                   SupportGrantRequest                    @relation(fields: [requestId], references: [id], onDelete: Restrict)
-  approval                  SupportGrantApproval                   @relation(fields: [approvalId, requestId], references: [id, requestId], onDelete: Restrict)
-  revokedBy                 PlatformStaffIdentity?                 @relation("SupportGrantRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
+  id                       String                @id @default(uuid()) @db.Uuid
+  requestId                String                @unique(map: "support_grants_request_id_key") @map("request_id") @db.Uuid
+  approvalId               String                @unique(map: "support_grants_approval_id_key") @map("approval_id") @db.Uuid
+  effectiveAt              DateTime              @default(now()) @map("effective_at") @db.Timestamptz(3)
+  expiresAt                DateTime              @map("expires_at") @db.Timestamptz(3)
+  revokedAt                DateTime?             @map("revoked_at") @db.Timestamptz(3)
+  revokedByStaffIdentityId String?               @map("revoked_by_staff_identity_id") @db.Uuid
+  revocationReason         String?               @map("revocation_reason") @db.VarChar(500)
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  request                  SupportGrantRequest   @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  approval                 SupportGrantApproval  @relation(fields: [approvalId, requestId], references: [id, requestId], onDelete: Restrict)
+  revokedBy                PlatformStaffIdentity? @relation("SupportGrantRevoker", fields: [revokedByStaffIdentityId], references: [id], onDelete: Restrict)
   organizationMetadataScope SupportGrantOrganizationMetadataScope?
 
   @@unique([id, requestId], map: "support_grants_id_request_key")
@@ -441,14 +443,14 @@ model SupportGrant {
 }
 
 model SupportGrantOrganizationMetadataScope {
-  grantId        String                    @id @map("grant_id") @db.Uuid
-  requestId      String                    @map("request_id") @db.Uuid
-  organizationId String                    @map("organization_id") @db.Uuid
-  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  grant          SupportGrant              @relation(fields: [grantId, requestId], references: [id, requestId], onDelete: Restrict)
-  request        SupportGrantRequest       @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: Restrict)
-  organization   Organization              @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  accessEvents   SupportGrantAccessEvent[]
+  grantId       String                   @id @map("grant_id") @db.Uuid
+  requestId     String                   @map("request_id") @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  grant         SupportGrant             @relation(fields: [grantId, requestId], references: [id, requestId], onDelete: Restrict)
+  request       SupportGrantRequest      @relation(fields: [requestId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  organization  Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  accessEvents  SupportGrantAccessEvent[]
 
   @@unique([grantId, requestId], map: "support_grant_org_metadata_scopes_grant_request_key")
   @@unique([grantId, organizationId], map: "support_grant_org_metadata_scopes_grant_org_key")
@@ -457,15 +459,15 @@ model SupportGrantOrganizationMetadataScope {
 }
 
 model SupportGrantAccessEvent {
-  id                        String                                @id @default(uuid()) @db.Uuid
-  grantId                   String                                @map("grant_id") @db.Uuid
-  organizationId            String                                @map("organization_id") @db.Uuid
-  actorStaffIdentityId      String                                @map("actor_staff_identity_id") @db.Uuid
-  scope                     SupportGrantScope
-  requestCorrelationId      String?                               @map("request_correlation_id") @db.VarChar(128)
-  occurredAt                DateTime                              @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  id                    String                              @id @default(uuid()) @db.Uuid
+  grantId               String                              @map("grant_id") @db.Uuid
+  organizationId        String                              @map("organization_id") @db.Uuid
+  actorStaffIdentityId  String                              @map("actor_staff_identity_id") @db.Uuid
+  scope                 SupportGrantScope
+  requestCorrelationId  String?                             @map("request_correlation_id") @db.VarChar(128)
+  occurredAt            DateTime                            @default(now()) @map("occurred_at") @db.Timestamptz(3)
   organizationMetadataScope SupportGrantOrganizationMetadataScope @relation(fields: [grantId, organizationId], references: [grantId, organizationId], onDelete: Restrict)
-  actor                     PlatformStaffIdentity                 @relation("SupportGrantAccessActor", fields: [actorStaffIdentityId], references: [id], onDelete: Restrict)
+  actor                 PlatformStaffIdentity               @relation("SupportGrantAccessActor", fields: [actorStaffIdentityId], references: [id], onDelete: Restrict)
 
   @@index([grantId, occurredAt], map: "support_grant_access_events_grant_time_idx")
   @@index([organizationId, occurredAt], map: "support_grant_access_events_org_time_idx")
@@ -474,22 +476,22 @@ model SupportGrantAccessEvent {
 }
 
 model EmailOutboxMessage {
-  id                   String            @id @default(uuid()) @db.Uuid
-  recipientEmail       String            @map("recipient_email") @db.VarChar(320)
-  templateKey          String            @map("template_key") @db.VarChar(100)
-  payloadCiphertext    Bytes             @map("payload_ciphertext") @db.ByteA
-  encryptionKeyVersion String            @map("encryption_key_version") @db.VarChar(64)
-  status               EmailOutboxStatus @default(PENDING)
-  attemptCount         Int               @default(0) @map("attempt_count")
-  maxAttempts          Int               @default(8) @map("max_attempts")
-  availableAt          DateTime          @default(now()) @map("available_at") @db.Timestamptz(3)
-  lockedAt             DateTime?         @map("locked_at") @db.Timestamptz(3)
-  lockToken            String?           @map("lock_token") @db.Uuid
-  sentAt               DateTime?         @map("sent_at") @db.Timestamptz(3)
-  providerMessageId    String?           @map("provider_message_id") @db.VarChar(255)
-  lastErrorCode        String?           @map("last_error_code") @db.VarChar(100)
-  createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt            DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                    String           @id @default(uuid()) @db.Uuid
+  recipientEmail        String           @map("recipient_email") @db.VarChar(320)
+  templateKey           String           @map("template_key") @db.VarChar(100)
+  payloadCiphertext     Bytes            @map("payload_ciphertext") @db.ByteA
+  encryptionKeyVersion  String           @map("encryption_key_version") @db.VarChar(64)
+  status                EmailOutboxStatus @default(PENDING)
+  attemptCount          Int              @default(0) @map("attempt_count")
+  maxAttempts           Int              @default(8) @map("max_attempts")
+  availableAt           DateTime         @default(now()) @map("available_at") @db.Timestamptz(3)
+  lockedAt              DateTime?        @map("locked_at") @db.Timestamptz(3)
+  lockToken             String?          @map("lock_token") @db.Uuid
+  sentAt                DateTime?        @map("sent_at") @db.Timestamptz(3)
+  providerMessageId     String?          @map("provider_message_id") @db.VarChar(255)
+  lastErrorCode         String?          @map("last_error_code") @db.VarChar(100)
+  createdAt             DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([status, availableAt, createdAt], map: "email_outbox_claim_idx")
   @@index([status, lockedAt], map: "email_outbox_lease_idx")
@@ -497,14 +499,14 @@ model EmailOutboxMessage {
 }
 
 model AuthRateLimitBucket {
-  bucketKeyDigest String    @id @map("bucket_key_digest") @db.Char(64)
-  keyVersion      String    @map("key_version") @db.VarChar(64)
-  windowStartedAt DateTime  @map("window_started_at") @db.Timestamptz(3)
-  hitCount        Int       @map("hit_count")
+  bucketKeyDigest String   @id @map("bucket_key_digest") @db.Char(64)
+  keyVersion      String   @map("key_version") @db.VarChar(64)
+  windowStartedAt DateTime @map("window_started_at") @db.Timestamptz(3)
+  hitCount        Int      @map("hit_count")
   blockedUntil    DateTime? @map("blocked_until") @db.Timestamptz(3)
-  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expiresAt       DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([expiresAt], map: "auth_rate_limit_buckets_expiry_idx")
   @@map("auth_rate_limit_buckets")
@@ -527,20 +529,20 @@ enum SecurityAuditOutcome {
 }
 
 model SecurityAuditEvent {
-  id                   String                   @id @default(uuid()) @db.Uuid
-  actorDomain          SecurityAuditActorDomain @map("actor_domain")
-  actorUserId          String?                  @map("actor_user_id") @db.Uuid
-  actorStaffIdentityId String?                  @map("actor_staff_identity_id") @db.Uuid
-  organizationId       String?                  @map("organization_id") @db.Uuid
-  sessionId            String?                  @map("session_id") @db.Uuid
-  eventType            String                   @map("event_type") @db.VarChar(128)
-  targetType           String?                  @map("target_type") @db.VarChar(64)
-  targetId             String?                  @map("target_id") @db.VarChar(128)
-  outcome              SecurityAuditOutcome
-  reasonCode           String?                  @map("reason_code") @db.VarChar(64)
-  requestId            String?                  @map("request_id") @db.VarChar(128)
-  metadata             Json                     @default("{}") @db.JsonB
-  occurredAt           DateTime                 @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  id                     String                  @id @default(uuid()) @db.Uuid
+  actorDomain            SecurityAuditActorDomain @map("actor_domain")
+  actorUserId            String?                 @map("actor_user_id") @db.Uuid
+  actorStaffIdentityId   String?                 @map("actor_staff_identity_id") @db.Uuid
+  organizationId         String?                 @map("organization_id") @db.Uuid
+  sessionId              String?                 @map("session_id") @db.Uuid
+  eventType              String                  @map("event_type") @db.VarChar(128)
+  targetType             String?                 @map("target_type") @db.VarChar(64)
+  targetId               String?                 @map("target_id") @db.VarChar(128)
+  outcome                SecurityAuditOutcome
+  reasonCode             String?                 @map("reason_code") @db.VarChar(64)
+  requestId              String?                 @map("request_id") @db.VarChar(128)
+  metadata               Json                    @default("{}") @db.JsonB
+  occurredAt             DateTime                @default(now()) @map("occurred_at") @db.Timestamptz(3)
 
   @@index([organizationId, occurredAt(sort: Desc)], map: "security_audit_events_org_occurred_idx")
   @@index([actorUserId, occurredAt(sort: Desc)], map: "security_audit_events_user_occurred_idx")
@@ -549,6 +551,7 @@ model SecurityAuditEvent {
   @@index([requestId], map: "security_audit_events_request_idx")
   @@map("security_audit_events")
 }
+
 
 enum PlatformBootstrapStatus {
   UNINITIALIZED
@@ -559,27 +562,27 @@ enum PlatformBootstrapStatus {
 }
 
 model PlatformBootstrapState {
-  singletonKey         Int                     @id @default(1) @map("singleton_key") @db.SmallInt
-  status               PlatformBootstrapStatus @default(UNINITIALIZED)
-  completedAt          DateTime?               @map("completed_at") @db.Timestamptz(3)
-  ownerStaffIdentityId String?                 @map("owner_staff_identity_id") @db.Uuid
-  updatedAt            DateTime                @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
-  ownerStaffIdentity   PlatformStaffIdentity?  @relation(fields: [ownerStaffIdentityId], references: [id], onDelete: Restrict)
+  singletonKey          Int                   @id @default(1) @map("singleton_key") @db.SmallInt
+  status                PlatformBootstrapStatus @default(UNINITIALIZED)
+  completedAt           DateTime?             @map("completed_at") @db.Timestamptz(3)
+  ownerStaffIdentityId  String?               @map("owner_staff_identity_id") @db.Uuid
+  updatedAt             DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ownerStaffIdentity    PlatformStaffIdentity? @relation(fields: [ownerStaffIdentityId], references: [id], onDelete: Restrict)
 
   @@map("platform_bootstrap_state")
 }
 
 model PlatformBootstrapChallenge {
-  id              String                @id @default(uuid()) @db.Uuid
-  attemptId       String                @unique(map: "platform_bootstrap_challenges_attempt_id_key") @map("attempt_id") @db.Uuid
-  candidateUserId String                @map("candidate_user_id") @db.Uuid
-  staffIdentityId String                @map("staff_identity_id") @db.Uuid
-  challengeDigest String                @unique(map: "platform_bootstrap_challenges_digest_key") @map("challenge_digest") @db.Char(64)
-  expiresAt       DateTime              @map("expires_at") @db.Timestamptz(3)
-  consumedAt      DateTime?             @map("consumed_at") @db.Timestamptz(3)
-  createdAt       DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
-  candidateUser   User                  @relation(fields: [candidateUserId], references: [id], onDelete: Restrict)
-  staffIdentity   PlatformStaffIdentity @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
+  id                String                @id @default(uuid()) @db.Uuid
+  attemptId         String                @unique(map: "platform_bootstrap_challenges_attempt_id_key") @map("attempt_id") @db.Uuid
+  candidateUserId   String                @map("candidate_user_id") @db.Uuid
+  staffIdentityId   String                @map("staff_identity_id") @db.Uuid
+  challengeDigest   String                @unique(map: "platform_bootstrap_challenges_digest_key") @map("challenge_digest") @db.Char(64)
+  expiresAt         DateTime              @map("expires_at") @db.Timestamptz(3)
+  consumedAt        DateTime?             @map("consumed_at") @db.Timestamptz(3)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  candidateUser     User                  @relation(fields: [candidateUserId], references: [id], onDelete: Restrict)
+  staffIdentity     PlatformStaffIdentity @relation(fields: [staffIdentityId], references: [id], onDelete: Restrict)
 
   @@index([candidateUserId, expiresAt], map: "platform_bootstrap_challenges_candidate_expiry_idx")
   @@index([staffIdentityId, expiresAt], map: "platform_bootstrap_challenges_staff_expiry_idx")
