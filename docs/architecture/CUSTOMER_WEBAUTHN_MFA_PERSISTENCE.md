@@ -1,6 +1,6 @@
 # CUSTOMER WebAuthn MFA and Step-Up Persistence
 
-**Status:** CUSTOMER credential, challenge, and purpose-bound step-up evidence persistence plus an internal transactional evidence-consumption service are implemented. WebAuthn verification, challenge orchestration, enrollment/authentication HTTP routes, and adoption by high-risk mutation services remain pending.  
+**Status:** CUSTOMER credential, challenge, and purpose-bound step-up evidence persistence, an internal transactional evidence-consumption service, and an internal cryptographic registration/assertion verifier are implemented. Challenge orchestration, enrollment/authentication HTTP routes, and adoption by high-risk mutation services remain pending.  
 **Scope:** CUSTOMER user credentials and tenant/session-bound MFA evidence.  
 **Security boundary:** CUSTOMER MFA uses dedicated tables and never reuses PLATFORM credential, challenge, or evidence records.
 
@@ -65,14 +65,15 @@ Implemented in this increment:
 - Immutable credential/challenge/evidence claims, monotonic counters, terminal revocation, one-time consumption, and append-only history.
 - PostgreSQL integration tests for tenant/session binding, challenge purpose, expiry, counter monotonicity, evidence matching, and replay/concurrency denial.
 - Internal `CustomerMfaStepUpService.consume` revalidates the exact active CUSTOMER session and membership, verifies purpose/action digest and authorization policy, consumes evidence once, and writes the audit event in the caller transaction.
+- Internal `CustomerWebAuthnVerifier` uses the pinned `@simplewebauthn/server` implementation for registration and assertion cryptographic verification, exact configured RP ID/origin values, mandatory user verification, ES256/RS256 registration algorithms, a 64 KiB response bound, digest-only challenge matching, and validated normalized credential/assertion results.
+- CUSTOMER relying-party settings use a separate explicit environment namespace (`KIVORA_CUSTOMER_WEBAUTHN_*`) and fail closed when missing or invalid.
 
 Still pending:
 
-1. Server-side WebAuthn registration and assertion verification using the shared cryptographic verifier contract.
-2. CUSTOMER challenge issuance and one-time consumption services.
-3. Credential enrollment and authentication endpoints with exact Origin and session-cookie protections.
-4. Purpose/action canonicalization and step-up evidence issuance.
-5. Adopt the internal consumption service in each high-risk mutation service so evidence consumption, mutation, and audit event commit or roll back together.
-6. Customer recovery and credential-loss workflows with independently governed recovery controls.
+1. CUSTOMER challenge issuance, database-bound one-time consumption, and live session/membership revalidation orchestration.
+2. Credential enrollment and authentication endpoints with exact Origin and session-cookie protections.
+3. Purpose/action canonicalization and step-up evidence issuance.
+4. Adopt the internal consumption service in each high-risk mutation service so evidence consumption, mutation, and audit event commit or roll back together.
+5. Customer recovery and credential-loss workflows with independently governed recovery controls.
 
 No CUSTOMER MFA endpoint is mounted by this increment. No high-risk membership, ownership, or credential mutation route is exposed. The step-up consumption service is transaction-bound. Callers should first read target membership details without locking them, call the service (which locks the session, user, organization, and current membership), then lock and revalidate the target membership before mutating it. This consistent lock order avoids resource/session lock inversion and ensures the action digest is based on the actual target. On denial, callers must commit the denial audit result without performing the mutation, then return the HTTP denial outside the transaction; throwing inside the transaction would roll back the denial audit. On success, the protected mutation and evidence consumption must commit in the same transaction. The existing authorization policy continues to deny high-risk operations unless a trusted server-side step-up decision is supplied; clients cannot assert that evidence themselves.
