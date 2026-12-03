@@ -308,7 +308,7 @@ describe('CUSTOMER WebAuthn and step-up persistence', { skip: !databaseUrl, time
   });
 
   testCase('rejects evidence with a different purpose, action digest, or excessive lifetime', async () => {
-    const context = await createCustomerContext('customer-mfa-evidence-binding');
+    const context = await createCustomerContext('cust-mfa-ev-binding');
     const challenge = await prisma.customerWebAuthnChallenge.create({
       data: challengeData(context, {
         purpose: 'ROLE_ASSIGN',
@@ -355,7 +355,7 @@ describe('CUSTOMER WebAuthn and step-up persistence', { skip: !databaseUrl, time
   });
 
   testCase('consumes step-up evidence once and preserves it as immutable history', async () => {
-    const context = await createCustomerContext('customer-mfa-evidence-consume');
+    const context = await createCustomerContext('cust-mfa-ev-consume');
     const challenge = await prisma.customerWebAuthnChallenge.create({
       data: challengeData(context, {
         purpose: 'CREDENTIAL_REVOKE',
