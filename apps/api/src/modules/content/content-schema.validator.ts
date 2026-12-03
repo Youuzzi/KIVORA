@@ -78,6 +78,14 @@ function isCanonicalDate(value: string): boolean {
   }
 }
 
+function isCanonicalDateTime(value: string): boolean {
+  try {
+    return value.endsWith('Z') && new Date(value).toISOString() === value;
+  } catch {
+    return false;
+  }
+}
+
 function validateFieldValue(field: ContentFieldDefinition, value: unknown): void {
   switch (field.kind) {
     case 'short_text':
@@ -134,9 +142,7 @@ function validateFieldValue(field: ContentFieldDefinition, value: unknown): void
     case 'datetime':
       if (
         typeof value !== 'string' ||
-        !value.endsWith('Z') ||
-        !Number.isFinite(Date.parse(value)) ||
-        new Date(value).toISOString() !== value
+        !isCanonicalDateTime(value)
       ) {
         invalidContent('Field "' + field.key + '" must be a canonical UTC ISO datetime.');
       }
