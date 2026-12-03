@@ -137,7 +137,8 @@ export function normalizeCustomerMfaStepUpAction(
       break;
     case 'CREDENTIAL_ROTATE':
     case 'CREDENTIAL_REVOKE':
-      permission = action.purpose === 'CREDENTIAL_ROTATE' ? 'credential.rotate' : 'credential.revoke';
+      permission =
+        action.purpose === 'CREDENTIAL_ROTATE' ? 'credential.rotate' : 'credential.revoke';
       if (normalizeUuid(action.credentialOwnerUserId) !== actorUserId) {
         throw new BadRequestException('Customer credentials can only be managed by their owner.');
       }
