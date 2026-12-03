@@ -20,6 +20,7 @@ interface SessionRecord {
   platform_staff_identity_id: string | null;
   idle_expires_at: Date;
   absolute_expires_at: Date;
+  last_seen_at: Date;
   revoked_at: Date | null;
   user_status: string;
 }
@@ -60,6 +61,7 @@ export class SessionPrincipalResolver {
              session."platform_staff_identity_id",
              session."idle_expires_at",
              session."absolute_expires_at",
+             session."last_seen_at",
              session."revoked_at",
              account."status" AS "user_status",
              membership."id" AS "membership_id",
@@ -74,8 +76,7 @@ export class SessionPrincipalResolver {
              ON membership."organization_id" = organization."id"
              AND membership."user_id" = account."id"
            WHERE session."token_digest" = $1::char(64)
-             AND session."principal_domain" = 'CUSTOMER'
-           FOR UPDATE OF session, account, organization, membership`,
+             AND session."principal_domain" = 'CUSTOMER'`,
           tokenDigest,
         );
 
@@ -99,22 +100,48 @@ export class SessionPrincipalResolver {
           throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
         }
 
-        await transaction.$executeRawUnsafe(
-          `UPDATE "browser_sessions"
-           SET
-             "last_seen_at" = $2,
-             "idle_expires_at" = LEAST(
-               $2::timestamptz + INTERVAL '30 minutes',
-               "absolute_expires_at"
-             )
-           WHERE "id" = $1::uuid
-             AND "revoked_at" IS NULL
-             AND "idle_expires_at" > $2
-             AND "absolute_expires_at" > $2
-             AND "last_seen_at" <= $2::timestamptz - INTERVAL '5 minutes'`,
-          session.id,
-          now,
-        );
+        const idleRefreshDue =
+          session.last_seen_at.getTime() <= now.getTime() - 5 * 60 * 1000;
+        if (idleRefreshDue) {
+          const updatedCount = await transaction.$executeRawUnsafe(
+            `UPDATE "browser_sessions"
+             SET
+               "last_seen_at" = $2,
+               "idle_expires_at" = LEAST(
+                 $2::timestamptz + INTERVAL '30 minutes',
+                 "absolute_expires_at"
+               )
+             WHERE "id" = $1::uuid
+               AND "revoked_at" IS NULL
+               AND "idle_expires_at" > $2
+               AND "absolute_expires_at" > $2
+               AND "last_seen_at" <= $2::timestamptz - INTERVAL '5 minutes'`,
+            session.id,
+            now,
+          );
+
+          if (updatedCount === 0) {
+            const currentSessions = await transaction.$queryRawUnsafe<
+              Array<{
+                idle_expires_at: Date;
+                absolute_expires_at: Date;
+                revoked_at: Date | null;
+              }>
+            >(
+              'SELECT "idle_expires_at", "absolute_expires_at", "revoked_at" FROM "browser_sessions" WHERE "id" = $1::uuid',
+              session.id,
+            );
+            const current = currentSessions[0];
+            if (
+              !current ||
+              current.revoked_at !== null ||
+              current.idle_expires_at <= now ||
+              current.absolute_expires_at <= now
+            ) {
+              throw new UnauthorizedException(INVALID_SESSION_MESSAGE);
+            }
+          }
+        }
 
         return {
           domain: 'CUSTOMER',
