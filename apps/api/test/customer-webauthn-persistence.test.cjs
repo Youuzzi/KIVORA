@@ -10,7 +10,7 @@ const { SecurityAuditService } = require('../dist/modules/audit/security-audit.s
 const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
 
-describe('CUSTOMER WebAuthn and step-up persistence', { skip: !databaseUrl, timeout: 120000 }, () => {
+describe('CUSTOMER WebAuthn persistence', { skip: !databaseUrl, timeout: 120000 }, () => {
   const prisma = new PrismaClient();
   const organizationLifecycle = new OrganizationLifecycleService(
     prisma,
@@ -307,7 +307,7 @@ describe('CUSTOMER WebAuthn and step-up persistence', { skip: !databaseUrl, time
     assert.equal(evidence.consumedAt, null);
   });
 
-  testCase('rejects evidence with a different purpose, action digest, or excessive lifetime', async () => {
+  testCase('rejects mismatched evidence purpose, action digest, or lifetime', async () => {
     const context = await createCustomerContext('cust-mfa-ev-binding');
     const challenge = await prisma.customerWebAuthnChallenge.create({
       data: challengeData(context, {
