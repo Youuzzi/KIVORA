@@ -67,7 +67,11 @@ function assertExactKeys(
 }
 
 function isIntegerInRange(value: unknown, minimum: number, maximum: number): value is number {
-  return Number.isSafeInteger(value) && (value as number) >= minimum && (value as number) <= maximum;
+  return (
+    Number.isSafeInteger(value) &&
+    (value as number) >= minimum &&
+    (value as number) <= maximum
+  );
 }
 
 function isCanonicalDate(value: string): boolean {
@@ -112,7 +116,9 @@ function validateFieldValue(field: ContentFieldDefinition, value: unknown): void
         (field.min !== undefined && value < field.min) ||
         (field.max !== undefined && value > field.max)
       ) {
-        invalidContent('Field "' + field.key + '" must be an integer within its configured bounds.');
+        invalidContent(
+          'Field "' + field.key + '" must be an integer within its configured bounds.',
+        );
       }
       return;
     case 'decimal':
@@ -122,7 +128,9 @@ function validateFieldValue(field: ContentFieldDefinition, value: unknown): void
         (field.min !== undefined && value < field.min) ||
         (field.max !== undefined && value > field.max)
       ) {
-        invalidContent('Field "' + field.key + '" must be a finite number within its configured bounds.');
+        invalidContent(
+          'Field "' + field.key + '" must be a finite number within its configured bounds.',
+        );
       }
       return;
     case 'boolean':
@@ -173,7 +181,11 @@ export class ContentSchemaValidator {
     }
 
     assertExactKeys(input, ['fields'], 'Content field schema');
-    if (!Array.isArray(input.fields) || input.fields.length < 1 || input.fields.length > MAX_FIELDS) {
+    if (
+      !Array.isArray(input.fields) ||
+      input.fields.length < 1 ||
+      input.fields.length > MAX_FIELDS
+    ) {
       invalidSchema('A content type must define between 1 and ' + MAX_FIELDS + ' fields.');
     }
 
@@ -309,7 +321,9 @@ export class ContentSchemaValidator {
         try {
           validateFieldValue(field, field.defaultValue);
         } catch {
-          invalidSchema('Field "' + field.key + '" has a default value that does not match its kind.');
+          invalidSchema(
+            'Field "' + field.key + '" has a default value that does not match its kind.',
+          );
         }
       }
 
