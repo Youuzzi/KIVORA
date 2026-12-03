@@ -142,7 +142,10 @@ export default function ContentLibraryPreviewPage() {
             <span className="content-preview-action">＋ New entry · Preview only</span>
           </section>
 
-          <section className="metric-grid content-library-metrics" aria-label="Sample content metrics">
+          <section
+            className="metric-grid content-library-metrics"
+            aria-label="Sample content metrics"
+          >
             <article className="metric-card">
               <div className="metric-topline">
                 <span>All entries</span>
@@ -188,7 +191,11 @@ export default function ContentLibraryPreviewPage() {
             <div className="content-library-controls">
               <label className="content-search">
                 <span aria-hidden="true">⌕</span>
-                <input type="search" placeholder="Search entries" aria-label="Search sample entries" />
+                <input
+                  type="search"
+                  placeholder="Search entries"
+                  aria-label="Search sample entries"
+                />
               </label>
               <div className="content-filter-chips" aria-label="Sample filters">
                 <span className="selected">All content</span>
@@ -221,7 +228,11 @@ export default function ContentLibraryPreviewPage() {
                       <td>{entry.author}</td>
                       <td>{entry.updated}</td>
                       <td>
-                        <span className={'content-status ' + entry.status.toLowerCase().replaceAll(' ', '-')}>
+                        <span
+                          className={
+                            'content-status ' + entry.status.toLowerCase().replaceAll(' ', '-')
+                          }
+                        >
                           <i />
                           {entry.status}
                         </span>
