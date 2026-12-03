@@ -99,7 +99,7 @@ describe('CUSTOMER WebAuthn orchestration', { skip: !databaseUrl, timeout: 18000
     });
     const organization = await organizationLifecycle.createOrganizationWithOwner({
       ownerUserId: user.id,
-      slug: label + '-' + randomUUID(),
+      slug: label.slice(0, 20) + '-' + randomUUID(),
       displayName: label + ' Workspace',
     });
     const now = new Date();
@@ -171,10 +171,7 @@ describe('CUSTOMER WebAuthn orchestration', { skip: !databaseUrl, timeout: 18000
     async () => {
       const context = await createPrincipal('customer-webauthn-begin');
       const credential = await createCredential(context);
-      const started = await service.beginAuthentication(
-        context.principal,
-        action(context.user.id),
-      );
+      const started = await service.beginAuthentication(context.principal, action(context.user.id));
       const challenge = await prisma.customerWebAuthnChallenge.findUniqueOrThrow({
         where: { id: started.challengeId },
       });
