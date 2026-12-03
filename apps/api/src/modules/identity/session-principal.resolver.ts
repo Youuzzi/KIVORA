@@ -128,7 +128,9 @@ export class SessionPrincipalResolver {
                 revoked_at: Date | null;
               }>
             >(
-              'SELECT "idle_expires_at", "absolute_expires_at", "revoked_at" FROM "browser_sessions" WHERE "id" = $1::uuid',
+              `SELECT "idle_expires_at", "absolute_expires_at", "revoked_at"
+               FROM "browser_sessions"
+               WHERE "id" = $1::uuid`,
               session.id,
             );
             const current = currentSessions[0];
