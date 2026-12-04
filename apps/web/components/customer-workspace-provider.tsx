@@ -123,6 +123,7 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
     );
   }
 
+  const { session: currentSession, organization: currentOrganization } = contextValue;
   const isContentActive = pathname.startsWith('/workspace/content');
 
   return (
@@ -134,11 +135,11 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
           </a>
           <div className="customer-workspace-identity">
             <span className="customer-workspace-avatar">
-              {organization.displayName.slice(0, 1).toUpperCase()}
+              {currentOrganization.displayName.slice(0, 1).toUpperCase()}
             </span>
             <span>
-              <strong>{organization.displayName}</strong>
-              <small>{organization.slug}</small>
+              <strong>{currentOrganization.displayName}</strong>
+              <small>{currentOrganization.slug}</small>
             </span>
           </div>
           <p className="customer-workspace-label">WORKSPACE</p>
@@ -159,10 +160,10 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
             </a>
           </nav>
           <div className="customer-workspace-sidebar-bottom">
-            <span className="customer-role-chip">{session.role}</span>
+            <span className="customer-role-chip">{currentSession.role}</span>
             <div className="customer-account-row">
               <span className="customer-account-avatar">
-                {session.role.slice(0, 2)}
+                {currentSession.role.slice(0, 2)}
               </span>
               <span>
                 <strong>Customer account</strong>
@@ -179,7 +180,7 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
           <header className="customer-workspace-topbar">
             <div>
               <span>YOUR WORKSPACE</span>
-              <strong>{organization.displayName}</strong>
+              <strong>{currentOrganization.displayName}</strong>
             </div>
             <span className="customer-session-indicator"><i /> Secure session</span>
           </header>
