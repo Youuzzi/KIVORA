@@ -86,7 +86,26 @@ export function customerApiUrl(path: string): string {
 
   const base = validatedApiBase();
   const basePath = base.pathname.replace(/\/$/, '');
-  const target = new URL(path, base);
+  const rawPath = path.split('?', 1)[0] ?? '';
+  let rawSegments: string[];
+  try {
+    rawSegments = rawPath.split('/').map((segment) => decodeURIComponent(segment));
+  } catch {
+    throw new TypeError('Customer API path contains invalid encoding.');
+  }
+  if (
+    rawSegments.some(
+      (segment) =>
+        segment === '.' ||
+        segment === '..' ||
+        segment.includes('/') ||
+        segment.includes('\\\\'),
+    )
+  ) {
+    throw new TypeError('Customer API path contains an invalid path segment.');
+  }
+
+  const target = new URL(basePath + path, base.origin);
 
   if (target.origin !== base.origin || target.hash) {
     throw new TypeError('Customer API paths must remain on the configured API origin.');
