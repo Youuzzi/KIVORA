@@ -103,3 +103,8 @@
 ## Roadmap change control
 
 Changes to stage ordering, release gates, or security-critical scope should be documented in the relevant ADR or roadmap PR. A stage may be split into smaller milestones; avoid marking a stage complete based only on merged code.
+
+
+### CUSTOMER workspace integration (frontend)
+
+The authenticated CUSTOMER shell and first content-authoring flows are being integrated against the versioned API: login/session/logout, organization context, content type listing/creation, entry listing/creation/editing, immutable revision saves, and editorial transitions. This milestone is not complete until frontend CI build/typecheck/tests pass, browser-level coverage verifies cookie/origin behavior and tenant-denial states, and the post-merge main CI run is green. Media management, schema migrations after entries exist, public delivery, and scheduling remain separate milestones.

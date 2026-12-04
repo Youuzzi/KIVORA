@@ -5,7 +5,10 @@ export default function HomePage() {
         <a className="wordmark" href="/" aria-label="KIVORA home">
           KIVORA<span>.</span>
         </a>
-        <span className="status">FOUNDATION PREVIEW</span>
+        <div className="customer-landing-actions">
+          <span className="status">FOUNDATION PREVIEW</span>
+          <a className="customer-login-nav" href="/login">Customer sign in ↗</a>
+        </div>
       </nav>
       <section className="hero">
         <p className="eyebrow">CONTENT, WITHOUT THE COUPLING</p>

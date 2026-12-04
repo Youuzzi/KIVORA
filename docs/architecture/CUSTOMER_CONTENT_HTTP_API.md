@@ -2,7 +2,7 @@
 
 ## Status and boundary
 
-The authenticated CUSTOMER authoring API is mounted under the versioned prefix /api/v1. These routes are not public content-delivery endpoints. Every route is protected by the existing CUSTOMER session guard and derives tenant scope exclusively from the resolved CUSTOMER principal.
+The authenticated CUSTOMER authoring API is mounted under the versioned prefix /api/v1 and is consumed by the authenticated `/workspace/**` frontend. These routes are not public content-delivery endpoints. Every route is protected by the existing CUSTOMER session guard and derives tenant scope exclusively from the resolved CUSTOMER principal.
 
 The browser must send the host-only CUSTOMER session cookie. Bearer tokens are not accepted. State-changing methods require an exact allowlisted Origin. All responses use Cache-Control: private, no-store. The frontend must not send an organization identifier as an authority source.
 
@@ -53,7 +53,7 @@ Expected revision/schema versions are mandatory on writes that can race. Stale w
 - Media fields, media ownership, upload, and cleanup.
 - Explicit schema migration once a type has entries.
 - Scheduled publishing and public published-only delivery API.
-- Frontend API adapter, authenticated workspace routes, and browser E2E.
+- Browser-level E2E across the web/API origin and cookie boundary, including tenant-denial and role-permission cases.
 - API rate-limit policy for content authoring after abuse/threat modeling.
 
 Do not use these management endpoints as a public delivery API. Drafts and revisions must remain private until a separate published-only delivery contract is implemented.

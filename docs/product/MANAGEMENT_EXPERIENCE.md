@@ -84,4 +84,22 @@ The page is a frontend design deliverable only; no authenticated settings route 
 
 An interactive entry-editor design preview is available at `/preview/workspace/content/new`, linked from the content library. It demonstrates the intended authoring hierarchy: title and slug, excerpt, body, publishing state, content type, author, revision context, and search metadata. Sample title, slug, excerpt, body, and SEO fields can be edited in local component state, with a live sample rendering. No data is persisted, and save/publish controls are deliberately disabled. No account, session, permission check, scheduling, revision creation, or backend request is performed.
 
-The preview is a UX artifact only. Tenant-scoped persistence, immutable revision history, typed schema validation, internal authoring services, tenant/RBAC checks, and transactional audit behavior are being delivered as backend foundations. Production authoring still waits for authenticated HTTP/API integration, media ownership checks, and end-to-end tests.
+The preview is a UX artifact only. Tenant-scoped persistence, immutable revision history, typed schema validation, internal authoring services, tenant/RBAC checks, and transactional audit behavior are being delivered as backend foundations. Authenticated CUSTOMER authoring API and frontend integration are being delivered. Media ownership checks, media APIs/uploads, and browser-level end-to-end tests remain pending.
+
+
+## CUSTOMER authenticated workspace integration
+
+The authenticated customer workspace is implemented under `/workspace/**` and uses the server-issued `__Host-kivora_customer_session` cookie. The `/login` route submits credentials to the CUSTOMER login endpoint; the browser never stores or sends a bearer token. The workspace shell resolves the current session and minimal workspace identity through authenticated API endpoints before rendering tenant data. A missing or expired session redirects to login, and logout delegates revocation and cookie clearing to the API.
+
+The first live workspace surfaces are:
+
+- `/workspace` — organization context, content metrics, and recently updated entries.
+- `/workspace/content` — tenant-scoped content entry list with API pagination and status/type filters.
+- `/workspace/content-types` — tenant content model library.
+- `/workspace/content-types/new` — schema builder for supported typed fields (not available to AUTHOR).
+- `/workspace/content/new` — schema-driven entry creation.
+- `/workspace/content/[entryId]` — revision-aware editing and editorial workflow actions.
+
+All browser requests use the typed cookie API adapter, `credentials: include`, `cache: no-store`, and redirect rejection. A separately configured API origin must be HTTPS outside localhost development. API path validation prevents origin escape and traversal. Backend permission decisions remain authoritative; frontend role-based action visibility is only a usability aid. Writes send expected revision numbers. Published entries must be explicitly unpublished before editing.
+
+The `/preview/workspace/**` routes remain clearly separated, static sample-data previews. They are not aliases for the authenticated workspace and must not be used to represent live tenant data.
