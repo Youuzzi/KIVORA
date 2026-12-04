@@ -1,7 +1,7 @@
 # CUSTOMER HTTP Session Boundary
 
-**Status:** CUSTOMER login, session inspection, rotation, and logout are implemented with a digest-backed host-only cookie. Read-only organization context is available to all active CUSTOMER roles; organization administration and member-list endpoints remain behind audited OWNER/ADMIN permissions. Registration, recovery, browser-level E2E, and business mutation routes remain pending.  
-**Scope:** Browser-authenticated CUSTOMER identity and the first tenant-scoped organization reads.  
+**Status:** CUSTOMER login, session inspection, rotation, and logout are implemented with a digest-backed host-only cookie. Read-only organization context is available to all active CUSTOMER roles; organization administration and member-list endpoints remain behind audited OWNER/ADMIN permissions. Registration, password recovery, organization/membership mutations, project/media APIs, and browser-level E2E remain pending.  
+**Scope:** Browser-authenticated CUSTOMER identity, workspace context, tenant-scoped organization reads, and content authoring.  
 **Security status:** Authentication lifecycle routes, three tenant-scoped organization reads, and the authenticated content-authoring API are exposed. Project and media APIs, public delivery, and scheduling are not mounted.
 
 ## 1. Trust boundary
