@@ -6,11 +6,25 @@ import { ContentEntryEditor, type ContentEditorAction } from '../../../../compon
 import { useCustomerWorkspace } from '../../../../components/customer-workspace-provider';
 import {
   getContentEntry,
+  listContentEntryRevisions,
   saveContentEntry,
   transitionContentEntry,
   type ContentEntryAction,
 } from '../../../../lib/content-api';
-import { normalizeContentValues, type ContentEntry } from '../../../../lib/content-types';
+import {
+  normalizeContentValues,
+  type ContentEntry,
+  type ContentRevision,
+} from '../../../../lib/content-types';
+
+const REVISION_PAGE_SIZE = 10;
+
+function displayRevisionValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (Array.isArray(value)) return value.map(String).join(', ');
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
 
 export default function EditCustomerContentEntryPage() {
   const params = useParams<{ entryId: string }>();
@@ -18,6 +32,12 @@ export default function EditCustomerContentEntryPage() {
   const { session } = useCustomerWorkspace();
   const [entry, setEntry] = useState<ContentEntry | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
+  const [revisions, setRevisions] = useState<ContentRevision[]>([]);
+  const [selectedRevision, setSelectedRevision] = useState<ContentRevision | null>(null);
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -26,6 +46,29 @@ export default function EditCustomerContentEntryPage() {
     const current = await getContentEntry(entryId);
     setEntry(current);
     setValues(current.revisions[0]?.content ?? {});
+  }, [entryId]);
+
+  const loadRevisionPage = useCallback(async (page: number) => {
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const result = await listContentEntryRevisions(entryId, page, REVISION_PAGE_SIZE);
+      setRevisions(result.items);
+      setHistoryTotal(result.total);
+      setSelectedRevision((current) =>
+        current && result.items.some((revision) => revision.id === current.id)
+          ? current
+          : result.items[0] ?? null,
+      );
+    } catch (requestError) {
+      setHistoryError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Revision history could not be loaded.',
+      );
+    } finally {
+      setHistoryLoading(false);
+    }
   }, [entryId]);
 
   useEffect(() => {
@@ -45,9 +88,14 @@ export default function EditCustomerContentEntryPage() {
     return () => { active = false; };
   }, [entryId]);
 
+  useEffect(() => {
+    void loadRevisionPage(historyPage);
+  }, [historyPage, loadRevisionPage]);
+
   const status = entry?.status ?? 'DRAFT';
   const canEdit = status === 'DRAFT' || status === 'CHANGES_REQUESTED';
   const isEditor = session.role !== 'AUTHOR';
+  const totalHistoryPages = Math.max(1, Math.ceil(historyTotal / REVISION_PAGE_SIZE));
 
   async function runAction(action: ContentEntryAction) {
     if (!entry) return;
@@ -121,6 +169,9 @@ export default function EditCustomerContentEntryPage() {
       });
       setEntry(updated);
       setValues(updated.revisions[0]?.content ?? values);
+      setHistoryPage(1);
+      setSelectedRevision(updated.revisions[0] ?? null);
+      await loadRevisionPage(1);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'The content could not be saved.');
     } finally {
@@ -148,6 +199,75 @@ export default function EditCustomerContentEntryPage() {
           ? 'Archived entries are read-only.'
           : '';
 
+  const revisionHistory = (
+    <section className="customer-panel customer-revision-history">
+      <div className="customer-panel-heading">
+        <div>
+          <p className="customer-eyebrow">VERSION HISTORY</p>
+          <h2>{historyTotal} revisions</h2>
+        </div>
+      </div>
+      {historyError ? <p className="customer-inline-error" role="alert">{historyError}</p> : null}
+      {historyLoading ? (
+        <div className="customer-list-loading">Loading revisions…</div>
+      ) : revisions.length ? (
+        <>
+          <div className="customer-revision-list">
+            {revisions.map((revision) => (
+              <button
+                className={selectedRevision?.id === revision.id ? 'customer-revision-item active' : 'customer-revision-item'}
+                type="button"
+                key={revision.id}
+                onClick={() => setSelectedRevision(revision)}
+              >
+                <span>
+                  <strong>Revision {revision.revisionNumber}</strong>
+                  {revision.revisionNumber === entry.currentRevisionNumber ? <small>Current</small> : null}
+                </span>
+                <time dateTime={revision.createdAt}>{new Date(revision.createdAt).toLocaleString()}</time>
+              </button>
+            ))}
+          </div>
+          <div className="customer-revision-pagination">
+            <span>Page {historyPage} of {totalHistoryPages}</span>
+            <div>
+              <button
+                type="button"
+                disabled={historyPage <= 1}
+                onClick={() => setHistoryPage((page) => page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={historyPage >= totalHistoryPages}
+                onClick={() => setHistoryPage((page) => page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="customer-editor-aside-copy">No revision snapshots are available.</p>
+      )}
+      {selectedRevision ? (
+        <div className="customer-revision-snapshot">
+          <div>
+            <strong>Revision {selectedRevision.revisionNumber} snapshot</strong>
+            <small>Schema v{selectedRevision.schemaVersion} · read-only</small>
+          </div>
+          {entry.contentType.fieldSchema.fields.map((field) => (
+            <div className="customer-revision-snapshot-field" key={field.key}>
+              <small>{field.label}</small>
+              <p>{displayRevisionValue(selectedRevision.content[field.key])}</p>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+
   return (
     <ContentEntryEditor
       heading="Edit content."
@@ -168,6 +288,7 @@ export default function EditCustomerContentEntryPage() {
       revisionNumber={entry.currentRevisionNumber}
       actions={actions}
       extra={statusNote ? <p className="customer-editor-note">{statusNote}</p> : null}
+      revisionHistory={revisionHistory}
     />
   );
 }
