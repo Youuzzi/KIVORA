@@ -42,8 +42,6 @@ export interface CustomerOrganization {
   slug: string;
   displayName: string;
   status: 'ACTIVE';
-  createdAt: string;
-  updatedAt: string;
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api/v1';
@@ -193,7 +191,7 @@ export function getCustomerSession() {
 }
 
 export function getCurrentOrganization() {
-  return customerRequest<CustomerOrganization>('/organizations/current');
+  return customerRequest<CustomerOrganization>('/organizations/current/context');
 }
 
 export function customerLogout() {
