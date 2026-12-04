@@ -17,7 +17,7 @@ Tenant Workspace and Platform Console are separate security contexts. They may s
 
 Primary navigation: Overview; Content (Entries, Collections/Content types, Reviews and publishing queue); Media; Projects (Websites and applications, Domains, Delivery credentials); Integrations; Team and access; Organization settings; Plan and usage.
 
-Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. The frontend must not infer permissions from role names alone. It consumes effective capabilities from the authenticated backend contract and handles explicit denial responses. Navigation visibility is a usability aid only; every action and resource must still be authorized by the backend for the active tenant and resource scope.
+Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. Every active customer role may read only the minimal current-workspace identity (tenant ID, slug, display name, and active status) needed to label the workspace; this does not grant organization administration or member-list access. AUTHOR may read content model definitions so the editor can render permitted fields, but remains limited to their own entries and cannot review or publish. The frontend must not infer permissions from role names alone. It consumes effective capabilities from the authenticated backend contract and handles explicit denial responses. Navigation visibility is a usability aid only; every action and resource must still be authorized by the backend for the active tenant and resource scope.
 
 ## 3. Platform Console
 

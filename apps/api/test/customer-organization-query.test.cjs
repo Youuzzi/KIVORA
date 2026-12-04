@@ -2,6 +2,9 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
 require('reflect-metadata');
+const { PATH_METADATA, GUARDS_METADATA } = require('@nestjs/common/constants');
+const { CustomerOrganizationController } = require('../dist/modules/organizations/customer-organization.controller.js');
+const { CustomerSessionGuard } = require('../dist/modules/identity/customer-session.guard.js');
 const { PrismaClient } = require('@prisma/client');
 const {
   CustomerOrganizationQueryService,
@@ -21,6 +24,20 @@ const databaseUrl = process.env.DATABASE_URL;
 const testCase = (name, fn) => it(name, { timeout: 15000 }, fn);
 
 describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 120000 }, () => {
+  it('exposes the minimal context route behind the CUSTOMER session guard', () => {
+    assert.equal(
+      Reflect.getMetadata(PATH_METADATA, CustomerOrganizationController),
+      'organizations/current',
+    );
+    assert.equal(
+      Reflect.getMetadata(PATH_METADATA, CustomerOrganizationController.prototype.getCurrentOrganizationContext),
+      'context',
+    );
+    assert.ok(
+      Reflect.getMetadata(GUARDS_METADATA, CustomerOrganizationController).includes(CustomerSessionGuard),
+    );
+  });
+
   const prisma = new PrismaClient();
   const audit = new SecurityAuditService();
   const policy = new AuthorizationPolicyService();
@@ -209,6 +226,15 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
         membershipId: authorMembership.id,
         role: 'AUTHOR',
       };
+
+      const editorContext = await service.getCurrentOrganizationContext(editorPrincipal);
+      const authorContext = await service.getCurrentOrganizationContext(authorPrincipal);
+      assert.equal(editorContext.id, tenant.organizationId);
+      assert.equal(editorContext.slug, (await prisma.organization.findUniqueOrThrow({
+        where: { id: tenant.organizationId },
+        select: { slug: true },
+      })).slug);
+      assert.equal(authorContext.id, tenant.organizationId);
 
       await assert.rejects(
         service.getCurrentOrganization(editorPrincipal),
