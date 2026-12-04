@@ -84,7 +84,7 @@ The page is a frontend design deliverable only; no authenticated settings route 
 
 An interactive entry-editor design preview is available at `/preview/workspace/content/new`, linked from the content library. It demonstrates the intended authoring hierarchy: title and slug, excerpt, body, publishing state, content type, author, revision context, and search metadata. Sample title, slug, excerpt, body, and SEO fields can be edited in local component state, with a live sample rendering. No data is persisted, and save/publish controls are deliberately disabled. No account, session, permission check, scheduling, revision creation, or backend request is performed.
 
-The preview is a UX artifact only. Tenant-scoped persistence, immutable revision history, typed schema validation, internal authoring services, tenant/RBAC checks, and transactional audit behavior are being delivered as backend foundations. Production authoring still waits for authenticated HTTP/API integration, media ownership checks, and end-to-end tests.
+The preview is a UX artifact only. Tenant-scoped persistence, immutable revision history, typed schema validation, internal authoring services, tenant/RBAC checks, and transactional audit behavior are being delivered as backend foundations. Authenticated CUSTOMER authoring API and frontend integration are being delivered. Media ownership checks, media APIs/uploads, and browser-level end-to-end tests remain pending.
 
 
 ## CUSTOMER authenticated workspace integration
