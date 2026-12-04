@@ -102,9 +102,12 @@ export default function CustomerContentLibraryPage() {
           <h1>Your content, in one place.</h1>
           <p>Manage drafts, review progress, and published entries across this workspace.</p>
         </div>
-        <a className="customer-primary-link" href="/workspace/content/new">
-          New entry <span>↗</span>
-        </a>
+        <div className="customer-page-heading-actions">
+          <a className="customer-subtle-link" href="/workspace/content-types">Content types</a>
+          <a className="customer-primary-link" href="/workspace/content/new">
+            New entry <span>↗</span>
+          </a>
+        </div>
       </section>
 
       <section className="customer-content-toolbar">
