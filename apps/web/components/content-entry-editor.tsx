@@ -152,7 +152,7 @@ export function ContentEntryEditor({
           <section className="customer-panel customer-live-preview">
             <div className="customer-panel-heading">
               <div>
-                <p className="customer-eyebrow">LIVE PREVIEW</p>
+                <p className="customer-eyebrow">ENTRY PREVIEW</p>
                 <h2>{contentTypeName}</h2>
               </div>
               <span className="customer-preview-indicator"><i /> Live</span>
