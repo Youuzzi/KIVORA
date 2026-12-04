@@ -210,6 +210,15 @@ describe('Customer organization query boundary', { skip: !databaseUrl, timeout: 
         role: 'AUTHOR',
       };
 
+      const editorContext = await service.getCurrentOrganizationContext(editorPrincipal);
+      const authorContext = await service.getCurrentOrganizationContext(authorPrincipal);
+      assert.equal(editorContext.id, tenant.organizationId);
+      assert.equal(editorContext.slug, (await prisma.organization.findUniqueOrThrow({
+        where: { id: tenant.organizationId },
+        select: { slug: true },
+      })).slug);
+      assert.equal(authorContext.id, tenant.organizationId);
+
       await assert.rejects(
         service.getCurrentOrganization(editorPrincipal),
         (error) => error.getStatus() === 403,
