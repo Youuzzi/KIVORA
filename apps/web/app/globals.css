@@ -2458,3 +2458,13 @@ footer {
     font-size: 8px;
   }
 }
+.customer-page-heading-actions { display: flex; align-items: center; gap: 16px; }
+.customer-type-list { display: grid; }
+.customer-type-card { display: flex; min-width: 0; align-items: center; gap: 13px; padding: 14px 0; border-top: 1px solid #f0f0f4; }
+.customer-type-card-icon { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 9px; background: #f1effc; color: #6b59c3; font-size: 12px; font-weight: 750; }
+.customer-type-card-copy { display: grid; min-width: 0; flex: 1; gap: 4px; }
+.customer-type-card-copy strong { color: #414457; font-size: 11px; }
+.customer-type-card-copy small { overflow: hidden; color: #9296a6; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.customer-type-card-copy code { color: #aaa5c2; font-size: 8px; }
+.customer-type-field-count { color: #9296a6; font-size: 9px; white-space: nowrap; }
+@media (max-width: 700px) { .customer-page-heading-actions { width: 100%; justify-content: space-between; } .customer-type-card { flex-wrap: wrap; } .customer-type-field-count { margin-left: 51px; } }
