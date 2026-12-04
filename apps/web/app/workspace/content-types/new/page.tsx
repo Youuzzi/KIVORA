@@ -88,10 +88,13 @@ export default function CreateContentTypePage() {
       setError('Every field needs a label and a valid generated key.');
       return;
     }
-    if (normalizedFields.some(
-      (field) => (field.kind === 'single_select' || field.kind === 'multi_select') &&
-        (!field.allowedValues.length || new Set(field.allowedValues).size !== field.allowedValues.length),
-    )) {
+    if (
+      fields.some((field) => {
+        if (field.kind !== 'single_select' && field.kind !== 'multi_select') return false;
+        const options = field.allowedValues.split(',').map((value) => value.trim()).filter(Boolean);
+        return options.length === 0 || new Set(options).size !== options.length;
+      })
+    ) {
       setError('Select fields need unique, non-empty options separated by commas.');
       return;
     }
