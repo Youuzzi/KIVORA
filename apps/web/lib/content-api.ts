@@ -1,4 +1,4 @@
-import { customerRequest } from './customer-api';
+import { customerRequest } from './customer-api.ts';
 import type {
   ContentEntry,
   ContentEntryListResponse,
