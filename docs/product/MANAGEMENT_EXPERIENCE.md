@@ -17,7 +17,7 @@ Tenant Workspace and Platform Console are separate security contexts. They may s
 
 Primary navigation: Overview; Content (Entries, Collections/Content types, Reviews and publishing queue); Media; Projects (Websites and applications, Domains, Delivery credentials); Integrations; Team and access; Organization settings; Plan and usage.
 
-Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. The frontend must not infer permissions from role names alone. It consumes effective capabilities from the authenticated backend contract and handles explicit denial responses. Navigation visibility is a usability aid only; every action and resource must still be authorized by the backend for the active tenant and resource scope.
+Customer roles remain OWNER, ADMIN, EDITOR, and AUTHOR. Every active customer role may read only the minimal current-workspace identity (tenant ID, slug, display name, and active status) needed to label the workspace; this does not grant organization administration or member-list access. AUTHOR may read content model definitions so the editor can render permitted fields, but remains limited to their own entries and cannot review or publish. The frontend must not infer permissions from role names alone. It consumes effective capabilities from the authenticated backend contract and handles explicit denial responses. Navigation visibility is a usability aid only; every action and resource must still be authorized by the backend for the active tenant and resource scope.
 
 ## 3. Platform Console
 
@@ -89,17 +89,17 @@ The preview is a UX artifact only. Tenant-scoped persistence, immutable revision
 
 ## CUSTOMER authenticated workspace integration
 
-The authenticated customer workspace is implemented under `/workspace/**` and uses the server-issued `__Host-kivora_customer_session` cookie. The `/login` route submits credentials to the CUSTOMER login endpoint; the browser never stores or sends a bearer token. The workspace shell resolves the current session and organization through the authenticated API before rendering tenant data. A missing or expired session redirects to login, and logout delegates revocation and cookie clearing to the API.
+The authenticated customer workspace is implemented under `/workspace/**` and uses the server-issued `__Host-kivora_customer_session` cookie. The `/login` route submits credentials to the CUSTOMER login endpoint; the browser never stores or sends a bearer token. The workspace shell resolves the current session and minimal workspace identity through authenticated API endpoints before rendering tenant data. A missing or expired session redirects to login, and logout delegates revocation and cookie clearing to the API.
 
 The first live workspace surfaces are:
 
 - `/workspace` — organization context, content metrics, and recently updated entries.
 - `/workspace/content` — tenant-scoped content entry list with API pagination and status/type filters.
 - `/workspace/content-types` — tenant content model library.
-- `/workspace/content-types/new` — schema builder for supported typed fields.
+- `/workspace/content-types/new` — schema builder for supported typed fields (not available to AUTHOR).
 - `/workspace/content/new` — schema-driven entry creation.
 - `/workspace/content/[entryId]` — revision-aware editing and editorial workflow actions.
 
-All browser requests use the typed cookie API adapter, `credentials: include`, `cache: no-store`, and redirect rejection. A separately configured API origin must be HTTPS outside localhost development. API path validation prevents origin escape and traversal. Backend permission decisions remain authoritative; frontend role-based action visibility is only a usability aid. Published entries must be explicitly unpublished before editing, and optimistic revision numbers are sent on writes and transitions.
+All browser requests use the typed cookie API adapter, `credentials: include`, `cache: no-store`, and redirect rejection. A separately configured API origin must be HTTPS outside localhost development. API path validation prevents origin escape and traversal. Backend permission decisions remain authoritative; frontend role-based action visibility is only a usability aid. Writes send expected revision numbers. Published entries must be explicitly unpublished before editing.
 
 The `/preview/workspace/**` routes remain clearly separated, static sample-data previews. They are not aliases for the authenticated workspace and must not be used to represent live tenant data.
