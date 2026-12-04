@@ -4,6 +4,7 @@ import {
   createContentEntry,
   createContentType,
   getContentEntry,
+  getContentEntryRevision,
   listContentEntries,
   listContentEntryRevisions,
   listContentTypes,
@@ -89,7 +90,7 @@ describe('customer content API contract', () => {
     t.mock.method(globalThis, 'fetch', async (input, init) => {
       request = { input, init };
       return new Response(JSON.stringify({
-        items: [{ id: 'revision-1', revisionNumber: 2 }],
+        items: [{ id: 'revision-1', revisionNumber: 2, schemaVersion: 1, createdAt: '2030-01-01T00:00:00.000Z' }],
         page: 2,
         pageSize: 5,
         total: 8,
@@ -112,6 +113,36 @@ describe('customer content API contract', () => {
     assert.equal(request.init.credentials, 'include');
     assert.equal(request.init.cache, 'no-store');
     assert.equal(result.total, 8);
+  });
+
+  it('fetches a single revision snapshot only when requested', async (t) => {
+    let request;
+    t.mock.method(globalThis, 'fetch', async (input, init) => {
+      request = { input, init };
+      return new Response(JSON.stringify({
+        id: 'revision-2',
+        revisionNumber: 2,
+        schemaVersion: 1,
+        createdAt: '2030-01-01T00:00:00.000Z',
+        content: { title: 'Historical snapshot' },
+      }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const result = await getContentEntryRevision(
+      'd9428888-122b-11e1-b85c-61cd3cbb3210',
+      2,
+    );
+
+    assert.equal(
+      request.input,
+      '/api/v1/organizations/current/content-entries/d9428888-122b-11e1-b85c-61cd3cbb3210/revisions/2',
+    );
+    assert.equal(request.init.credentials, 'include');
+    assert.equal(request.init.cache, 'no-store');
+    assert.deepEqual(result.content, { title: 'Historical snapshot' });
   });
 
   it('creates entries and sends immutable revision preconditions on every write', async (t) => {
