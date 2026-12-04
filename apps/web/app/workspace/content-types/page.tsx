@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useCustomerWorkspace } from '../../../components/customer-workspace-provider';
 import { listContentTypes } from '../../../lib/content-api';
 import type { ContentType } from '../../../lib/content-types';
 
 export default function CustomerContentTypesPage() {
+  const { session } = useCustomerWorkspace();
+  const canManageTypes = session.role !== 'AUTHOR';
   const [types, setTypes] = useState<ContentType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,7 +35,9 @@ export default function CustomerContentTypesPage() {
           <h1>Content types.</h1>
           <p>Reusable structures that define the fields available to your content entries.</p>
         </div>
-        <a className="customer-primary-link" href="/workspace/content-types/new">Create content type ↗</a>
+        {canManageTypes ? (
+          <a className="customer-primary-link" href="/workspace/content-types/new">Create content type ↗</a>
+        ) : null}
       </section>
 
       {error ? <p className="customer-inline-error" role="alert">{error}</p> : null}
@@ -67,7 +72,7 @@ export default function CustomerContentTypesPage() {
             <span>✳</span>
             <h3>No content models yet.</h3>
             <p>Create your first content type to shape your workspace content.</p>
-            <a href="/workspace/content-types/new">Create a content type ↗</a>
+            {canManageTypes ? <a href="/workspace/content-types/new">Create a content type ↗</a> : null}
           </div>
         )}
       </section>
