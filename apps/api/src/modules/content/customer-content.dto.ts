@@ -92,3 +92,20 @@ export class CustomerContentEntryQueryDto {
   @Max(50)
   pageSize = 20;
 }
+
+
+export class CustomerContentRevisionQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10000)
+  page = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  pageSize = 10;
+}
