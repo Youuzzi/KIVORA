@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { useCustomerWorkspace } from '../../../../components/customer-workspace-provider';
 import { createContentType } from '../../../../lib/content-api';
 import type { ContentFieldKind } from '../../../../lib/content-types';
 
@@ -38,6 +39,7 @@ function fieldKey(value: string) {
 
 export default function CreateContentTypePage() {
   const router = useRouter();
+  const { session } = useCustomerWorkspace();
   const [displayName, setDisplayName] = useState('');
   const [key, setKey] = useState('');
   const [description, setDescription] = useState('');
@@ -112,6 +114,21 @@ export default function CreateContentTypePage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  if (session.role === 'AUTHOR') {
+    return (
+      <div className="customer-page-stack">
+        <section className="customer-page-heading">
+          <div>
+            <p className="customer-eyebrow">CONTENT / CONTENT MODELS</p>
+            <h1>Content model access.</h1>
+            <p>Your role can use existing content types but cannot create or manage them.</p>
+          </div>
+        </section>
+        <a className="customer-subtle-link" href="/workspace/content-types">← Back to content types</a>
+      </div>
+    );
   }
 
   return (
