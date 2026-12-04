@@ -22,6 +22,7 @@ describeDatabase('CUSTOMER workspace HTTP E2E', { timeout: 240000 }, () => {
   let tenantA;
   let tenantB;
   let authorA;
+  let ownerEntryA;
 
   async function createUser(label) {
     return prisma.user.create({
@@ -170,6 +171,7 @@ describeDatabase('CUSTOMER workspace HTTP E2E', { timeout: 240000 }, () => {
     });
     assert.equal(entryResponse.status, 201);
     const entry = await entryResponse.json();
+    ownerEntryA = entry;
 
     const historyResponse = await request(
       `/organizations/current/content-entries/${entry.id}/revisions?page=1&pageSize=10`,
@@ -211,11 +213,17 @@ describeDatabase('CUSTOMER workspace HTTP E2E', { timeout: 240000 }, () => {
     assert.equal(authorEntryResponse.status, 201);
     const authorEntry = await authorEntryResponse.json();
 
-    const otherAuthorEntryResponse = await request(
+    const authorOwnEntryRead = await request(
       `/organizations/current/content-entries/${authorEntry.id}`,
-      tenantA.session,
+      authorA,
     );
-    assert.equal(otherAuthorEntryResponse.status, 200);
+    assert.equal(authorOwnEntryRead.status, 200);
+
+    const authorOtherEntryRead = await request(
+      `/organizations/current/content-entries/${ownerEntryA.id}`,
+      authorA,
+    );
+    assert.equal(authorOtherEntryRead.status, 404);
 
     const tenantBRead = await request(
       `/organizations/current/content-entries/${authorEntry.id}`,
