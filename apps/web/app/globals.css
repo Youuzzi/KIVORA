@@ -2494,3 +2494,25 @@ footer {
     font-size: 9px;
   }
 }
+
+.customer-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.customer-topbar-signout {
+  display: none;
+  border: 0;
+  background: transparent;
+  color: #6b59c3;
+  font: 650 9px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+@media (max-width: 700px) {
+  .customer-topbar-actions {
+    gap: 10px;
+  }
+  .customer-topbar-signout {
+    display: inline-flex;
+  }
+}
