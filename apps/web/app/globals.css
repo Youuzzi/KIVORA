@@ -1418,6 +1418,10 @@ footer {
 
 
 /* Authenticated CUSTOMER workspace */
+.customer-auth-page,
+.customer-workspace {
+  color-scheme: light;
+}
 .customer-auth-page {
   min-height: 100vh;
   display: grid;
