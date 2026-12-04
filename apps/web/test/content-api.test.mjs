@@ -65,21 +65,22 @@ describe('customer content API contract', () => {
     });
   });
 
-  it('encodes entry identifiers as one path segment', async (t) => {
+  it('keeps valid UUID entry identifiers inside the organization route', async (t) => {
     let request;
     t.mock.method(globalThis, 'fetch', async (input, init) => {
       request = { input, init };
-      return new Response(JSON.stringify({ id: 'entry/segment' }), {
+      return new Response(JSON.stringify({ id: 'd9428888-122b-11e1-b85c-61cd3cbb3210' }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
     });
 
-    await getContentEntry('entry/segment');
+    await getContentEntry('d9428888-122b-11e1-b85c-61cd3cbb3210');
     assert.equal(
       request.input,
-      '/api/v1/organizations/current/content-entries/entry%2Fsegment',
+      '/api/v1/organizations/current/content-entries/d9428888-122b-11e1-b85c-61cd3cbb3210',
     );
+    await assert.rejects(getContentEntry('entry/segment'), TypeError);
   });
 
   it('creates entries and sends immutable revision preconditions on every write', async (t) => {
