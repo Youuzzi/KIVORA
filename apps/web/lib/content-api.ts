@@ -91,6 +91,12 @@ export async function listContentEntryRevisions(
   );
 }
 
+export async function getContentEntryRevision(entryId: string, revisionNumber: number) {
+  return customerRequest<ContentRevision>(
+    `/organizations/current/content-entries/${encodeURIComponent(entryId)}/revisions/${revisionNumber}`,
+  );
+}
+
 export async function createContentEntry(input: CreateContentEntryInput) {
   return customerRequest<ContentEntry>('/organizations/current/content-entries', {
     method: 'POST',
