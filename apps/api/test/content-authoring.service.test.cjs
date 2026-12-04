@@ -170,6 +170,9 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     });
     assert.equal(saved.currentRevisionNumber, 2);
     assert.equal(saved.revisions[0].revisionNumber, 2);
+    const boundedEntryDetail = await service.getEntry(author, authorEntry.id);
+    assert.equal(boundedEntryDetail.revisions.length, 1);
+    assert.equal(boundedEntryDetail.revisions[0].revisionNumber, 2);
     const revisionHistory = await service.listEntryRevisions(author, authorEntry.id, {
       page: 1,
       pageSize: 1,
