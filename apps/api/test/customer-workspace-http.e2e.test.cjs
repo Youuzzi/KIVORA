@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
-const { json } = require('express');
 const { ValidationPipe } = require('@nestjs/common');
 const { NestFactory } = require('@nestjs/core');
 const { PrismaClient } = require('@prisma/client');
@@ -87,8 +86,7 @@ describeDatabase('CUSTOMER workspace HTTP E2E', { timeout: 240000 }, () => {
 
   before(async () => {
     await prisma.$connect();
-    app = await NestFactory.create(AppModule, { logger: false, bodyParser: false });
-    app.use(json({ limit: '300kb' }));
+    app = await NestFactory.create(AppModule, { logger: false });
     app.setGlobalPrefix('api/v1');
     app.enableCors({ origin: [ORIGIN], credentials: true });
     app.useGlobalPipes(
