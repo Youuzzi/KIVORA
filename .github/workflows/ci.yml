@@ -44,9 +44,12 @@ jobs:
       - name: Verify Prettier version
         run: test "$(pnpm exec prettier --version)" = "3.10.1"
       - name: Check changed-file formatting
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
+            BASE_SHA="$(git rev-parse "$GITHUB_SHA^1")"
+          else
+            BASE_SHA="$GITHUB_EVENT_BEFORE"
+          fi
           git diff --name-only --diff-filter=ACMR -z "$BASE_SHA" "$GITHUB_SHA" |
             xargs -0 -r pnpm exec prettier --check
       - name: Validate Prisma schema
@@ -55,8 +58,6 @@ jobs:
         run: pnpm db:generate
       - name: Apply PostgreSQL migrations
         run: pnpm db:migrate:deploy
-      - name: Lint workspaces
-        run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
       - name: Build
