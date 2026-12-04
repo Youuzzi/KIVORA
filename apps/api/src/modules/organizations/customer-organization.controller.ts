@@ -9,6 +9,14 @@ import { CustomerOrganizationMembersQueryDto } from './customer-organization-mem
 export class CustomerOrganizationController {
   constructor(private readonly organizations: CustomerOrganizationQueryService) {}
 
+  @Get('context')
+  @Header('Cache-Control', 'private, no-store')
+  getCurrentOrganizationContext(
+    @CurrentCustomerPrincipal() principal: CustomerAuthorizationPrincipal,
+  ) {
+    return this.organizations.getCurrentOrganizationContext(principal);
+  }
+
   @Get()
   @Header('Cache-Control', 'private, no-store')
   getCurrentOrganization(@CurrentCustomerPrincipal() principal: CustomerAuthorizationPrincipal) {
