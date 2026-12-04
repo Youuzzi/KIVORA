@@ -157,6 +157,13 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     });
     assert.equal(initialHistory.total, 1);
     assert.equal(initialHistory.items[0].revisionNumber, 1);
+    assert.equal('content' in initialHistory.items[0], false);
+    const initialSnapshot = await service.getEntryRevision(author, authorEntry.id, 1);
+    assert.equal(initialSnapshot.content.title, 'A first article');
+    await assert.rejects(
+      service.getEntryRevision(author, editorEntry.id, 1),
+      /content entry not found/i,
+    );
     await assert.rejects(
       service.listEntryRevisions(author, editorEntry.id),
       /content entry not found/i,
@@ -252,6 +259,10 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     await assert.rejects(service.getEntry(tenantB.owner, entryA.id), /content entry not found/i);
     await assert.rejects(
       service.listEntryRevisions(tenantB.owner, entryA.id),
+      /content entry not found/i,
+    );
+    await assert.rejects(
+      service.getEntryRevision(tenantB.owner, entryA.id, 1),
       /content entry not found/i,
     );
     assert.equal((await service.listEntries(tenantB.owner)).total, 0);
