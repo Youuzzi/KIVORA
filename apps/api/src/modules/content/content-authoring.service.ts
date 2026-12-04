@@ -441,13 +441,66 @@ export class ContentAuthoringService {
           id: true,
           revisionNumber: true,
           schemaVersion: true,
-          content: true,
           createdAt: true,
         },
       });
       const total = await transaction.contentRevision.count({ where });
 
       return { items, page, pageSize, total };
+    });
+  }
+
+  async getEntryRevision(
+    principal: CustomerAuthorizationPrincipal,
+    entryId: string,
+    revisionNumber: number,
+  ) {
+    this.assertUuid(entryId, 'Content entry');
+    this.assertExpectedRevision(revisionNumber);
+
+    return this.prisma.$transaction(async (transaction) => {
+      await this.sessionContext.lockActiveCustomerSession(transaction, principal);
+      const entry = await transaction.contentEntry.findFirst({
+        where: {
+          id: entryId,
+          organizationId: principal.organizationId,
+          ...(principal.role === 'AUTHOR'
+            ? { createdByMembership: { is: { userId: principal.userId } } }
+            : {}),
+        },
+        include: {
+          contentType: true,
+          createdByMembership: { select: { userId: true } },
+        },
+      });
+      if (!entry) {
+        throw new NotFoundException('Content entry not found.');
+      }
+
+      this.authorize(principal, 'content.read', {
+        resourceOwnerUserId: entry.createdByMembership.userId,
+        resourceState: this.resourceState(entry),
+      });
+
+      const revision = await transaction.contentRevision.findFirst({
+        where: {
+          organizationId: principal.organizationId,
+          entryId: entry.id,
+          revisionNumber,
+        },
+        select: {
+          id: true,
+          revisionNumber: true,
+          schemaVersion: true,
+          content: true,
+          createdAt: true,
+        },
+      });
+      if (!revision) {
+        throw new NotFoundException('Content revision not found.');
+      }
+
+      return revision;
     });
   }
 
