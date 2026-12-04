@@ -31,6 +31,36 @@ export class CustomerOrganizationQueryService {
     private readonly authorization: AuthorizationDecisionService,
   ) {}
 
+  async getCurrentOrganizationContext(
+    principal: CustomerAuthorizationPrincipal,
+  ): Promise<Pick<CurrentOrganizationSummary, 'id' | 'slug' | 'displayName' | 'status'>> {
+    await this.authorization.authorizeCustomer(
+      principal,
+      'organization.context.read',
+      { organizationId: principal.organizationId },
+      { requestId: randomUUID() },
+    );
+
+    const organization = await this.prisma.organization.findFirst({
+      where: {
+        id: principal.organizationId,
+        status: 'ACTIVE',
+      },
+      select: {
+        id: true,
+        slug: true,
+        displayName: true,
+        status: true,
+      },
+    });
+
+    if (!organization) {
+      throw new NotFoundException('Organization is not available.');
+    }
+
+    return organization;
+  }
+
   async getCurrentOrganization(
     principal: CustomerAuthorizationPrincipal,
   ): Promise<CurrentOrganizationSummary> {

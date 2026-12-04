@@ -9,6 +9,7 @@ import type {
 
 export type CustomerPermission =
   | 'organization.read'
+  | 'organization.context.read'
   | 'organization.update'
   | 'organization.ownership.transfer'
   | 'member.read'
@@ -104,6 +105,7 @@ export interface CustomerAuthorizationContext {
 
 const CUSTOMER_PERMISSIONS: readonly CustomerPermission[] = [
   'organization.read',
+  'organization.context.read',
   'organization.update',
   'organization.ownership.transfer',
   'member.read',
@@ -155,6 +157,7 @@ const ADMIN_PERMISSIONS = permissions(
   ...CUSTOMER_PERMISSIONS.filter((permission) => permission !== 'organization.ownership.transfer'),
 );
 const EDITOR_PERMISSIONS = permissions(
+  'organization.context.read',
   'content_model.read',
   'content_model.create',
   'content_model.update',
@@ -176,6 +179,8 @@ const EDITOR_PERMISSIONS = permissions(
   'media.delete',
 );
 const AUTHOR_PERMISSIONS = permissions(
+  'organization.context.read',
+  'content_model.read',
   'content.read',
   'content.create',
   'content.update',

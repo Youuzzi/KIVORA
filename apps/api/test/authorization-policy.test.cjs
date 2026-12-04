@@ -217,6 +217,20 @@ describe('Customer authorization policy', () => {
     assert.doesNotThrow(() =>
       policy.authorizeCustomer(
         author,
+        'organization.context.read',
+        customerContext(),
+      ),
+    );
+    assert.doesNotThrow(() =>
+      policy.authorizeCustomer(
+        author,
+        'content_model.read',
+        customerContext({ resourceOrganizationId: 'org-1' }),
+      ),
+    );
+    assert.doesNotThrow(() =>
+      policy.authorizeCustomer(
+        author,
         'content.create',
         customerContext({ resourceOrganizationId: 'org-1' }),
       ),
