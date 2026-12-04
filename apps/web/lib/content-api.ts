@@ -3,6 +3,7 @@ import type {
   ContentEntry,
   ContentEntryListResponse,
   ContentEntryStatus,
+  ContentRevision,
   ContentRevisionListResponse,
   ContentType,
 } from './content-types';
