@@ -31,7 +31,9 @@ New and modified files must follow the repository-wide Prettier configuration:
 - `.gitattributes` normalizes tracked text files to LF so Windows and Linux checkouts do not produce line-ending-only formatting failures.
 - Before committing or opening/updating a PR, run `pnpm format:fix` (or `pnpm format`) and then `pnpm format:check`. Run the check again after the final code or documentation edit.
 - `pnpm format:check` is a read-only repository-wide check for local use. CI uses the same pinned Prettier binary in read-only mode against every file changed between the event base SHA and the current commit; the workflow fetches full history to make that comparison reliable.
+- For pull requests, CI compares the GitHub-generated merge commit with its first parent (the current target branch), avoiding stale event base SHAs. For pushes, CI compares the pushed commit with the event's before SHA.
 - CI must not auto-format or commit changes. A failed check must identify the exact changed file and be fixed in the feature branch before merge.
+- The workspace `lint` scripts currently duplicate repository formatting checks rather than running a configured static-analysis linter. CI therefore uses the changed-file Prettier gate as its formatting check; do not treat the legacy full-directory lint scripts as a separate CI gate until a real lint configuration is introduced.
 - Do not add temporary self-mutating formatter workflows. Diagnose the failing file with the repository's pinned formatter and shared config.
 
 ### Existing formatting debt
