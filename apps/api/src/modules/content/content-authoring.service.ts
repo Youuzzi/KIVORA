@@ -39,6 +39,11 @@ export interface ContentEntryListQuery {
   pageSize?: number;
 }
 
+export interface ContentRevisionListQuery {
+  page?: number;
+  pageSize?: number;
+}
+
 interface LockedEntry {
   id: string;
 }
@@ -390,6 +395,115 @@ export class ContentAuthoringService {
     });
   }
 
+  async listEntryRevisions(
+    principal: CustomerAuthorizationPrincipal,
+    entryId: string,
+    query: ContentRevisionListQuery = {},
+  ) {
+    this.assertUuid(entryId, 'Content entry');
+    const page = this.validatePage(query.page, 1);
+    const pageSize = this.validatePageSize(query.pageSize, 10);
+
+    return this.prisma.$transaction(async (transaction) => {
+      await this.sessionContext.lockActiveCustomerSession(transaction, principal);
+      const entry = await transaction.contentEntry.findFirst({
+        where: {
+          id: entryId,
+          organizationId: principal.organizationId,
+          ...(principal.role === 'AUTHOR'
+            ? { createdByMembership: { is: { userId: principal.userId } } }
+            : {}),
+        },
+        include: {
+          contentType: true,
+          createdByMembership: { select: { userId: true } },
+        },
+      });
+      if (!entry) {
+        throw new NotFoundException('Content entry not found.');
+      }
+
+      this.authorize(principal, 'content.read', {
+        resourceOwnerUserId: entry.createdByMembership.userId,
+        resourceState: this.resourceState(entry),
+      });
+
+      const where = {
+        organizationId: principal.organizationId,
+        entryId: entry.id,
+      };
+      const items = await transaction.contentRevision.findMany({
+        where,
+        orderBy: [{ revisionNumber: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          revisionNumber: true,
+          schemaVersion: true,
+          createdAt: true,
+        },
+      });
+      const total = await transaction.contentRevision.count({ where });
+
+      return { items, page, pageSize, total };
+    });
+  }
+
+  async getEntryRevision(
+    principal: CustomerAuthorizationPrincipal,
+    entryId: string,
+    revisionNumber: number,
+  ) {
+    this.assertUuid(entryId, 'Content entry');
+    this.assertExpectedRevision(revisionNumber);
+
+    return this.prisma.$transaction(async (transaction) => {
+      await this.sessionContext.lockActiveCustomerSession(transaction, principal);
+      const entry = await transaction.contentEntry.findFirst({
+        where: {
+          id: entryId,
+          organizationId: principal.organizationId,
+          ...(principal.role === 'AUTHOR'
+            ? { createdByMembership: { is: { userId: principal.userId } } }
+            : {}),
+        },
+        include: {
+          contentType: true,
+          createdByMembership: { select: { userId: true } },
+        },
+      });
+      if (!entry) {
+        throw new NotFoundException('Content entry not found.');
+      }
+
+      this.authorize(principal, 'content.read', {
+        resourceOwnerUserId: entry.createdByMembership.userId,
+        resourceState: this.resourceState(entry),
+      });
+
+      const revision = await transaction.contentRevision.findFirst({
+        where: {
+          organizationId: principal.organizationId,
+          entryId: entry.id,
+          revisionNumber,
+        },
+        select: {
+          id: true,
+          revisionNumber: true,
+          schemaVersion: true,
+          content: true,
+          createdAt: true,
+        },
+      });
+      if (!revision) {
+        throw new NotFoundException('Content revision not found.');
+      }
+
+      return revision;
+    });
+  }
+
   async getEntry(principal: CustomerAuthorizationPrincipal, entryId: string) {
     this.assertUuid(entryId, 'Content entry');
 
@@ -406,7 +520,7 @@ export class ContentAuthoringService {
         include: {
           contentType: true,
           createdByMembership: { select: { userId: true } },
-          revisions: { orderBy: { revisionNumber: 'desc' } },
+          revisions: { orderBy: { revisionNumber: 'desc' }, take: 1 },
           publishedRevision: true,
         },
       });

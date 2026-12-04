@@ -15,6 +15,7 @@ const {
   CreateContentEntryDto,
   CreateContentTypeDto,
   CustomerContentEntryQueryDto,
+  CustomerContentRevisionQueryDto,
   SaveContentEntryDto,
   UpdateContentTypeSchemaDto,
 } = require('../dist/modules/content/customer-content.dto.js');
@@ -28,6 +29,26 @@ async function validationErrors(type, value) {
 }
 
 describe('Customer content HTTP contract', () => {
+  it('mounts single revision snapshots as a guarded private no-store route', () => {
+    assert.equal(
+      Reflect.getMetadata(PATH_METADATA, CustomerContentController.prototype.getEntryRevision),
+      'content-entries/:entryId/revisions/:revisionNumber',
+    );
+    assert.ok(
+      Reflect.getMetadata(GUARDS_METADATA, CustomerContentController).includes(CustomerSessionGuard),
+    );
+  });
+
+  it('mounts revision history as a guarded private no-store route', () => {
+    assert.equal(
+      Reflect.getMetadata(PATH_METADATA, CustomerContentController.prototype.listEntryRevisions),
+      'content-entries/:entryId/revisions',
+    );
+    assert.ok(
+      Reflect.getMetadata(GUARDS_METADATA, CustomerContentController).includes(CustomerSessionGuard),
+    );
+  });
+
   it('mounts the controller under the current customer organization route', () => {
     assert.equal(Reflect.getMetadata(PATH_METADATA, CustomerContentController), 'organizations/current');
     assert.ok(
@@ -75,6 +96,26 @@ describe('Customer content HTTP contract', () => {
       organizationId: 'caller-selected-tenant',
     });
     assert.ok(unknownProperty.some((error) => error.property === 'organizationId'));
+  });
+
+  it('validates revision history pagination and rejects caller-selected tenant IDs', async () => {
+    const query = plainToInstance(CustomerContentRevisionQueryDto, {
+      page: '2',
+      pageSize: '10',
+    });
+    const errors = await validate(query, { whitelist: true, forbidNonWhitelisted: true });
+    assert.deepEqual(errors, []);
+    assert.equal(query.page, 2);
+    assert.equal(query.pageSize, 10);
+
+    const invalid = await validationErrors(CustomerContentRevisionQueryDto, {
+      page: '0',
+      pageSize: '51',
+      organizationId: 'another-tenant',
+    });
+    assert.ok(invalid.some((error) => error.property === 'page'));
+    assert.ok(invalid.some((error) => error.property === 'pageSize'));
+    assert.ok(invalid.some((error) => error.property === 'organizationId'));
   });
 
   it('requires expected schema and entry revision versions', async () => {

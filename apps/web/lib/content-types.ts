@@ -50,12 +50,15 @@ export interface ContentType extends ContentTypeSummary {
   updatedAt: string;
 }
 
-export interface ContentRevision {
+export interface ContentRevisionSummary {
   id: string;
   revisionNumber: number;
   schemaVersion: number;
-  content: Record<string, unknown>;
   createdAt: string;
+}
+
+export interface ContentRevision extends ContentRevisionSummary {
+  content: Record<string, unknown>;
   createdByMembershipId?: string;
 }
 
@@ -145,4 +148,12 @@ export function normalizeContentValues(
   }
 
   return content;
+}
+
+
+export interface ContentRevisionListResponse {
+  items: ContentRevisionSummary[];
+  page: number;
+  pageSize: number;
+  total: number;
 }

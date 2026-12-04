@@ -3,6 +3,8 @@ import type {
   ContentEntry,
   ContentEntryListResponse,
   ContentEntryStatus,
+  ContentRevision,
+  ContentRevisionListResponse,
   ContentType,
 } from './content-types';
 
@@ -73,6 +75,26 @@ export async function listContentEntries(query: ContentEntryQuery = {}) {
 export async function getContentEntry(entryId: string) {
   return customerRequest<ContentEntry>(
     `/organizations/current/content-entries/${encodeURIComponent(entryId)}`,
+  );
+}
+
+export async function listContentEntryRevisions(
+  entryId: string,
+  page = 1,
+  pageSize = 10,
+) {
+  const parameters = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+  return customerRequest<ContentRevisionListResponse>(
+    `/organizations/current/content-entries/${encodeURIComponent(entryId)}/revisions?${parameters.toString()}`,
+  );
+}
+
+export async function getContentEntryRevision(entryId: string, revisionNumber: number) {
+  return customerRequest<ContentRevision>(
+    `/organizations/current/content-entries/${encodeURIComponent(entryId)}/revisions/${revisionNumber}`,
   );
 }
 

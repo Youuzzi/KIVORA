@@ -117,3 +117,11 @@ The authenticated CUSTOMER shell and first content-authoring flows are being int
 - [ ] Browser E2E coverage for login, session expiry/logout, role-based editorial flow, and cross-tenant denial.
 - [ ] Deployed HTTPS, exact-Origin/CORS, secure-cookie, and reverse-proxy verification.
 - [ ] Real customer acceptance testing with separate OWNER/EDITOR/AUTHOR accounts and two organizations.
+
+
+### CUSTOMER content revision history
+
+- [x] Tenant- and AUTHOR-owner-scoped revision history query with bounded pagination.
+- [x] Entry detail response bounded to the current revision plus the published snapshot.
+- [x] Authenticated editor history panel with metadata pagination and on-demand read-only historical snapshot preview.
+- [ ] Browser E2E coverage for revision pagination, stale-write conflicts, and historical snapshot selection.
