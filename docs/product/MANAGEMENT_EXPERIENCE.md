@@ -103,3 +103,10 @@ The first live workspace surfaces are:
 All browser requests use the typed cookie API adapter, `credentials: include`, `cache: no-store`, and redirect rejection. A separately configured API origin must be HTTPS outside localhost development. API path validation prevents origin escape and traversal. Backend permission decisions remain authoritative; frontend role-based action visibility is only a usability aid. Writes send expected revision numbers. Published entries must be explicitly unpublished before editing.
 
 The `/preview/workspace/**` routes remain clearly separated, static sample-data previews. They are not aliases for the authenticated workspace and must not be used to represent live tenant data.
+
+
+## CUSTOMER API adapter contract tests
+
+The web test suite now verifies the authenticated CUSTOMER request boundary directly: cookie credentials are forced to `include`, requests use `no-store` and reject redirects, login sends credentials only in the request body, session and minimal organization context use their intended endpoints, and non-JSON proxy failures are normalized without exposing upstream HTML. Content adapter tests cover tenant-relative content type and entry routes, list filters/pagination, safe UUID path handling, create/save methods, and expected revision preconditions for editorial transitions.
+
+These tests exercise the browser API adapter in Node with a mocked Fetch transport. The content adapter uses an explicit TypeScript module extension so Node's native ESM test runner resolves the shared request module consistently with the Next.js build. They do not replace browser E2E coverage or deployed TLS/CORS/cookie verification; those remain explicit follow-up validation.

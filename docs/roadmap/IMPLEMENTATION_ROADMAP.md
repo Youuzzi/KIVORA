@@ -108,3 +108,12 @@ Changes to stage ordering, release gates, or security-critical scope should be d
 ### CUSTOMER workspace integration (frontend)
 
 The authenticated CUSTOMER shell and first content-authoring flows are being integrated against the versioned API: login/session/logout, organization context, content type listing/creation, entry listing/creation/editing, immutable revision saves, and editorial transitions. This milestone is not complete until frontend CI build/typecheck/tests pass, browser-level coverage verifies cookie/origin behavior and tenant-denial states, and the post-merge main CI run is green. Media management, schema migrations after entries exist, public delivery, and scheduling remain separate milestones.
+
+
+### CUSTOMER workspace integration verification
+
+- [x] Authenticated workspace and authoring API adapters are connected in the web application.
+- [x] Adapter-level tests cover cookie-only transport, no-store/redirect policy, login/session/context requests, content CRUD routing, and revision preconditions.
+- [ ] Browser E2E coverage for login, session expiry/logout, role-based editorial flow, and cross-tenant denial.
+- [ ] Deployed HTTPS, exact-Origin/CORS, secure-cookie, and reverse-proxy verification.
+- [ ] Real customer acceptance testing with separate OWNER/EDITOR/AUTHOR accounts and two organizations.
