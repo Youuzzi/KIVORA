@@ -24,7 +24,7 @@ const REVISION_PAGE_SIZE = 10;
 function displayRevisionValue(value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
   if (Array.isArray(value)) return value.map(String).join(', ');
-  if (typeof value === 'object') return JSON.stringify(value);
+  if (typeof value === 'object') return JSON.stringify(value) ?? String(value);
   return String(value);
 }
 
