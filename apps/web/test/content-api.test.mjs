@@ -5,6 +5,7 @@ import {
   createContentType,
   getContentEntry,
   listContentEntries,
+  listContentEntryRevisions,
   listContentTypes,
   saveContentEntry,
   transitionContentEntry,
@@ -81,6 +82,36 @@ describe('customer content API contract', () => {
       '/api/v1/organizations/current/content-entries/d9428888-122b-11e1-b85c-61cd3cbb3210',
     );
     await assert.rejects(getContentEntry('entry/segment'), TypeError);
+  });
+
+  it('lists a tenant entry revision page without accepting tenant selectors', async (t) => {
+    let request;
+    t.mock.method(globalThis, 'fetch', async (input, init) => {
+      request = { input, init };
+      return new Response(JSON.stringify({
+        items: [{ id: 'revision-1', revisionNumber: 2 }],
+        page: 2,
+        pageSize: 5,
+        total: 8,
+      }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const result = await listContentEntryRevisions(
+      'd9428888-122b-11e1-b85c-61cd3cbb3210',
+      2,
+      5,
+    );
+
+    assert.equal(
+      request.input,
+      '/api/v1/organizations/current/content-entries/d9428888-122b-11e1-b85c-61cd3cbb3210/revisions?page=2&pageSize=5',
+    );
+    assert.equal(request.init.credentials, 'include');
+    assert.equal(request.init.cache, 'no-store');
+    assert.equal(result.total, 8);
   });
 
   it('creates entries and sends immutable revision preconditions on every write', async (t) => {
