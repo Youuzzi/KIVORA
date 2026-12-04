@@ -354,6 +354,14 @@ export class ContentSchemaValidator {
         continue;
       }
 
+      if (
+        field.required &&
+        ((typeof value === 'string' && value.trim().length === 0) ||
+          (Array.isArray(value) && value.length === 0))
+      ) {
+        invalidContent('Field "' + field.key + '" is required.');
+      }
+
       validateFieldValue(field, value);
       normalized[field.key] = value;
     }

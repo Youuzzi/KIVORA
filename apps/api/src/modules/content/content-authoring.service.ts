@@ -446,6 +446,12 @@ export class ContentAuthoringService {
           message: 'Entries under an archived content type cannot be edited.',
         });
       }
+      if (entry.status === 'PUBLISHED' || entry.publishedRevisionId !== null) {
+        throw new ConflictException({
+          code: 'CONTENT_ENTRY_MUST_BE_UNPUBLISHED',
+          message: 'Unpublish this entry before editing its content.',
+        });
+      }
       if (entry.status === 'IN_REVIEW' || entry.status === 'ARCHIVED') {
         throw new ConflictException({
           code: 'CONTENT_ENTRY_NOT_EDITABLE',

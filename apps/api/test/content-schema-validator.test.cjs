@@ -90,6 +90,10 @@ describe('ContentSchemaValidator', () => {
   it('rejects missing required values, unknown fields, and invalid field types', () => {
     assert.throws(() => validator.validateContent(schema, { status: 'ready' }), /title.*required/i);
     assert.throws(
+      () => validator.validateContent(schema, { title: '   ', status: 'ready' }),
+      /title.*required/i,
+    );
+    assert.throws(
       () =>
         validator.validateContent(schema, {
           title: 'Valid title',
@@ -196,6 +200,10 @@ describe('ContentSchemaValidator', () => {
     assert.throws(
       () => validator.validateContent(multiSchema, { tags: ['one', 'one'] }),
       /unique allowed values/i,
+    );
+    assert.throws(
+      () => validator.validateContent(multiSchema, { tags: [] }),
+      /tags.*required/i,
     );
   });
 });

@@ -32,7 +32,7 @@ Schema updates require the caller's expected schema version and a matching curre
 
 ## Entry and revision behavior
 
-Creating an entry creates its first immutable revision in the same transaction. Saving an entry requires the expected current revision number, validates the payload against the active content type schema, and appends a new revision. The database advances the entry revision and lock versions through its persistence trigger.
+Creating an entry creates its first immutable revision in the same transaction. Saving an entry requires the expected current revision number, validates the payload against the active content type schema, and appends a new revision. A published entry must first be explicitly withdrawn; the service never silently unpublishes content as a side effect of saving. The database advances the entry revision and lock versions through its persistence trigger.
 
 Revision records are append-only. The service never updates or deletes a prior revision. Concurrent stale saves fail with CONTENT_REVISION_CONFLICT.
 
@@ -59,7 +59,6 @@ Audit metadata contains bounded field names and lifecycle metadata only; content
 
 ## Deliberate remaining gaps
 
-- Authenticated HTTP routes, request DTOs, API contract publication, and controller-level tests.
 - Media field references, tenant-scoped media ownership, upload pipeline, and cleanup.
 - Explicit schema migration/version compatibility once entries exist.
 - Scheduled publishing, public delivery, cache invalidation, and SDK integration.

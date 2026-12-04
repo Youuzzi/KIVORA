@@ -6,6 +6,7 @@ import { CustomerAuthenticationModule } from './modules/identity/customer-authen
 import { PlatformRoleGovernanceModule } from './modules/identity/platform-role-governance.module';
 import { PlatformSupportGrantModule } from './modules/identity/platform-support-grant.module';
 import { PlatformWebAuthnModule } from './modules/identity/platform-webauthn.module';
+import { ContentModule } from './modules/content/content.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { PlatformWebAuthnModule } from './modules/identity/platform-webauthn.mod
     PlatformRoleGovernanceModule,
     PlatformSupportGrantModule,
     PlatformWebAuthnModule,
+    ContentModule,
   ],
 })
 export class AppModule {}
