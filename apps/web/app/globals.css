@@ -2468,3 +2468,25 @@ footer {
 .customer-type-card-copy code { color: #aaa5c2; font-size: 8px; }
 .customer-type-field-count { color: #9296a6; font-size: 9px; white-space: nowrap; }
 @media (max-width: 700px) { .customer-page-heading-actions { width: 100%; justify-content: space-between; } .customer-type-card { flex-wrap: wrap; } .customer-type-field-count { margin-left: 51px; } }
+.customer-landing-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.customer-login-nav {
+  color: #c4b5fd;
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.customer-login-nav:hover {
+  color: #fff;
+}
+@media (max-width: 520px) {
+  .customer-landing-actions {
+    gap: 10px;
+  }
+  .customer-login-nav {
+    font-size: 9px;
+  }
+}
