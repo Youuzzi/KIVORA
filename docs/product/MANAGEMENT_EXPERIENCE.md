@@ -110,3 +110,8 @@ The `/preview/workspace/**` routes remain clearly separated, static sample-data 
 The web test suite now verifies the authenticated CUSTOMER request boundary directly: cookie credentials are forced to `include`, requests use `no-store` and reject redirects, login sends credentials only in the request body, session and minimal organization context use their intended endpoints, and non-JSON proxy failures are normalized without exposing upstream HTML. Content adapter tests cover tenant-relative content type and entry routes, list filters/pagination, safe UUID path handling, create/save methods, and expected revision preconditions for editorial transitions.
 
 These tests exercise the browser API adapter in Node with a mocked Fetch transport. The content adapter uses an explicit TypeScript module extension so Node's native ESM test runner resolves the shared request module consistently with the Next.js build. They do not replace browser E2E coverage or deployed TLS/CORS/cookie verification; those remain explicit follow-up validation.
+
+
+## CUSTOMER content revision history
+
+The authenticated entry editor provides a paginated, read-only revision history panel. Each snapshot shows its revision number, schema version, creation time, and field values. Selecting a historical revision previews it without replacing the active editing buffer or changing the current revision. Saving still creates a new immutable revision using the current expected revision number. The API returns only the latest revision from the entry detail endpoint; history is retrieved separately in bounded pages.
