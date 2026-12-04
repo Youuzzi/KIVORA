@@ -171,7 +171,7 @@ export class CustomerSessionIssuanceService implements OnModuleInit {
             absoluteExpiresAt: expiresAt,
             lastSeenAt: now,
             assuranceLevel: 'PASSWORD',
-            assuranceAt: null,
+            assuranceAt: now,
             createdAt: now,
           },
         });
