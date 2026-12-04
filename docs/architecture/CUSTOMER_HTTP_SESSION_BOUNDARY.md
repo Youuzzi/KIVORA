@@ -1,8 +1,8 @@
 # CUSTOMER HTTP Session Boundary
 
-**Status:** CUSTOMER login, session inspection, rotation, and logout are implemented with a digest-backed host-only cookie. Read-only organization context and member-list endpoints are also mounted behind audited OWNER/ADMIN permissions. Registration, recovery, browser-level E2E, and business mutation routes remain pending.  
+**Status:** CUSTOMER login, session inspection, rotation, and logout are implemented with a digest-backed host-only cookie. Read-only organization context is available to all active CUSTOMER roles; organization administration and member-list endpoints remain behind audited OWNER/ADMIN permissions. Registration, recovery, browser-level E2E, and business mutation routes remain pending.  
 **Scope:** Browser-authenticated CUSTOMER identity and the first tenant-scoped organization reads.  
-**Security status:** Only authentication lifecycle routes and two read-only organization routes are exposed. No content, project, media, or mutation API is mounted.
+**Security status:** Authentication lifecycle routes, three tenant-scoped organization reads, and the authenticated content-authoring API are exposed. Project and media APIs, public delivery, and scheduling are not mounted.
 
 ## 1. Trust boundary
 
@@ -51,14 +51,17 @@ All paths are under the global `/api/v1` prefix:
 | GET    | `/auth/customer/session`         | Returns the server-resolved current CUSTOMER principal summary                                                   |
 | POST   | `/auth/customer/rotate`          | Requires a valid CUSTOMER cookie and trusted Origin; atomically rotates and replaces the cookie                  |
 | POST   | `/auth/customer/logout`          | Requires trusted Origin, revokes a valid cookie session when present, and clears the cookie idempotently         |
-| GET    | `/organizations/current`         | Returns the principal-bound organization summary; audited `organization.read` permission is required             |
+| GET    | `/organizations/current/context` | Returns minimal principal-bound workspace identity for every active CUSTOMER role; audited `organization.context.read` is required |
+| GET    | `/organizations/current`         | Returns the full principal-bound organization summary; audited `organization.read` permission is required             |
 | GET    | `/organizations/current/members` | Returns paginated active/suspended members in the principal tenant; audited `member.read` permission is required |
 
 Login accepts only `email`, `password`, and `organizationSlug`; unknown body fields are rejected by the global validation pipe. The login response never includes the raw session token. Session inspection returns only the current user, organization, membership, role, and membership status resolved by the server.
 
 The logout route intentionally remains usable when a cookie is missing, malformed, expired, or already revoked: it clears the browser cookie without revealing whether a session existed. A database failure is not swallowed and does not falsely report successful revocation.
 
-The organization read routes accept no organization ID from the client. They derive the tenant predicate only from the authenticated principal, call `AuthorizationDecisionService` before querying, and fail closed if the permission audit cannot be persisted. Both `organization.read` and `member.read` are limited by the current policy to OWNER/ADMIN. Member listing is constrained by the same organization ID, omits removed memberships, and uses bounded cursor pagination (default 50, maximum 100). Cursor lookup uses the compound organization/member key so a cursor from another tenant is rejected.
+The content authoring routes are documented in [CUSTOMER Content Authoring HTTP API](CUSTOMER_CONTENT_HTTP_API.md). They derive tenant scope from the guarded CUSTOMER principal, apply service-level permission and resource-owner checks, validate schemas and content, require optimistic revision preconditions, and persist revisions with audit events transactionally. No public published-content delivery route is exposed.
+
+The organization read routes accept no organization ID from the client. They derive the tenant predicate only from the authenticated principal, call `AuthorizationDecisionService` before querying, and fail closed if the permission audit cannot be persisted. `organization.context.read` returns only the current tenant's ID, slug, display name, and active status to any active CUSTOMER member. It cannot be used to enumerate or select other tenants. The full `organization.read` summary and `member.read` listing remain limited by the current policy to OWNER/ADMIN. Member listing is constrained by the same organization ID, omits removed memberships, and uses bounded cursor pagination (default 50, maximum 100). Cursor lookup uses the compound organization/member key so a cursor from another tenant is rejected.
 
 ## 5. Request principal and authorization usage
 
@@ -78,7 +81,7 @@ The HTTP controller and DTO are mounted through `CustomerAuthenticationModule`. 
 2. Password recovery and credential-reset session invalidation at HTTP level.
 3. Browser-level end-to-end tests through the deployed reverse-proxy/TLS topology, including cookie behavior and session fixation.
 4. Organization and membership mutation APIs, with the required customer step-up mechanism for high-risk operations.
-5. Content, project, media, and other business-service authorization adoption with tenant/resource isolation tests.
+5. Project, media, and remaining business-service authorization adoption with tenant/resource isolation tests.
 6. Production deployment verification for trusted proxy CIDRs, HTTPS, CORS origins, rate-limit HMAC keys, and cookie behavior.
 
 No content, project, or media route and no business mutation route is exposed by this increment. The two organization endpoints are read-only, OWNER/ADMIN-gated, audited, and tenant-scoped. Do not expose broader workspace routes until each service has permission enforcement and cross-tenant isolation tests. Platform session behavior remains separate and is not modified by these controllers.
