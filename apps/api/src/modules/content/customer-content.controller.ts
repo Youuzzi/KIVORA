@@ -21,6 +21,7 @@ import {
   CreateContentEntryDto,
   CreateContentTypeDto,
   CustomerContentEntryQueryDto,
+  CustomerContentRevisionQueryDto,
   SaveContentEntryDto,
   UpdateContentTypeSchemaDto,
 } from './customer-content.dto';
@@ -95,6 +96,16 @@ export class CustomerContentController {
     @Param('entryId', ParseUUIDPipe) entryId: string,
   ) {
     return this.content.getEntry(principal, entryId);
+  }
+
+  @Get('content-entries/:entryId/revisions')
+  @Header('Cache-Control', 'private, no-store')
+  listEntryRevisions(
+    @CurrentCustomerPrincipal() principal: CustomerAuthorizationPrincipal,
+    @Param('entryId', ParseUUIDPipe) entryId: string,
+    @Query() query: CustomerContentRevisionQueryDto,
+  ) {
+    return this.content.listEntryRevisions(principal, entryId, query);
   }
 
   @Put('content-entries/:entryId')
