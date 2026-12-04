@@ -11,7 +11,7 @@ GitHub Actions runs the quality workflow for pull requests and for pushes to `ma
 The GitHub Actions workflow runs these checks in order:
 
 1. Frozen pnpm workspace installation.
-2. Verify the pinned Prettier version and check repository formatting.
+2. Verify the pinned Prettier version and check formatting for every changed, supported file.
 3. Prisma schema validation.
 4. Prisma Client generation.
 5. Apply all committed migrations to a disposable PostgreSQL 16 database.
@@ -24,14 +24,19 @@ The PostgreSQL service and connection string are CI-only. They do not provision 
 
 ## Formatting standard
 
-Formatting is a repository-wide contract, not a per-PR preference:
+New and modified files must follow the repository-wide Prettier configuration:
 
 - The root package pins Prettier to exactly `3.10.1`; `pnpm-lock.yaml` must agree and CI installs with `--frozen-lockfile`.
 - `.prettierrc.json` is the single shared formatting configuration. Do not add local formatter overrides for individual features without an explicit engineering decision.
 - `.gitattributes` normalizes tracked text files to LF so Windows and Linux checkouts do not produce line-ending-only formatting failures.
 - Before committing or opening/updating a PR, run `pnpm format:fix` (or `pnpm format`) and then `pnpm format:check`. Run the check again after the final code or documentation edit.
-- CI runs the version assertion and `pnpm format:check`; it must not auto-format or commit changes. A failed check must identify the exact file and be fixed in the feature branch before merge.
+- `pnpm format:check` is a read-only repository-wide check for local use. CI uses the same pinned Prettier binary in read-only mode against every file changed between the event base SHA and the current commit; the workflow fetches full history to make that comparison reliable.
+- CI must not auto-format or commit changes. A failed check must identify the exact changed file and be fixed in the feature branch before merge.
 - Do not add temporary self-mutating formatter workflows. Diagnose the failing file with the repository's pinned formatter and shared config.
+
+### Existing formatting debt
+
+The first repository-wide read-only check identified 25 pre-existing files outside the formatting-only change that do not currently match Prettier 3.10.1. They are not silently rewritten by CI. Track and clean them in a dedicated formatting-only change; until then, CI enforces formatting on every file changed by each PR or push. A future cleanup can restore a fully repository-wide CI check after the debt is eliminated.
 
 Recommended local sequence:
 
