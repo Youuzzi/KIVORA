@@ -1,11 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'next/navigation';
 import { ContentEntryEditor, type ContentEditorAction } from '../../../../components/content-entry-editor';
 import { useCustomerWorkspace } from '../../../../components/customer-workspace-provider';
 import {
   getContentEntry,
+  getContentEntryRevision,
   listContentEntryRevisions,
   saveContentEntry,
   transitionContentEntry,
@@ -15,6 +16,7 @@ import {
   normalizeContentValues,
   type ContentEntry,
   type ContentRevision,
+  type ContentRevisionSummary,
 } from '../../../../lib/content-types';
 
 const REVISION_PAGE_SIZE = 10;
@@ -30,10 +32,14 @@ export default function EditCustomerContentEntryPage() {
   const params = useParams<{ entryId: string }>();
   const entryId = params.entryId;
   const { session } = useCustomerWorkspace();
+  const snapshotRequestId = useRef(0);
   const [entry, setEntry] = useState<ContentEntry | null>(null);
   const [values, setValues] = useState<Record<string, unknown>>({});
-  const [revisions, setRevisions] = useState<ContentRevision[]>([]);
-  const [selectedRevision, setSelectedRevision] = useState<ContentRevision | null>(null);
+  const [revisions, setRevisions] = useState<ContentRevisionSummary[]>([]);
+  const [selectedRevision, setSelectedRevision] = useState<ContentRevisionSummary | null>(null);
+  const [selectedRevisionContent, setSelectedRevisionContent] = useState<Record<string, unknown> | null>(null);
+  const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [snapshotError, setSnapshotError] = useState('');
   const [historyPage, setHistoryPage] = useState(1);
   const [historyTotal, setHistoryTotal] = useState(0);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -55,11 +61,6 @@ export default function EditCustomerContentEntryPage() {
       const result = await listContentEntryRevisions(entryId, page, REVISION_PAGE_SIZE);
       setRevisions(result.items);
       setHistoryTotal(result.total);
-      setSelectedRevision((current) =>
-        current && result.items.some((revision) => revision.id === current.id)
-          ? current
-          : result.items[0] ?? null,
-      );
     } catch (requestError) {
       setHistoryError(
         requestError instanceof Error
@@ -68,6 +69,34 @@ export default function EditCustomerContentEntryPage() {
       );
     } finally {
       setHistoryLoading(false);
+    }
+  }, [entryId]);
+
+  const loadRevisionSnapshot = useCallback(async (revision: ContentRevisionSummary) => {
+    const requestId = snapshotRequestId.current + 1;
+    snapshotRequestId.current = requestId;
+    setSelectedRevision(revision);
+    setSelectedRevisionContent(null);
+    setSnapshotError('');
+    setSnapshotLoading(true);
+    try {
+      const snapshot: ContentRevision = await getContentEntryRevision(
+        entryId,
+        revision.revisionNumber,
+      );
+      if (snapshotRequestId.current === requestId) {
+        setSelectedRevisionContent(snapshot.content);
+      }
+    } catch (requestError) {
+      if (snapshotRequestId.current === requestId) {
+        setSnapshotError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'The selected revision could not be loaded.',
+        );
+      }
+    } finally {
+      if (snapshotRequestId.current === requestId) setSnapshotLoading(false);
     }
   }, [entryId]);
 
@@ -170,7 +199,9 @@ export default function EditCustomerContentEntryPage() {
       setEntry(updated);
       setValues(updated.revisions[0]?.content ?? values);
       setHistoryPage(1);
-      setSelectedRevision(updated.revisions[0] ?? null);
+      setSelectedRevision(null);
+      setSelectedRevisionContent(null);
+      snapshotRequestId.current += 1;
       await loadRevisionPage(1);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'The content could not be saved.');
@@ -218,7 +249,7 @@ export default function EditCustomerContentEntryPage() {
                 className={selectedRevision?.id === revision.id ? 'customer-revision-item active' : 'customer-revision-item'}
                 type="button"
                 key={revision.id}
-                onClick={() => setSelectedRevision(revision)}
+                onClick={() => void loadRevisionSnapshot(revision)}
               >
                 <span>
                   <strong>Revision {revision.revisionNumber}</strong>
@@ -257,12 +288,16 @@ export default function EditCustomerContentEntryPage() {
             <strong>Revision {selectedRevision.revisionNumber} snapshot</strong>
             <small>Schema v{selectedRevision.schemaVersion} · read-only</small>
           </div>
-          {entry.contentType.fieldSchema.fields.map((field) => (
-            <div className="customer-revision-snapshot-field" key={field.key}>
-              <small>{field.label}</small>
-              <p>{displayRevisionValue(selectedRevision.content[field.key])}</p>
-            </div>
-          ))}
+          {snapshotLoading ? <p className="customer-editor-aside-copy">Loading snapshot…</p> : null}
+          {snapshotError ? <p className="customer-inline-error" role="alert">{snapshotError}</p> : null}
+          {selectedRevisionContent
+            ? entry.contentType.fieldSchema.fields.map((field) => (
+                <div className="customer-revision-snapshot-field" key={field.key}>
+                  <small>{field.label}</small>
+                  <p>{displayRevisionValue(selectedRevisionContent[field.key])}</p>
+                </div>
+              ))
+            : null}
         </div>
       ) : null}
     </section>
