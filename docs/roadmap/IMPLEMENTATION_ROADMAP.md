@@ -123,5 +123,5 @@ The authenticated CUSTOMER shell and first content-authoring flows are being int
 
 - [x] Tenant- and AUTHOR-owner-scoped revision history query with bounded pagination.
 - [x] Entry detail response bounded to the current revision plus the published snapshot.
-- [x] Authenticated editor history panel with read-only historical snapshot preview.
+- [x] Authenticated editor history panel with metadata pagination and on-demand read-only historical snapshot preview.
 - [ ] Browser E2E coverage for revision pagination, stale-write conflicts, and historical snapshot selection.
