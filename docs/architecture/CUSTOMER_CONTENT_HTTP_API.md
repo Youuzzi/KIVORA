@@ -23,7 +23,8 @@ Create content type request fields: key, displayName, optional description, and 
 | --- | --- | --- |
 | GET | /organizations/current/content-entries | List tenant entries with optional contentTypeId/status and page/pageSize |
 | POST | /organizations/current/content-entries | Create a draft and its first immutable revision |
-| GET | /organizations/current/content-entries/:entryId | Read an entry and its revision history |
+| GET | /organizations/current/content-entries/:entryId | Read an entry with its current revision and published snapshot |
+| GET | /organizations/current/content-entries/:entryId/revisions | Read paginated immutable revision history (page/pageSize) |
 | PUT | /organizations/current/content-entries/:entryId | Save a new immutable revision using expectedRevisionNumber |
 | POST | /organizations/current/content-entries/:entryId/submit-review | Submit DRAFT or CHANGES_REQUESTED for review |
 | POST | /organizations/current/content-entries/:entryId/request-changes | Move IN_REVIEW to CHANGES_REQUESTED |
@@ -38,7 +39,7 @@ Content JSON payloads are capped at 256 KiB by the service; the API JSON parser 
 - OWNER and ADMIN follow the CUSTOMER authorization policy for tenant content operations.
 - EDITOR can manage content models, review, publish, withdraw, and archive entries within the current tenant.
 - AUTHOR can create and edit their own entries and submit them for review; AUTHOR cannot review or publish.
-- Every entry read and mutation is tenant-scoped. AUTHOR access is additionally scoped to the owning user.
+- Every entry and revision-history read and mutation is tenant-scoped. AUTHOR access is additionally scoped to the owning user. Revision history is paginated (default 10, maximum 50 per page); the entry detail response returns only the current revision and published snapshot to avoid unbounded history payloads.
 - Platform staff roles do not imply CUSTOMER content access.
 - UI navigation and client-side state are not authorization controls.
 
