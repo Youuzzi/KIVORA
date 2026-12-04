@@ -187,7 +187,10 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
               <span>YOUR WORKSPACE</span>
               <strong>{currentOrganization.displayName}</strong>
             </div>
-            <span className="customer-session-indicator"><i /> Secure session</span>
+            <div className="customer-topbar-actions">
+              <span className="customer-session-indicator"><i /> Secure session</span>
+              <button className="customer-topbar-signout" type="button" onClick={signOut}>Sign out</button>
+            </div>
           </header>
           <div className="customer-workspace-page">
             {signOutError ? <p className="customer-inline-error" role="alert">{signOutError}</p> : null}
