@@ -2516,3 +2516,106 @@ footer {
     display: inline-flex;
   }
 }
+
+
+.customer-revision-history {
+  min-width: 0;
+}
+.customer-revision-list {
+  display: grid;
+  gap: 5px;
+}
+.customer-revision-item {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #fafafe;
+  color: #777b8d;
+  text-align: left;
+  cursor: pointer;
+}
+.customer-revision-item.active {
+  border-color: #ddd7f5;
+  background: #f3f0ff;
+}
+.customer-revision-item > span {
+  display: grid;
+  gap: 4px;
+}
+.customer-revision-item strong {
+  color: #4c4f61;
+  font-size: 9px;
+}
+.customer-revision-item small {
+  color: #7767bd;
+  font-size: 8px;
+}
+.customer-revision-item time {
+  color: #9699a8;
+  font-size: 8px;
+  text-align: right;
+}
+.customer-revision-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  color: #9699a8;
+  font-size: 8px;
+}
+.customer-revision-pagination > div {
+  display: flex;
+  gap: 6px;
+}
+.customer-revision-pagination button {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e8e9ef;
+  border-radius: 5px;
+  background: #fff;
+  color: #7163b2;
+  font: 600 8px 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+.customer-revision-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.customer-revision-snapshot {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid #eeedf4;
+  border-radius: 7px;
+  background: #fcfbff;
+}
+.customer-revision-snapshot > div:first-child {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #eeedf4;
+}
+.customer-revision-snapshot > div:first-child strong {
+  color: #4b4e60;
+  font-size: 9px;
+}
+.customer-revision-snapshot > div:first-child small,
+.customer-revision-snapshot-field small {
+  color: #9993ba;
+  font-size: 8px;
+}
+.customer-revision-snapshot-field p {
+  margin: 4px 0 0;
+  color: #74788a;
+  font-size: 9px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
