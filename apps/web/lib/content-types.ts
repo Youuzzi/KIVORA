@@ -146,3 +146,11 @@ export function normalizeContentValues(
 
   return content;
 }
+
+
+export interface ContentRevisionListResponse {
+  items: ContentRevision[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
