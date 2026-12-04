@@ -13,7 +13,7 @@
     "lint": "pnpm --recursive --if-present lint",
     "format": "prettier --write .",
     "format:fix": "prettier --write .",
-    "format:check": "prettier --write . && git diff -- apps/api/src/modules/content/customer-content.controller.ts apps/api/test/customer-content-http-api.test.cjs",
+    "format:check": "prettier --check .",
     "dev:api": "pnpm --filter @kivora/api start:dev",
     "dev:web": "pnpm --filter @kivora/web dev",
     "db:generate": "pnpm --filter @kivora/api prisma:generate",
