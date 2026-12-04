@@ -29,6 +29,16 @@ async function validationErrors(type, value) {
 }
 
 describe('Customer content HTTP contract', () => {
+  it('mounts single revision snapshots as a guarded private no-store route', () => {
+    assert.equal(
+      Reflect.getMetadata(PATH_METADATA, CustomerContentController.prototype.getEntryRevision),
+      'content-entries/:entryId/revisions/:revisionNumber',
+    );
+    assert.ok(
+      Reflect.getMetadata(GUARDS_METADATA, CustomerContentController).includes(CustomerSessionGuard),
+    );
+  });
+
   it('mounts revision history as a guarded private no-store route', () => {
     assert.equal(
       Reflect.getMetadata(PATH_METADATA, CustomerContentController.prototype.listEntryRevisions),
