@@ -42,6 +42,7 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
   const [organization, setOrganization] = useState<CustomerOrganization | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [signOutError, setSignOutError] = useState('');
 
   const refreshWorkspace = useCallback(async () => {
     const currentSession = await getCustomerSession();
@@ -85,12 +86,16 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
   }, [router]);
 
   const signOut = useCallback(async () => {
+    setSignOutError('');
     try {
       await customerLogout();
-    } catch {
-      // A revoked or expired session is already signed out from the server perspective.
-    } finally {
       router.replace('/login');
+    } catch (error) {
+      if (error instanceof CustomerApiError && error.status === 401) {
+        router.replace('/login');
+        return;
+      }
+      setSignOutError('Sign out could not be completed. Check your connection and try again.');
     }
   }, [router]);
 
@@ -184,7 +189,10 @@ export function CustomerWorkspaceProvider({ children }: { children: ReactNode })
             </div>
             <span className="customer-session-indicator"><i /> Secure session</span>
           </header>
-          <div className="customer-workspace-page">{children}</div>
+          <div className="customer-workspace-page">
+            {signOutError ? <p className="customer-inline-error" role="alert">{signOutError}</p> : null}
+            {children}
+          </div>
         </section>
       </main>
     </CustomerWorkspaceContext.Provider>
