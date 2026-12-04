@@ -151,6 +151,16 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     assert.equal(authorEntry.revisions[0].revisionNumber, 1);
     assert.equal((await service.listEntries(author)).total, 1);
     assert.equal((await service.getEntry(author, authorEntry.id)).id, authorEntry.id);
+    const initialHistory = await service.listEntryRevisions(author, authorEntry.id, {
+      page: 1,
+      pageSize: 1,
+    });
+    assert.equal(initialHistory.total, 1);
+    assert.equal(initialHistory.items[0].revisionNumber, 1);
+    await assert.rejects(
+      service.listEntryRevisions(author, editorEntry.id),
+      /content entry not found/i,
+    );
     await assert.rejects(service.getEntry(author, editorEntry.id), /content entry not found/i);
     await assert.rejects(service.archiveEntry(author, authorEntry.id, 1), /not authorized/i);
 
@@ -160,6 +170,17 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     });
     assert.equal(saved.currentRevisionNumber, 2);
     assert.equal(saved.revisions[0].revisionNumber, 2);
+    const revisionHistory = await service.listEntryRevisions(author, authorEntry.id, {
+      page: 1,
+      pageSize: 1,
+    });
+    assert.equal(revisionHistory.total, 2);
+    assert.equal(revisionHistory.items[0].revisionNumber, 2);
+    const olderRevision = await service.listEntryRevisions(author, authorEntry.id, {
+      page: 2,
+      pageSize: 1,
+    });
+    assert.equal(olderRevision.items[0].revisionNumber, 1);
 
     await assert.rejects(
       service.saveEntry(author, authorEntry.id, 1, { title: 'Stale update' }),
@@ -226,6 +247,10 @@ describe('ContentAuthoringService', { skip: !databaseUrl, timeout: 240000 }, () 
     });
 
     await assert.rejects(service.getEntry(tenantB.owner, entryA.id), /content entry not found/i);
+    await assert.rejects(
+      service.listEntryRevisions(tenantB.owner, entryA.id),
+      /content entry not found/i,
+    );
     assert.equal((await service.listEntries(tenantB.owner)).total, 0);
 
     await assert.rejects(
