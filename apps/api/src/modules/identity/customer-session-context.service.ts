@@ -4,6 +4,8 @@ import type { CustomerAuthorizationPrincipal } from './authorization-policy.serv
 
 interface LockedCustomerSessionRow {
   database_now: Date;
+  assurance_level: string;
+  assurance_at: Date | null;
 }
 
 @Injectable()
@@ -11,7 +13,7 @@ export class CustomerSessionContextService {
   async lockActiveCustomerSession(
     transaction: Prisma.TransactionClient,
     principal: CustomerAuthorizationPrincipal,
-  ): Promise<{ databaseNow: Date }> {
+  ): Promise<{ databaseNow: Date; assuranceLevel: string; assuranceAt: Date | null }> {
     if (
       principal.domain !== 'CUSTOMER' ||
       principal.sessionPrincipalDomain !== 'CUSTOMER' ||
@@ -25,7 +27,10 @@ export class CustomerSessionContextService {
     }
 
     const rows = await transaction.$queryRaw<LockedCustomerSessionRow[]>`
-      SELECT clock_timestamp() AS "database_now"
+      SELECT
+        clock_timestamp() AS "database_now",
+        session."assurance_level"::text AS "assurance_level",
+        session."assurance_at" AS "assurance_at"
         FROM "browser_sessions" AS session
         INNER JOIN "users" AS account
           ON account."id" = session."user_id"
@@ -55,6 +60,10 @@ export class CustomerSessionContextService {
       throw new UnauthorizedException('The CUSTOMER session or membership is no longer active.');
     }
 
-    return { databaseNow: row.database_now };
+    return {
+      databaseNow: row.database_now,
+      assuranceLevel: row.assurance_level,
+      assuranceAt: row.assurance_at,
+    };
   }
 }
