@@ -31,6 +31,7 @@ interface ContentEntryEditorProps {
   revisionNumber?: number;
   actions?: ContentEditorAction[];
   extra?: ReactNode;
+  revisionHistory?: ReactNode;
 }
 
 function previewTitle(fields: ContentFieldDefinition[], values: Record<string, unknown>) {
@@ -58,6 +59,7 @@ export function ContentEntryEditor({
   revisionNumber,
   actions = [],
   extra,
+  revisionHistory,
 }: ContentEntryEditorProps) {
   return (
     <div className="customer-page-stack">
@@ -155,7 +157,7 @@ export function ContentEntryEditor({
                 <p className="customer-eyebrow">ENTRY PREVIEW</p>
                 <h2>{contentTypeName}</h2>
               </div>
-              <span className="customer-preview-indicator"><i /> Live</span>
+              <span className="customer-preview-indicator">Editor preview</span>
             </div>
             <div className="customer-preview-content">
               <span>{contentTypeName.toUpperCase()}</span>
@@ -174,6 +176,7 @@ export function ContentEntryEditor({
               <small className="customer-preview-slug">/{slug || 'your-entry-slug'}</small>
             </div>
           </section>
+          {revisionHistory}
         </aside>
       </form>
     </div>
