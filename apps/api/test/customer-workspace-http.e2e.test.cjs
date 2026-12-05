@@ -1,3 +1,5 @@
+require('reflect-metadata');
+
 const assert = require('node:assert/strict');
 const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { after, before, describe, it } = require('node:test');
