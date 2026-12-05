@@ -114,6 +114,7 @@ The authenticated CUSTOMER shell and first content-authoring flows are being int
 
 - [x] Authenticated workspace and authoring API adapters are connected in the web application.
 - [x] Adapter-level tests cover cookie-only transport, no-store/redirect policy, login/session/context requests, content CRUD routing, and revision preconditions.
+- [x] Real NestJS HTTP integration tests cover cookie-derived sessions, tenant context, content creation, revision history, AUTHOR ownership, cross-tenant denial, and logout revocation against PostgreSQL.
 - [ ] Browser E2E coverage for login, session expiry/logout, role-based editorial flow, and cross-tenant denial.
 - [ ] Deployed HTTPS, exact-Origin/CORS, secure-cookie, and reverse-proxy verification.
 - [ ] Real customer acceptance testing with separate OWNER/EDITOR/AUTHOR accounts and two organizations.

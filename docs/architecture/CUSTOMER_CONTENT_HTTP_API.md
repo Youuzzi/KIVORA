@@ -50,6 +50,10 @@ The global ValidationPipe rejects unknown request properties and transforms nume
 
 Expected revision/schema versions are mandatory on writes that can race. Stale writes return HTTP 409 with a stable conflict code. Tenant/ownership misses return not found without revealing another tenant's content. Policy denials return forbidden. Missing or invalid CUSTOMER sessions return unauthorized; untrusted/missing Origin on unsafe browser methods is rejected by the session guard.
 
+## HTTP integration verification
+
+The API test suite boots the real Nest application against the CI PostgreSQL service and sends HTTP requests through the configured `/api/v1` routes. It seeds isolated CUSTOMER sessions using only token digests and verifies unauthenticated denial, cookie-derived session and tenant context, content type/entry creation, bounded revision metadata and on-demand snapshots, AUTHOR ownership, cross-tenant not-found behavior, private no-store responses, and logout revocation. This exercises the backend HTTP boundary; it is not a browser E2E test and does not prove deployed HTTPS, browser cookie enforcement, CORS, or reverse-proxy behavior.
+
 ## Deliberate remaining gaps
 
 - Media fields, media ownership, upload, and cleanup.
